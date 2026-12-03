@@ -20,8 +20,7 @@ import java.io.File;
  * (see {@link DialogPainter}). It reads and changes state only through the HMCCosmetics API, so permissions,
  * persistence and the per-server category switch (fearland.yml) stay where they are.
  *
- * <p>Integration: the action slots and the mount need the effects and entities features; they plug in through
- * {@link #actions(DialogActions)}. Without it the buttons tell the player the action is not available yet.
+ * <p>The action slots and the mount use {@link DialogActions.Services}; {@link #actions(DialogActions)} can replace it.
  */
 public final class CosmeticsDialog implements FearlandFeature {
 

@@ -115,4 +115,3 @@ texts:
     equipped: "{name} equipado."
     removed: "{name} removido."
     unknown-category: "Categoria desconhecida: {category}."
-    pending: "Essa ação ainda não está disponível."

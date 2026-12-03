@@ -16,9 +16,8 @@ import org.jetbrains.annotations.NotNull;
  *       head), which are used on the spot and never equipped;</li>
  *   <li>{@code summon} / {@code dismiss} / {@code mounted}: the equipped MOUNT.</li>
  * </ul>
- * The integrator wires the real ones with {@link CosmeticsDialog#actions(DialogActions)}: EmoteService.play and
- * EmojiService.show for {@code use}, MountService.summon/dismiss for the mount. Until then {@link Feedback} tells
- * the player the action is not available yet.
+ * {@link Services} wires them to EmoteService, EmojiService and MountService; {@link CosmeticsDialog#actions(DialogActions)}
+ * can replace it.
  */
 public interface DialogActions {
 
