@@ -104,6 +104,11 @@ public final class ModelActor {
         }
     }
 
+    /** Draws {@code player}'s skin on the model's player-limb bones; see {@link FearlandModel#skinRider}. */
+    public int skinRider(@NotNull org.bukkit.entity.Player player) {
+        return model.skinRider(player);
+    }
+
     public boolean isValid() {
         return base.isValid();
     }
