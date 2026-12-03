@@ -57,11 +57,15 @@ public final class JoinMessageFeature implements FearlandFeature, Listener {
         long window = (long) (Math.max(0, section.node("repeat-after-minutes").getDouble(30)) * 60_000);
         if (!announced.tryAcquire(player.getUniqueId(), System.currentTimeMillis(), window)) return;
         try {
-            Bukkit.getServer().sendMessage(MiniMessage.miniMessage().deserialize(resolve(player, raw),
-                Placeholder.unparsed("player", player.getName())));
+            Bukkit.getServer().sendMessage(render(player, raw));
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "Join message of " + cosmetic.getId() + " is invalid: " + e.getMessage());
         }
+    }
+
+    /** The announcement {@code raw} as {@code player} would make it (also the preview, sent only to the player). */
+    public static @NotNull net.kyori.adventure.text.Component render(@NotNull Player player, @NotNull String raw) {
+        return MiniMessage.miniMessage().deserialize(resolve(player, raw), Placeholder.unparsed("player", player.getName()));
     }
 
     private static String resolve(Player player, String raw) {

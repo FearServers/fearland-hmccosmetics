@@ -117,6 +117,10 @@ bukkit {
             description = "Summon or dismiss your equipped mount"
             usage = "/montaria"
         }
+        register("previa") {
+            description = "Shows a temporary preview of a cosmetic in front of you"
+            usage = "/previa <id>"
+        }
         register("cosmeticos") {
             description = "Opens the cosmetics dialog, optionally on one category"
             usage = "/cosmeticos [categoria]"

@@ -13,6 +13,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -93,19 +94,32 @@ public final class AuraFeature implements FearlandFeature {
             Aura aura = auras.get(cosmetic);
             if (aura.spec().isEmpty() || round % aura.everyRounds() != 0) continue;
             player.getLocation(base);
-            Player hidden = toOwner ? null : player;
-            if (!aura.ring()) {
-                aura.spec().play(base, hidden);
-                continue;
-            }
-            double start = Math.toRadians(aura.spin() * round * PERIOD / 20.0);
-            double step = 2 * Math.PI / aura.points();
-            point.setWorld(base.getWorld());
-            for (int i = 0; i < aura.points(); i++) {
-                double angle = start + step * i;
-                point.set(base.getX() + Math.cos(angle) * aura.ringRadius(), base.getY(), base.getZ() + Math.sin(angle) * aura.ringRadius());
-                aura.spec().play(point, hidden);
-            }
+            play(aura, base, round, toOwner ? null : player, point);
+        }
+    }
+
+    /**
+     * One round of {@code cosmetic}'s aura around {@code anchor} (the preview mannequin) when {@code round} is one of
+     * its rounds; a round lasts {@value #PERIOD} ticks, as for the players' auras.
+     */
+    public static void playRound(@NotNull FearlandCosmetic cosmetic, @NotNull Location anchor, long round) {
+        Aura aura = Aura.parse(cosmetic);
+        if (aura.spec().isEmpty() || round % aura.everyRounds() != 0) return;
+        play(aura, anchor, round, null, new Location(anchor.getWorld(), 0, 0, 0));
+    }
+
+    private static void play(Aura aura, Location base, long round, @Nullable Player hidden, Location point) {
+        if (!aura.ring()) {
+            aura.spec().play(base, hidden);
+            return;
+        }
+        double start = Math.toRadians(aura.spin() * round * PERIOD / 20.0);
+        double step = 2 * Math.PI / aura.points();
+        point.setWorld(base.getWorld());
+        for (int i = 0; i < aura.points(); i++) {
+            double angle = start + step * i;
+            point.set(base.getX() + Math.cos(angle) * aura.ringRadius(), base.getY(), base.getZ() + Math.sin(angle) * aura.ringRadius());
+            aura.spec().play(point, hidden);
         }
     }
 }

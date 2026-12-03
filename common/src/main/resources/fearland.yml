@@ -62,5 +62,11 @@ mounts:
   step-height: 1.0          # blocks a mount climbs without jumping
   width: 0.8                # footprint of stand mounts (entity mounts use the mob's own width)
 
+preview:                    # PRÉVIA: a mannequin with the player's skin shows the cosmetic, only to them
+  duration-ticks: 160       # how long it lasts (min 40)
+  distance: 3.0             # blocks in front of the player
+  max-distance: 12          # walking further away ends it
+  # messages: { chat: "...<kind> <name>", join, unknown, space, busy }
+
 # messages:
 #   emote-denied: "<red>Não tens este emote."
