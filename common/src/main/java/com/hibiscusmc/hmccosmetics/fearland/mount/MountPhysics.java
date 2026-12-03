@@ -26,14 +26,23 @@ public final class MountPhysics {
         double height(int x, int y, int z);
     }
 
-    public record Params(double speed, double jump, double width, double bodyHeight, double stepHeight) {
+    public record Params(double speed, double runSpeed, double jump, double width, double bodyHeight, double stepHeight) {
         public Params {
             speed = Math.max(0, Math.min(speed, MAX_SPEED));
+            runSpeed = Math.max(speed, Math.min(runSpeed, MAX_SPEED));
+        }
+
+        public Params(double speed, double jump, double width, double bodyHeight, double stepHeight) {
+            this(speed, speed, jump, width, bodyHeight, stepHeight);
         }
     }
 
-    public record Input(boolean forward, boolean backward, boolean left, boolean right, boolean jump) {
-        public static final Input NONE = new Input(false, false, false, false, false);
+    public record Input(boolean forward, boolean backward, boolean left, boolean right, boolean jump, boolean sprint) {
+        public static final Input NONE = new Input(false, false, false, false, false, false);
+
+        public Input(boolean forward, boolean backward, boolean left, boolean right, boolean jump) {
+            this(forward, backward, left, right, jump, false);
+        }
     }
 
     public record State(double x, double y, double z, double vy, boolean grounded) {
@@ -58,7 +67,7 @@ public final class MountPhysics {
             double wx = fx * f + rx * r;
             double wz = fz * f + rz * r;
             double length = Math.sqrt(wx * wx + wz * wz);
-            double speed = p.speed() * (f < 0 && r == 0 ? BACKWARD_FACTOR : 1.0);
+            double speed = (in.sprint() && f > 0 ? p.runSpeed() : p.speed()) * (f < 0 && r == 0 ? BACKWARD_FACTOR : 1.0);
             dx = wx / length * speed;
             dz = wz / length * speed;
         }
