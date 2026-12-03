@@ -47,6 +47,8 @@ public final class FearlandEntities {
         if (entity instanceof Mob mob) {
             mob.setAware(false);
             mob.setAI(false);
+            // lobby/builds/login run on peaceful: without this Paper removes SLIME/VEX pets (shouldDespawnInPeaceful) every tick
+            mob.setDespawnInPeacefulOverride(net.kyori.adventure.util.TriState.FALSE);
         }
     }
 
