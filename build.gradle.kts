@@ -117,12 +117,17 @@ bukkit {
             description = "Summon or dismiss your equipped mount"
             usage = "/montaria"
         }
+        register("cosmeticos") {
+            description = "Opens the cosmetics dialog, optionally on one category"
+            usage = "/cosmeticos [categoria]"
+            permission = "hmccosmetics.cmd.dialog"
+        }
     }
 
     permissions {
         val everyone = listOf(
             "cmd.default", "cmd.apply", "cmd.unapply", "cmd.dye", "cmd.wardrobe", "cmd.menu",
-            "emote.shiftrun", "cmd.emote"
+            "emote.shiftrun", "cmd.emote", "cmd.dialog"
         )
         val operators = listOf(
             "cmd.playemote", "cmd.playemote.other", "cmd.emote.other", "cmd.setwardrobesetting", "cmd.dataclear",

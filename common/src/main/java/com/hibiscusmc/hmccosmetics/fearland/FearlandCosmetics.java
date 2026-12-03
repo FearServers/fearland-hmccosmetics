@@ -19,7 +19,8 @@ public final class FearlandCosmetics {
         new com.hibiscusmc.hmccosmetics.fearland.effect.SpecialEffectsFeature(),
         new com.hibiscusmc.hmccosmetics.fearland.combat.CombatEffectsFeature(),
         new com.hibiscusmc.hmccosmetics.fearland.message.JoinMessageFeature(),
-        new com.hibiscusmc.hmccosmetics.fearland.entity.EntityFeatures()
+        new com.hibiscusmc.hmccosmetics.fearland.entity.EntityFeatures(),
+        new com.hibiscusmc.hmccosmetics.fearland.dialog.CosmeticsDialog()
     );
 
     private static Plugin plugin;
