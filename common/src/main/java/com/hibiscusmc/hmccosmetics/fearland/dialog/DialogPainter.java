@@ -14,13 +14,16 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * The frame and the pieces every page of /cosmeticos shares: tabs, close button, panels, rows, buttons, pager,
- * information panel. Ported from the /vip dialog (fearland-vips: MeusVipsPagina and VipsPainter, the "variant A"
+ * The frame and the pieces every page of /cosmeticos shares: tabs, close button, the one wide panel, cards, rows,
+ * buttons, pager. Ported from the /vip dialog (fearland-vips: MeusVipsPagina and VipsPainter, the "variant A"
  * of the approved reference) with the same geometry, so both dialogs look alike; the numbers are body pixels of
  * the art of the testkit kit {@code vips} (VipsPagina.kt) and of the kit {@code cosmeticos}.
  *
- * <p>A page of a list grows by 36 px (4 lines) for each row shown, in frames of 1 to 3 extra rows; the first
- * row's box is on line {@link #LIST_BASE}.
+ * <p>The /vip frame has two panels, a list and an information panel; here the information panel is gone and the one
+ * panel spans the whole frame ({@code cos_painel_<n>}, made from the same border pieces), so the main menu is a
+ * grid of {@link #CARDS_PER_ROW} cards and the lists use wide rows. A page of a list grows by 36 px (4 lines) for
+ * each row shown, in frames of 1 to 3 extra rows; the first row's box is on line {@link #LIST_BASE}. The menu has
+ * its own, fixed frame of 2 extra rows.
  */
 public final class DialogPainter {
 
@@ -35,11 +38,19 @@ public final class DialogPainter {
     private static final int ICON_BOX = 19;
     private static final int CLOSE = 19;
     private static final int LEFT_X = 6;
-    private static final int RIGHT_X = 259;
-    private static final int RIGHT_W = 115;
-    private static final int PANEL_Y = 38;
     private static final int ROW_X = 12;
-    private static final int ROW_W = 238;
+    private static final int ROW_W = 350;
+
+    /** The main menu: a grid of cards, two rows of three, in the frame of two extra rows. */
+    public static final int CARDS_PER_ROW = 3;
+    public static final int MENU_ROWS = 2;
+    static final int CARD_W = 114;
+    static final int CARD_H = 66;
+    private static final int CARD_GAP = 6;
+    private static final int CARD_X = 13;
+    private static final int CARD_Y = 58;
+    private static final int CARD_LINE = 6; // the plate's glyph has ascent 3: top = 9 * 6 + 7 - 3
+    private static final int CARD_PAD = 6;
     private static final int BUTTON_PAD = 9;
     private static final int PILL_W = 37;
 
@@ -49,7 +60,6 @@ public final class DialogPainter {
     public static final Sheet.Style SOFT = Sheet.Style.of(TextColor.color(0x5A5A5A), false);
     public static final Sheet.Style TAB_TITLE = Sheet.Style.of(NamedTextColor.WHITE, true);
     public static final Sheet.Style TAB_SUB = Sheet.Style.of(TextColor.color(0xFFDD00), true);
-    public static final Sheet.Style KEY = Sheet.Style.of(NamedTextColor.WHITE, false);
     // Text on buttons and the pill, with the game's drop shadow.
     public static final Sheet.Style LABEL = Sheet.Style.of(NamedTextColor.WHITE, true);
     public static final Sheet.Style LABEL_OFF = Sheet.Style.of(TextColor.color(0xB0B0B0), true);
@@ -126,9 +136,7 @@ public final class DialogPainter {
     public @NotNull Sheet frame(int rows) {
         Sheet s = new Sheet(art, WIDTH, height(rows) / 9);
         s.art(0, 0, "r_quadro_" + rows);
-        s.art(0, LEFT_X, "r_esq_" + rows);
-        s.art(0, RIGHT_X, "r_dir_" + rows);
-        s.art(0, RIGHT_X + 5, "r_sublinha");
+        s.art(0, LEFT_X, "cos_painel_" + rows);
         tabs(s);
         return s;
     }
@@ -214,10 +222,10 @@ public final class DialogPainter {
     }
 
     /** "◀ text ▶" ending at the right of the list, on a heading's line; an arrow without a click is inert. */
-    public void pager(@NotNull Sheet s, int line, @NotNull String text, @Nullable ClickEvent<?> prev,
+    public void pager(@NotNull Sheet s, int line, int end, @NotNull String text, @Nullable ClickEvent<?> prev,
                       @Nullable ClickEvent<?> next) {
         int textW = TextWidth.visible(text, false);
-        int nextX = ROW_X + ROW_W - 6 - 13;
+        int nextX = end - 13;
         int textX = nextX - 5 - textW;
         int prevX = textX - 5 - 13;
         Component prevTip = prev == null ? null : hover(config.text("page-previous"));
@@ -229,12 +237,12 @@ public final class DialogPainter {
         s.art(line, nextX + 5, "r_ic_dir", next, nextTip);
     }
 
-    /** The pager of a list of {@code pages} pages, on the heading's line (5), opening the other pages of the same view. */
-    public void pager(@NotNull Sheet s, int page, int pages) {
+    /** The pager of a list of {@code pages} pages, on the heading's line (5), ending at {@code end}, opening the other pages of the same view. */
+    public void pager(@NotNull Sheet s, int end, int page, int pages) {
         String text = config.text("page", "page", String.valueOf(page + 1), "pages", String.valueOf(pages));
         ClickEvent<?> prev = page > 0 ? click(pl -> navigation.open(pl, view.page(page - 1))) : null;
         ClickEvent<?> next = page + 1 < pages ? click(pl -> navigation.open(pl, view.page(page + 1))) : null;
-        pager(s, 5, text, prev, next);
+        pager(s, 5, end, text, prev, next);
     }
 
     // ---- rows
@@ -244,7 +252,7 @@ public final class DialogPainter {
      * buttons start). An active row also carries the green pill on its title line. The row's box is on {@code base}.
      */
     public void row(@NotNull Sheet s, int base, @NotNull RowSpec spec, int textEnd) {
-        s.art(base, ROW_X, "r_linha");
+        s.art(base, ROW_X, "cos_linha");
         int iconW = art.width(spec.icon());
         s.art(base + 1, ROW_X + 7 + (30 - iconW) / 2, spec.icon(), null, spec.hover());
         int textX = ROW_X + 7 + 30 + 7;
@@ -263,52 +271,70 @@ public final class DialogPainter {
 
     /** An empty list: one row box with a centered line. */
     public void empty(@NotNull Sheet s, int base, @NotNull String text) {
-        s.art(base, ROW_X, "r_linha");
+        s.art(base, ROW_X, "cos_linha");
         String fitted = TextWidth.fit(text, ROW_W - 12, false);
         s.text(base + 2, ROW_X + (ROW_W - TextWidth.visible(fitted, false)) / 2, 2, fitted, SOFT);
     }
 
-    // ---- the information panel: heading at y 46, its underline at y 57, text from y 66 every 11 px, the key hint at the foot
+    // ---- the heading's line: the page's title on the left, the back button and the pager on the right
 
-    static int keyTop(int rows) {
-        return PANEL_Y + 136 + 36 * (rows - 1) - 16;
+    /** The heading of a page, at y 46. */
+    public void heading(@NotNull Sheet s, @NotNull String text) {
+        s.text(5, 14, 1, text, HEADING);
     }
 
-    /** The line of the "Voltar" button's label: its plate ends 7 px above the key hint. */
-    static int backBase(int rows) {
-        return 15 + 4 * (rows - 1) - 2;
+    /**
+     * The "Voltar" button on the heading's line, ending at the right of the list. Returns its left edge, where the
+     * pager must end.
+     */
+    public int back(@NotNull Sheet s, @NotNull ClickEvent<?> click) {
+        String label = config.text("back");
+        Component tip = hover(config.text("back-hover"));
+        int w = BUTTON_PAD * 2 + TextWidth.visible(label, false);
+        int x = rowEnd() - w;
+        stretch(s, 5, x, w, "r_bt_escuro", click, tip);
+        s.text(5, x + BUTTON_PAD, 2, label, LABEL, click, tip);
+        return x - 6;
     }
 
-    /** Where the information text must stop when the page has the back button. */
-    private static int textLimit(int rows, boolean back) {
-        return back ? 9 * (backBase(rows) + 2 - 1) : keyTop(rows);
-    }
+    // ---- the cards of the main menu
 
-    public void info(@NotNull Sheet s, int rows, @NotNull String title, @NotNull String text,
-                     @Nullable ClickEvent<?> back) {
-        int x = RIGHT_X + 7;
-        int width = RIGHT_W - 14;
-        s.text(5, x, 1, title, HEADING);
-        int limit = textLimit(rows, back != null);
-        int y = 66;
-        // A line break starts a paragraph: a blank half line before it.
-        for (String paragraph : text.split("\n")) {
-            for (String line : TextWidth.wrap(paragraph, width)) {
-                if (y + 11 > limit) break;
-                s.textAt(y, x, line, DARK);
-                y += 11;
-            }
-            y += 5;
+    /**
+     * Card {@code index} (0 to 5; three to a row): its plate, the icon, the title and a two-line description. An
+     * available card is one click target all over; an unavailable one is grayed, says so and cannot be pressed.
+     * The plate is alone on its line; the icon and the texts go on the lines below, and the area to click goes under
+     * all of it.
+     */
+    public void card(@NotNull Sheet s, int index, @NotNull String title, @NotNull String description, @NotNull String icon,
+                     boolean available, @Nullable ClickEvent<?> click, @NotNull Component tip) {
+        int col = index % CARDS_PER_ROW;
+        int row = index / CARDS_PER_ROW;
+        int x = CARD_X + col * (CARD_W + CARD_GAP);
+        int y = CARD_Y + row * (CARD_H + CARD_GAP);
+        int line = CARD_LINE + row * (CARD_H + CARD_GAP) / 9;
+        if (available && click != null) {
+            for (int l = line; l < line + 8; l++) s.underHotspot(l, x, CARD_W, click, tip);
         }
-        if (back != null) {
-            button(s, backBase(rows), x, width, "r_bt_escuro", null, config.text("back"), back,
-                    hover(config.text("back-hover")));
+        s.art(line, x, "cos_card");
+        ClickEvent<?> c = available ? click : null;
+        Component t = available ? tip : null;
+        String piece = available ? icon : icon + "_off";
+        s.art(line + 1, x + (CARD_W - art.width(piece)) / 2, piece, c, t); // top at y + 8
+
+        int inner = CARD_W - 2 * CARD_PAD;
+        Sheet.Style titleStyle = available ? DARK.asBold() : SOFT.asBold();
+        String name = TextWidth.fit(title, inner, true);
+        textAt(s, y + 35, x + (CARD_W - TextWidth.visible(name, true)) / 2, name, titleStyle, c, t);
+        java.util.List<String> lines = TextWidth.wrap(description, inner);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            String text = TextWidth.fit(lines.get(i) + (i == 1 && lines.size() > 2 ? "..." : ""), inner, false);
+            textAt(s, y + 46 + 9 * i, x + (CARD_W - TextWidth.visible(text, false)) / 2, text,
+                    SOFT, c, t);
         }
-        String key = config.text("key-close");
-        int kw = TextWidth.visible(key, false) + 6;
-        stretch(s, 0, x, kw, "r_tecla_" + rows, null, null);
-        int keyTop = keyTop(rows);
-        s.textAt(keyTop + 2, x + 3, key, KEY);
-        s.textAt(keyTop + 2, x + kw + 4, TextWidth.fit(config.text("key-close-hint"), width - kw - 4, false), SOFT);
+    }
+
+    private static void textAt(Sheet s, int y, int x, String text, Sheet.Style style, @Nullable ClickEvent<?> click,
+                               @Nullable Component tip) {
+        s.text(y / 9, x, y % 9, text, style, click, tip);
     }
 }

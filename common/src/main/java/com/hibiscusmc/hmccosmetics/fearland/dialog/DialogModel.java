@@ -3,6 +3,7 @@ package com.hibiscusmc.hmccosmetics.fearland.dialog;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetics;
+import com.hibiscusmc.hmccosmetics.fearland.Card;
 import com.hibiscusmc.hmccosmetics.fearland.Category;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
@@ -20,8 +21,8 @@ import java.util.Locale;
  * HMCCosmetics (and tests build it by hand). {@link #of} reads the real state; a page is always drawn from a fresh
  * model, so a redraw after an action shows the new state.
  */
-public record DialogModel(@NotNull List<CategoryView> categories, @NotNull List<CosmeticView> cosmetics,
-                          boolean mounted) {
+public record DialogModel(@NotNull List<CategoryView> categories, @NotNull List<CardView> cards,
+                          @NotNull List<CosmeticView> cosmetics, boolean mounted) {
 
     /** How a cosmetic's button acts. */
     public enum Kind {
@@ -41,17 +42,42 @@ public record DialogModel(@NotNull List<CategoryView> categories, @NotNull List<
 
     public record CategoryView(@NotNull Category category, boolean available, int unlocked, int total, int equipped) {}
 
+    /** A card of the main menu: unavailable when the server turned off every one of its categories. */
+    public record CardView(@NotNull Card card, boolean available) {}
+
     /**
      * One cosmetic. {@code requirement} is the text for a locked one (null when unlocked); {@code available} is
      * false when its category is off on this server.
      */
-    public record CosmeticView(@NotNull String id, @NotNull Category category, @NotNull Kind kind, @NotNull String name,
+    public record CosmeticView(@NotNull String id, @NotNull Category category, @NotNull CosmeticSlot slot, @NotNull Kind kind,
+                               @NotNull String name,
                                @NotNull String description, boolean unlocked, boolean equipped, boolean available,
                                @Nullable String requirement) {}
 
     public @NotNull CategoryView category(@NotNull Category category) {
         for (CategoryView view : categories) if (view.category() == category) return view;
         throw new IllegalArgumentException("no view of " + category);
+    }
+
+    public @NotNull CardView card(@NotNull Card card) {
+        for (CardView view : cards) if (view.card() == card) return view;
+        throw new IllegalArgumentException("no view of " + card);
+    }
+
+    /**
+     * What a card lists: the cosmetics of its categories this server allows, grouped by category and slot (the
+     * sub-types of the card) and by name inside each.
+     */
+    public @NotNull List<CosmeticView> in(@NotNull Card card) {
+        List<CosmeticView> out = new ArrayList<>();
+        for (Category category : card.categories()) {
+            for (CosmeticSlot slot : category.slots()) {
+                for (CosmeticView view : cosmetics) {
+                    if (view.available() && view.category() == category && view.slot().equals(slot)) out.add(view);
+                }
+            }
+        }
+        return List.copyOf(out);
     }
 
     public @NotNull List<CosmeticView> in(@NotNull Category category) {
@@ -83,16 +109,16 @@ public record DialogModel(@NotNull List<CategoryView> categories, @NotNull List<
             Cosmetic worn = user.getCosmetic(cosmetic.getSlot());
             boolean equipped = worn != null && worn.getId().equals(cosmetic.getId());
             String requirement = unlocked ? null : config.requirement(cosmetic.getPermission(), cosmetic.getCategoryPermission());
-            views.add(new CosmeticView(cosmetic.getId(), category, Kind.of(cosmetic.getSlot()), DialogText.nameOf(cosmetic),
-                    DialogText.descriptionOf(cosmetic), unlocked, equipped, settings.enabled(category),
-                    requirement));
+            views.add(new CosmeticView(cosmetic.getId(), category, cosmetic.getSlot(), Kind.of(cosmetic.getSlot()),
+                    DialogText.nameOf(cosmetic), DialogText.descriptionOf(cosmetic), unlocked, equipped,
+                    settings.enabled(category), requirement));
         }
         Collator collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"));
         views.sort(Comparator.comparing(CosmeticView::name, collator).thenComparing(CosmeticView::id));
         return build(views, mounted, settings::enabled);
     }
 
-    /** Groups the cosmetics into the thirteen categories (all of them, even empty ones), in display order. */
+    /** Groups the cosmetics into the categories and the cards (all of them, even empty ones), in display order. */
     static @NotNull DialogModel build(@NotNull List<CosmeticView> views, boolean mounted,
                                       @NotNull java.util.function.Predicate<Category> available) {
         List<CategoryView> categories = new ArrayList<>();
@@ -106,6 +132,8 @@ public record DialogModel(@NotNull List<CategoryView> categories, @NotNull List<
             }
             categories.add(new CategoryView(category, available.test(category), unlocked, total, equipped));
         }
-        return new DialogModel(List.copyOf(categories), List.copyOf(views), mounted);
+        List<CardView> cards = new ArrayList<>();
+        for (Card card : Card.values()) cards.add(new CardView(card, card.available(available)));
+        return new DialogModel(List.copyOf(categories), List.copyOf(cards), List.copyOf(views), mounted);
     }
 }

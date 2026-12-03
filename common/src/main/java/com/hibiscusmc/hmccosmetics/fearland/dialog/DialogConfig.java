@@ -1,5 +1,7 @@
 package com.hibiscusmc.hmccosmetics.fearland.dialog;
 
+import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
+import com.hibiscusmc.hmccosmetics.fearland.Card;
 import com.hibiscusmc.hmccosmetics.fearland.Category;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -77,13 +79,18 @@ public final class DialogConfig {
         return yaml.getString("categories." + category.id() + ".title", category.title());
     }
 
-    public @NotNull String description(@NotNull Category category) {
-        return yaml.getString("categories." + category.id() + ".description", "");
+    public @NotNull String title(@NotNull Card card) {
+        return yaml.getString("cards." + card.id() + ".title", card.title());
     }
 
-    public @Nullable String hint(@NotNull Category category) {
-        String hint = yaml.getString("categories." + category.id() + ".hint");
-        return hint == null || hint.isBlank() ? null : hint;
+    /** What the card holds, a line or two under its title. */
+    public @NotNull String description(@NotNull Card card) {
+        return yaml.getString("cards." + card.id() + ".description", "");
+    }
+
+    /** The sub-type a cosmetic of {@code slot} is listed as ("Chapéu"); the slot's own name when the config has none. */
+    public @NotNull String slotLabel(@NotNull CosmeticSlot slot) {
+        return yaml.getString("slots." + slot.toString().toLowerCase(Locale.ROOT), slot.toString());
     }
 
     /**

@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * The thirteen categories of the cosmetics dialog, in display order, and the slots each groups.
+ * The twelve categories of the cosmetics dialog, in display order, and the slots each groups.
  * {@code id} is the key in {@code fearland.yml > categories} that turns the category on or off per server.
  */
 public enum Category {
@@ -20,7 +20,6 @@ public enum Category {
     ESPECIAIS("especiais", "Efeitos especiais", CosmeticSlot.TELEPORT_EFFECT, CosmeticSlot.RESPAWN_EFFECT, CosmeticSlot.VICTORY_EFFECT),
     PETS("pets", "Pets", CosmeticSlot.PET),
     BALOES("baloes", "Balões", CosmeticSlot.BALLOON),
-    PASSOS("passos", "Sons de passos", CosmeticSlot.STEP_SOUND),
     SPRAYS("sprays", "Sprays", CosmeticSlot.SPRAY),
     EMOJIS("emojis", "Emojis", CosmeticSlot.EMOJI),
     MONTARIAS("montarias", "Montarias", CosmeticSlot.MOUNT);

@@ -2,10 +2,12 @@ package com.hibiscusmc.hmccosmetics.fearland.dialog;
 
 import com.hibiscusmc.hmccosmetics.api.HMCCosmeticsAPI;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
+import com.hibiscusmc.hmccosmetics.fearland.Card;
 import com.hibiscusmc.hmccosmetics.fearland.Category;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
+import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
@@ -85,16 +87,19 @@ public final class CosmeticsDialog implements FearlandFeature {
         return plugged != null ? plugged : fallback;
     }
 
-    /** Opens the list of categories, or the category {@code id} (a category id of fearland.yml, or its title) when it exists. */
-    public void open(@NotNull Player player, @Nullable String category) {
-        if (category == null || category.isBlank()) {
-            open(player, DialogView.categories());
+    /**
+     * Opens the main menu, or the card named {@code card}: the id or title of a card ("combate") or of one of its
+     * categories ("auras", an id of fearland.yml) when it exists.
+     */
+    public void open(@NotNull Player player, @Nullable String card) {
+        if (card == null || card.isBlank()) {
+            open(player, DialogView.menu());
             return;
         }
-        Category found = DialogCategories.find(category, config);
+        Card found = DialogCategories.find(card, config);
         if (found == null) {
-            player.sendMessage(config.text("feedback.unknown-category", "category", category));
-            open(player, DialogView.categories());
+            player.sendMessage(config.text("feedback.unknown-category", "category", card));
+            open(player, DialogView.menu());
         } else {
             open(player, DialogView.of(found));
         }
@@ -108,9 +113,9 @@ public final class CosmeticsDialog implements FearlandFeature {
             return;
         }
         DialogView shown = view;
-        if (view.category() != null && !FearlandSettings.get().enabled(view.category())) {
-            player.sendMessage(config.text("feedback.unavailable", "category", config.title(view.category())));
-            shown = DialogView.categories();
+        if (view.card() != null && !view.card().available(FearlandSettings.get()::enabled)) {
+            player.sendMessage(config.text("feedback.unavailable", "category", config.title(view.card())));
+            shown = DialogView.menu();
         }
         DialogModel model = DialogModel.of(user, config, actions().mounted(player));
         Session session = new Session(shown);
@@ -143,7 +148,7 @@ public final class CosmeticsDialog implements FearlandFeature {
             CosmeticUser user = HMCCosmeticsAPI.getUser(player.getUniqueId());
             if (!usable(player, cosmetic, user)) return;
             HMCCosmeticsAPI.equipCosmetic(user, cosmetic);
-            CosmeticsDialog.this.open(player, view);
+            redraw(player);
         }
 
         @Override
@@ -156,7 +161,27 @@ public final class CosmeticsDialog implements FearlandFeature {
                 Cosmetic worn = user.getCosmetic(cosmetic.getSlot());
                 if (worn != null && worn.getId().equals(cosmetic.getId())) HMCCosmeticsAPI.unequipCosmetic(user, cosmetic.getSlot());
             }
-            CosmeticsDialog.this.open(player, view);
+            redraw(player);
+        }
+
+        @Override
+        public void preview(@NotNull Player player, @NotNull String id) {
+            Cosmetic cosmetic = HMCCosmeticsAPI.getCosmetic(id);
+            if (cosmetic == null) {
+                player.sendMessage(config.text("feedback.gone"));
+                CosmeticsDialog.this.open(player, view);
+                return;
+            }
+            Category category = Category.of(cosmetic.getSlot());
+            if (category != null && !FearlandSettings.get().enabled(category)) {
+                player.sendMessage(config.text("feedback.unavailable", "category", config.title(category)));
+                CosmeticsDialog.this.open(player, view);
+                return;
+            }
+            player.closeDialog(); // the player has to see the world to see the preview
+            if (!PreviewService.preview(player, id)) {
+                player.sendMessage(config.text("feedback.preview-failed", "name", DialogText.nameOf(cosmetic)));
+            }
         }
 
         @Override
@@ -181,7 +206,17 @@ public final class CosmeticsDialog implements FearlandFeature {
         @Override
         public void dismiss(@NotNull Player player) {
             actions().dismiss(player);
-            CosmeticsDialog.this.open(player, view);
+            redraw(player);
+        }
+
+        /**
+         * Draws the page again from the player's cosmetics as they are one tick later: whatever equipping or removing
+         * set off (an accessory replacing another, a mount leaving) has finished, and the model is read anew.
+         */
+        private void redraw(Player player) {
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (player.isOnline()) CosmeticsDialog.this.open(player, view);
+            });
         }
 
         /** The click may be minutes old: the cosmetic, the permission and the server's switch are checked again. */

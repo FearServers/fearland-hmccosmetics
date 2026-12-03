@@ -1,6 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.dialog;
 
-import com.hibiscusmc.hmccosmetics.fearland.Category;
+import com.hibiscusmc.hmccosmetics.fearland.Card;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -12,10 +12,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * The pages of /cosmeticos, drawn in the frame of {@link DialogPainter}: the list of categories, the cosmetics of
- * a category, what the player has equipped and the action slots (emotes and emojis). Each is a heading and a list
- * of raised rows on the left panel and the information panel on the right. What may be equipped or used comes from
- * HMCCosmetics through the {@link DialogModel}; the buttons only ask the {@link Handlers}.
+ * The pages of /cosmeticos, drawn in the frame of {@link DialogPainter}: the main menu (six cards), the cosmetics of
+ * a card, what the player has equipped and the action slots (emotes and emojis). Each lists raised rows over the
+ * whole panel; there is no side panel. What may be equipped or used comes from HMCCosmetics through the
+ * {@link DialogModel}; the buttons only ask the {@link Handlers}.
  */
 final class DialogPages {
 
@@ -27,6 +27,9 @@ final class DialogPages {
 
         void use(@NotNull Player player, @NotNull String id);
 
+        /** Shows the cosmetic in front of the player for a moment, whether or not it is unlocked. */
+        void preview(@NotNull Player player, @NotNull String id);
+
         void summon(@NotNull Player player);
 
         void dismiss(@NotNull Player player);
@@ -34,89 +37,56 @@ final class DialogPages {
 
     private static final Sheet.Style CATEGORY_TITLE = DialogPainter.DARK.asBold();
     private static final Sheet.Style CATEGORY_OFF = DialogPainter.SOFT.asBold();
+    private static final int BUTTON_GAP = 4;
 
     private DialogPages() {}
 
     static @NotNull Sheet render(@NotNull DialogPainter p, @NotNull DialogModel model, @NotNull Handlers handlers) {
         DialogView view = p.view;
         return switch (view.tab()) {
-            case CATEGORIES -> view.category() == null ? categories(p, model) : category(p, model, view.category(), handlers);
+            case CATEGORIES -> view.card() == null ? menu(p, model) : card(p, model, view.card(), handlers);
             case EQUIPPED -> equipped(p, model, handlers);
             case ACTIONS -> actions(p, model, handlers);
         };
     }
 
-    // ---- the list of categories: one row per category, its count, a button to open it
+    // ---- the main menu: six cards, two rows of three
 
-    static @NotNull Sheet categories(@NotNull DialogPainter p, @NotNull DialogModel model) {
-        List<DialogModel.CategoryView> all = model.categories();
-        Paging paging = Paging.of(all.size(), p.view.page());
-        Sheet s = p.frame(paging.rows());
-        s.text(5, 14, 1, p.config.text("categories-title"), DialogPainter.HEADING);
-        if (paging.pages() > 1) p.pager(s, paging.at(), paging.pages());
-
-        String label = p.config.text("open");
-        String icon = "r_ic_play";
-        int w = p.buttonWidth(icon, label);
-        int x = DialogPainter.rowEnd() - w;
-        List<DialogModel.CategoryView> shown = paging.slice(all);
-        for (int i = 0; i < shown.size(); i++) {
-            DialogModel.CategoryView c = shown.get(i);
-            Category category = c.category();
-            String title = p.config.title(category);
-            int base = DialogPainter.base(i);
+    static @NotNull Sheet menu(@NotNull DialogPainter p, @NotNull DialogModel model) {
+        Sheet s = p.frame(DialogPainter.MENU_ROWS);
+        p.heading(s, p.config.text("menu-title"));
+        List<DialogModel.CardView> cards = model.cards();
+        for (int i = 0; i < cards.size(); i++) {
+            DialogModel.CardView c = cards.get(i);
+            Card card = c.card();
+            String title = p.config.title(card);
             Component tip = DialogPainter.hover(c.available() ? p.config.text("open-hover", "category", title)
                     : p.config.text("unavailable-hover"));
-            String sub = c.available() ? p.config.text("unlocked-count", "unlocked", String.valueOf(c.unlocked()),
-                    "total", String.valueOf(c.total())) : p.config.text("unavailable");
-            p.row(s, base, new DialogPainter.RowSpec("cat_" + category.id() + (c.available() ? "" : "_off"), title,
-                    c.available() ? CATEGORY_TITLE : CATEGORY_OFF, sub, DialogPainter.DARK, tip, false), x);
-            ClickEvent<?> click = c.available() ? p.click(pl -> p.navigation.open(pl, DialogView.of(category))) : null;
-            p.button(s, base, x, w, "r_bt_verde", icon, label, click, tip);
+            String description = c.available() ? p.config.description(card) : p.config.text("unavailable");
+            ClickEvent<?> click = c.available() ? p.click(pl -> p.navigation.open(pl, DialogView.of(card))) : null;
+            p.card(s, i, title, description, card.icon(), c.available(), click, tip);
         }
-
-        int unlocked = 0, total = 0, equipped = 0, off = 0;
-        for (DialogModel.CategoryView c : all) {
-            unlocked += c.unlocked();
-            total += c.total();
-            equipped += c.equipped();
-            if (!c.available()) off++;
-        }
-        StringBuilder info = new StringBuilder(p.config.text("info-categories", "unlocked", String.valueOf(unlocked),
-                "total", String.valueOf(total), "equipped", String.valueOf(equipped)));
-        if (off > 0) info.append('\n').append(p.config.text("info-unavailable", "count", String.valueOf(off)));
-        p.info(s, paging.rows(), p.config.text("info-title"), info.toString(), null);
         return s;
     }
 
-    // ---- the cosmetics of one category: a row each, with its state and its button
+    // ---- the cosmetics of one card: a row each, with its state and its buttons
 
-    static @NotNull Sheet category(@NotNull DialogPainter p, @NotNull DialogModel model, @NotNull Category category,
-                                   @NotNull Handlers handlers) {
-        DialogModel.CategoryView counts = model.category(category);
-        String title = p.config.title(category);
-        List<DialogModel.CosmeticView> all = model.in(category);
+    static @NotNull Sheet card(@NotNull DialogPainter p, @NotNull DialogModel model, @NotNull Card card,
+                               @NotNull Handlers handlers) {
+        List<DialogModel.CosmeticView> all = model.in(card);
         Paging paging = Paging.of(all.size(), p.view.page());
         Sheet s = p.frame(paging.rows());
-        s.text(5, 14, 1, title, DialogPainter.HEADING);
-        if (paging.pages() > 1) p.pager(s, paging.at(), paging.pages());
-        listRows(p, s, paging.slice(all), model, handlers, false, p.config.text("empty-category"));
-
-        StringBuilder info = new StringBuilder(p.config.description(category));
-        String hint = p.config.hint(category);
-        if (hint != null) info.append('\n').append(hint);
-        info.append('\n').append(p.config.text("info-category-counts", "unlocked", String.valueOf(counts.unlocked()),
-                "total", String.valueOf(counts.total())));
-        String worn = model.equippedIn(category);
-        if (counts.available()) {
-            info.append('\n').append(worn.isEmpty() ? p.config.text("info-equipped-none")
-                    : p.config.text("info-equipped-now", "name", worn));
-        } else {
-            info.append('\n').append(p.config.text("info-category-off"));
-        }
-        p.info(s, paging.rows(), p.config.text("info-title"), info.toString(),
-                p.click(pl -> p.navigation.open(pl, DialogView.categories())));
+        p.heading(s, p.config.title(card));
+        header(p, s, paging, p.click(pl -> p.navigation.open(pl, DialogView.menu())));
+        boolean types = card.categories().stream().mapToInt(c -> c.slots().size()).sum() > 1;
+        listRows(p, s, paging.slice(all), model, handlers, false, types, p.config.text("empty-category"));
         return s;
+    }
+
+    /** The back button and, when the list has several pages, the pager to its left. */
+    private static void header(DialogPainter p, Sheet s, Paging paging, @Nullable ClickEvent<?> back) {
+        int end = back != null ? p.back(s, back) : DialogPainter.rowEnd();
+        if (paging.pages() > 1) p.pager(s, end, paging.at(), paging.pages());
     }
 
     // ---- what the player has equipped, to remove it
@@ -125,11 +95,9 @@ final class DialogPages {
         List<DialogModel.CosmeticView> all = model.equipped();
         Paging paging = Paging.of(all.size(), p.view.page());
         Sheet s = p.frame(paging.rows());
-        s.text(5, 14, 1, p.config.text("equipped-title"), DialogPainter.HEADING);
-        if (paging.pages() > 1) p.pager(s, paging.at(), paging.pages());
-        listRows(p, s, paging.slice(all), model, handlers, true, p.config.text("empty-equipped"));
-        p.info(s, paging.rows(), p.config.text("info-title"),
-                p.config.text("info-equipped", "count", String.valueOf(all.size())), null);
+        p.heading(s, p.config.text("equipped-title"));
+        header(p, s, paging, null);
+        listRows(p, s, paging.slice(all), model, handlers, true, true, p.config.text("empty-equipped"));
         return s;
     }
 
@@ -139,42 +107,65 @@ final class DialogPages {
         List<DialogModel.CosmeticView> all = model.usable();
         Paging paging = Paging.of(all.size(), p.view.page());
         Sheet s = p.frame(paging.rows());
-        s.text(5, 14, 1, p.config.text("actions-title"), DialogPainter.HEADING);
-        if (paging.pages() > 1) p.pager(s, paging.at(), paging.pages());
-        listRows(p, s, paging.slice(all), model, handlers, false, p.config.text("empty-actions"));
-        p.info(s, paging.rows(), p.config.text("info-title"), p.config.text("info-actions"), null);
+        p.heading(s, p.config.text("actions-title"));
+        header(p, s, paging, null);
+        listRows(p, s, paging.slice(all), model, handlers, false, true, p.config.text("empty-actions"));
         return s;
     }
 
     // ---- rows of cosmetics
 
-    /** {@code removeOnly}: the list of what is equipped, where the only action is to remove. */
+    /**
+     * {@code removeOnly}: the list of what is equipped, where the only action is to remove. {@code types}: the sub-type
+     * of each cosmetic ("Chapéu") leads its line.
+     */
     private static void listRows(DialogPainter p, Sheet s, List<DialogModel.CosmeticView> shown, DialogModel model,
-                                 Handlers handlers, boolean removeOnly, String emptyText) {
+                                 Handlers handlers, boolean removeOnly, boolean types, String emptyText) {
         if (shown.isEmpty()) {
             p.empty(s, DialogPainter.base(0), emptyText);
             return;
         }
         for (int i = 0; i < shown.size(); i++) {
             DialogModel.CosmeticView c = shown.get(i);
-            Action action = action(p, c, model, handlers, removeOnly);
-            int w = p.buttonWidth(action.icon(), action.label());
-            int x = DialogPainter.rowEnd() - w;
+            List<Action> actions = actions(p, c, model, handlers, removeOnly);
             int base = DialogPainter.base(i);
+            // From the right edge: the main action (last in the list) first, the others to its left.
+            int x = DialogPainter.rowEnd();
+            int[] xs = new int[actions.size()];
+            int[] ws = new int[actions.size()];
+            for (int a = actions.size() - 1; a >= 0; a--) {
+                ws[a] = p.buttonWidth(actions.get(a).icon(), actions.get(a).label());
+                x -= ws[a];
+                xs[a] = x;
+                x -= BUTTON_GAP;
+            }
+            int textEnd = xs[0];
             boolean off = !c.unlocked() || !c.available();
-            String sub = removeOnly ? p.config.title(c.category()) : subOf(p, c);
             p.row(s, base, new DialogPainter.RowSpec("cat_" + c.category().id() + (off && !removeOnly ? "_off" : ""),
-                    c.name(), off && !removeOnly ? CATEGORY_OFF : CATEGORY_TITLE, sub,
+                    c.name(), off && !removeOnly ? CATEGORY_OFF : CATEGORY_TITLE, subOf(p, c, types, removeOnly),
                     c.unlocked() || removeOnly ? DialogPainter.DARK : DialogPainter.SOFT, tooltip(p, c),
-                    c.equipped() && c.kind() != DialogModel.Kind.USE), x);
-            p.button(s, base, x, w, "r_bt_verde", action.icon(), action.label(), action.click(), action.tip());
+                    c.equipped() && c.kind() != DialogModel.Kind.USE), textEnd);
+            for (int a = 0; a < actions.size(); a++) {
+                Action action = actions.get(a);
+                p.button(s, base, xs[a], ws[a], action.style(), action.icon(), action.label(), action.click(), action.tip());
+            }
         }
     }
 
-    private static String subOf(DialogPainter p, DialogModel.CosmeticView c) {
-        if (!c.available()) return p.config.text("unavailable");
-        if (!c.unlocked()) return c.requirement() != null ? c.requirement() : p.config.text("locked");
-        return c.description().isEmpty() ? p.config.title(c.category()) : c.description();
+    private static String subOf(DialogPainter p, DialogModel.CosmeticView c, boolean types, boolean removeOnly) {
+        String type = p.config.slotLabel(c.slot());
+        String text;
+        if (removeOnly) {
+            text = "";
+        } else if (!c.available()) {
+            text = p.config.text("unavailable");
+        } else if (!c.unlocked()) {
+            text = c.requirement() != null ? c.requirement() : p.config.text("locked");
+        } else {
+            text = c.description();
+        }
+        if (!types) return text.isEmpty() ? p.config.title(c.category()) : text;
+        return text.isEmpty() ? type : type + " \u00b7 " + text;
     }
 
     private static Component tooltip(DialogPainter p, DialogModel.CosmeticView c) {
@@ -191,47 +182,64 @@ final class DialogPages {
         return out;
     }
 
-    /** The button of a row: label, optional icon, tooltip and the click (null when it cannot be pressed). */
-    private record Action(@NotNull String label, @Nullable String icon, @Nullable ClickEvent<?> click,
-                          @NotNull Component tip) {}
+    /** A button of a row: plate, label, optional icon, tooltip and the click (null when it cannot be pressed). */
+    private record Action(@NotNull String label, @Nullable String icon, @NotNull String style,
+                          @Nullable ClickEvent<?> click, @NotNull Component tip) {}
 
-    private static Action action(DialogPainter p, DialogModel.CosmeticView c, DialogModel model, Handlers handlers,
-                                 boolean removeOnly) {
+    private static final String GREEN = "r_bt_verde";
+    private static final String DARK = "r_bt_escuro";
+
+    /**
+     * The buttons of a row, left to right: the preview (a demonstration, so also for what is locked) and the main
+     * action at the right edge. A cosmetic its category switched off on this server has no buttons but the dead one.
+     */
+    private static List<Action> actions(DialogPainter p, DialogModel.CosmeticView c, DialogModel model, Handlers handlers,
+                                        boolean removeOnly) {
         String id = c.id();
         String name = c.name();
-        if (removeOnly) {
-            return new Action(p.config.text("remove"), null, p.click(pl -> handlers.remove(pl, id)),
-                    DialogPainter.hover(p.config.text("remove-hover", "name", name)));
-        }
+        Action main = mainAction(p, c, model, handlers, removeOnly);
+        if (!c.available()) return List.of(main);
+        Action preview = new Action(p.config.text("preview"), null, DARK, p.click(pl -> handlers.preview(pl, id)),
+                DialogPainter.hover(p.config.text("preview-hover", "name", name)));
+        return List.of(preview, main);
+    }
+
+    private static Action mainAction(DialogPainter p, DialogModel.CosmeticView c, DialogModel model, Handlers handlers,
+                                     boolean removeOnly) {
+        String id = c.id();
+        String name = c.name();
+        if (removeOnly) return removeAction(p, handlers, id, name);
         if (!c.available()) {
-            return new Action(p.config.text("unavailable-short"), null, null,
+            return new Action(p.config.text("unavailable-short"), null, DARK, null,
                     DialogPainter.hover(p.config.text("unavailable-hover")));
         }
         if (!c.unlocked()) {
-            return new Action(p.config.text("locked"), null, null,
+            return new Action(p.config.text("locked"), null, DARK, null,
                     DialogPainter.hover(c.requirement() != null ? c.requirement() : p.config.text("locked-hover")));
         }
         return switch (c.kind()) {
-            case USE -> new Action(p.config.text("use"), "r_ic_play", p.click(pl -> handlers.use(pl, id)),
+            case USE -> new Action(p.config.text("use"), "r_ic_play", GREEN, p.click(pl -> handlers.use(pl, id)),
                     DialogPainter.hover(p.config.text("use-hover", "name", name)));
             case MOUNT -> {
                 if (!c.equipped()) yield equipAction(p, handlers, id, name);
                 if (model.mounted()) {
-                    yield new Action(p.config.text("dismount"), null, p.click(handlers::dismiss),
+                    yield new Action(p.config.text("dismount"), null, GREEN, p.click(handlers::dismiss),
                             DialogPainter.hover(p.config.text("dismount-hover", "name", name)));
                 }
-                yield new Action(p.config.text("mount"), "r_ic_play", p.click(handlers::summon),
+                yield new Action(p.config.text("mount"), "r_ic_play", GREEN, p.click(handlers::summon),
                         DialogPainter.hover(p.config.text("mount-hover", "name", name)));
             }
-            case EQUIP -> c.equipped()
-                    ? new Action(p.config.text("remove"), null, p.click(pl -> handlers.remove(pl, id)),
-                            DialogPainter.hover(p.config.text("remove-hover", "name", name)))
-                    : equipAction(p, handlers, id, name);
+            case EQUIP -> c.equipped() ? removeAction(p, handlers, id, name) : equipAction(p, handlers, id, name);
         };
     }
 
+    private static Action removeAction(DialogPainter p, Handlers handlers, String id, String name) {
+        return new Action(p.config.text("remove"), null, GREEN, p.click(pl -> handlers.remove(pl, id)),
+                DialogPainter.hover(p.config.text("remove-hover", "name", name)));
+    }
+
     private static Action equipAction(DialogPainter p, Handlers handlers, String id, String name) {
-        return new Action(p.config.text("equip"), "r_ic_play", p.click(pl -> handlers.equip(pl, id)),
+        return new Action(p.config.text("equip"), "r_ic_play", GREEN, p.click(pl -> handlers.equip(pl, id)),
                 DialogPainter.hover(p.config.text("equip-hover", "name", name)));
     }
 

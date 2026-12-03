@@ -1,11 +1,11 @@
 package com.hibiscusmc.hmccosmetics.fearland.dialog;
 
-import com.hibiscusmc.hmccosmetics.fearland.Category;
+import com.hibiscusmc.hmccosmetics.fearland.Card;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** Which page of the dialog is open: a tab, the category inside the first tab (null for the list of categories) and the page of its list. */
-public record DialogView(@NotNull Tab tab, @Nullable Category category, int page) {
+/** Which page of the dialog is open: a tab, the card open inside the first tab (null for the main menu of cards) and the page of its list. */
+public record DialogView(@NotNull Tab tab, @Nullable Card card, int page) {
 
     /** The tabs, in order; at most four, like the /vip dialog. */
     public enum Tab {
@@ -32,12 +32,12 @@ public record DialogView(@NotNull Tab tab, @Nullable Category category, int page
         }
     }
 
-    public static @NotNull DialogView categories() {
+    public static @NotNull DialogView menu() {
         return new DialogView(Tab.CATEGORIES, null, 0);
     }
 
-    public static @NotNull DialogView of(@NotNull Category category) {
-        return new DialogView(Tab.CATEGORIES, category, 0);
+    public static @NotNull DialogView of(@NotNull Card card) {
+        return new DialogView(Tab.CATEGORIES, card, 0);
     }
 
     public static @NotNull DialogView tab(@NotNull Tab tab) {
@@ -45,6 +45,6 @@ public record DialogView(@NotNull Tab tab, @Nullable Category category, int page
     }
 
     public @NotNull DialogView page(int page) {
-        return new DialogView(tab, category, Math.max(0, page));
+        return new DialogView(tab, card, Math.max(0, page));
     }
 }

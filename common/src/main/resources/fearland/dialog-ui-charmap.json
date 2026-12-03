@@ -19,8 +19,6 @@
     "cat_pets_off": {"char": "\uE00F", "advance": 25, "height": 24, "ascent": 4},
     "cat_baloes": {"char": "\uE010", "advance": 23, "height": 24, "ascent": 4},
     "cat_baloes_off": {"char": "\uE011", "advance": 23, "height": 24, "ascent": 4},
-    "cat_passos": {"char": "\uE012", "advance": 23, "height": 24, "ascent": 4},
-    "cat_passos_off": {"char": "\uE013", "advance": 23, "height": 24, "ascent": 4},
     "cat_sprays": {"char": "\uE014", "advance": 25, "height": 24, "ascent": 4},
     "cat_sprays_off": {"char": "\uE015", "advance": 25, "height": 24, "ascent": 4},
     "cat_emojis": {"char": "\uE016", "advance": 25, "height": 24, "ascent": 4},
@@ -30,7 +28,16 @@
     "tab_categorias": {"char": "\uE01A", "advance": 14, "height": 13, "ascent": -6},
     "tab_equipados": {"char": "\uE01B", "advance": 13, "height": 12, "ascent": -6},
     "tab_acoes": {"char": "\uE01C", "advance": 12, "height": 13, "ascent": -6},
-    "cos_selo": {"char": "\uE01D", "advance": 38, "height": 11, "ascent": 3}
+    "cos_selo": {"char": "\uE01D", "advance": 38, "height": 11, "ascent": 3},
+    "cos_card": {"char": "\uE01E", "advance": 115, "height": 66, "ascent": 3},
+    "cos_linha_1": {"char": "\uE01F", "advance": 176, "height": 34, "ascent": 0},
+    "cos_linha_2": {"char": "\uE020", "advance": 176, "height": 34, "ascent": 0},
+    "cos_painel_1_1": {"char": "\uE021", "advance": 185, "height": 136, "ascent": -31},
+    "cos_painel_1_2": {"char": "\uE022", "advance": 185, "height": 136, "ascent": -31},
+    "cos_painel_2_1": {"char": "\uE023", "advance": 185, "height": 172, "ascent": -31},
+    "cos_painel_2_2": {"char": "\uE024", "advance": 185, "height": 172, "ascent": -31},
+    "cos_painel_3_1": {"char": "\uE025", "advance": 185, "height": 208, "ascent": -31},
+    "cos_painel_3_2": {"char": "\uE026", "advance": 185, "height": 208, "ascent": -31}
   },
   "spaces": {
     "-1": "\uE200",
