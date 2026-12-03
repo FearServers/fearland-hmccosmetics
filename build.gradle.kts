@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.hibiscusmc"
-version = "2.9.3-fearland.2"
+version = "2.9.3-fearland.3"
 
 val javaVersion = JavaLanguageVersion.of(libs.versions.java.get())
 
@@ -100,12 +100,34 @@ bukkit {
             description = "Base Cosmetic Command"
             aliases = listOf("cosmetic", "cosmetics")
         }
+        // FearLand entity cosmetics; permission = the cosmetic's own, checked on use
+        register("emote") {
+            description = "Play an emote you own (/emote <id>, /emote parar)"
+            usage = "/emote <id|parar>"
+        }
+        register("emoji") {
+            description = "Show a floating emoji above your head"
+            usage = "/emoji <id>"
+        }
+        register("spray") {
+            description = "Apply your equipped spray on the block you look at"
+            usage = "/spray"
+        }
+        register("montaria") {
+            description = "Summon or dismiss your equipped mount"
+            usage = "/montaria"
+        }
+        register("cosmeticos") {
+            description = "Opens the cosmetics dialog, optionally on one category"
+            usage = "/cosmeticos [categoria]"
+            permission = "hmccosmetics.cmd.dialog"
+        }
     }
 
     permissions {
         val everyone = listOf(
             "cmd.default", "cmd.apply", "cmd.unapply", "cmd.dye", "cmd.wardrobe", "cmd.menu",
-            "emote.shiftrun", "cmd.emote"
+            "emote.shiftrun", "cmd.emote", "cmd.dialog"
         )
         val operators = listOf(
             "cmd.playemote", "cmd.playemote.other", "cmd.emote.other", "cmd.setwardrobesetting", "cmd.dataclear",

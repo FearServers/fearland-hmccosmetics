@@ -1,8 +1,8 @@
 [versions]
 junit = "5.11.4"
-java = "21"
-paper = "1.21.4-R0.1-SNAPSHOT"
-lombok = "1.18.36"
+java = "25"
+paper = "26.3.build.237-stable"
+lombok = "1.18.42"
 betterhud = "1.12"
 
 [libraries]

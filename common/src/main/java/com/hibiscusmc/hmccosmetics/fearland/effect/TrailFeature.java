@@ -1,0 +1,82 @@
+package com.hibiscusmc.hmccosmetics.fearland.effect;
+
+import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
+import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
+import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
+import com.destroystokyo.paper.event.player.PlayerJumpEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerMoveEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * TRAIL: emitted from {@link PlayerMoveEvent} only when the position changed and the player travelled at least
+ * {@code min-distance} (default 0.5) since the last emission; nothing while standing still. JUMP: Paper's
+ * {@link PlayerJumpEvent}. Both accept {@code effect} or {@code effects}.
+ */
+public final class TrailFeature implements FearlandFeature, Listener {
+
+    record Trail(@NotNull EffectSequence sequence, double minDistance) {
+    }
+
+    private final CosmeticCache<Trail> trails = new CosmeticCache<>(cosmetic ->
+        new Trail(EffectCatalog.sequence(cosmetic), Math.max(0.1, cosmetic.node("min-distance").getDouble(0.5))));
+    private final Map<UUID, TrailThrottle> throttles = new HashMap<>();
+    private Plugin plugin;
+
+    @Override
+    public void start(@NotNull Plugin owner) {
+        plugin = owner;
+        Bukkit.getPluginManager().registerEvents(this, owner);
+    }
+
+    @Override
+    public void stop() {
+        HandlerList.unregisterAll(this);
+        throttles.clear();
+    }
+
+    @Override
+    public void reload() {
+        EffectCatalog.clear();
+        trails.clear();
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onMove(PlayerMoveEvent event) {
+        if (!event.hasChangedPosition()) return;
+        Player player = event.getPlayer();
+        FearlandCosmetic cosmetic = PlayerGate.worn(player, CosmeticSlot.TRAIL);
+        if (cosmetic == null) return;
+        Trail trail = trails.get(cosmetic);
+        if (trail.sequence().isEmpty()) return;
+        Location to = event.getTo();
+        TrailThrottle throttle = throttles.computeIfAbsent(player.getUniqueId(), id -> new TrailThrottle());
+        if (throttle.step(to.getWorld(), to.getX(), to.getY(), to.getZ(), trail.minDistance())) {
+            trail.sequence().playAt(plugin, to);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onJump(PlayerJumpEvent event) {
+        Player player = event.getPlayer();
+        FearlandCosmetic cosmetic = PlayerGate.worn(player, CosmeticSlot.JUMP);
+        if (cosmetic != null) EffectCatalog.sequence(cosmetic).playAt(plugin, event.getFrom());
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        throttles.remove(event.getPlayer().getUniqueId());
+    }
+}

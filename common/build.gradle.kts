@@ -17,6 +17,7 @@ dependencies {
     compileOnly(libs.placeholderapi)
     compileOnly(libs.modelengine)
     compileOnly(libs.nexo)
+    compileOnly("net.kyori:examination-api:1.3.0") // Nexo's creative API references it; Paper 26 no longer exposes it
     compileOnly(libs.bundles.betterhud)
     compileOnly(libs.bettercommand) // BetterHud's api signatures reference it
     compileOnly(libs.worldguard) {
@@ -37,9 +38,11 @@ dependencies {
     testAnnotationProcessor(libs.lombok)
 
     testImplementation(libs.junit)
+    testImplementation(libs.hibiscuscommons) { isTransitive = false } // shaded configurate, to parse catalog YAML in tests
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation(libs.hikari)
     testImplementation(libs.postgresql)
+    testImplementation(libs.hibiscuscommons) { isTransitive = false } // shaded configurate, used by the FearLand effect parsers
     testImplementation(libs.paper.api) // the persistence classes reference Bukkit types
 
     implementation(libs.triumph.gui) { exclude("net.kyori") }

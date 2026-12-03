@@ -149,3 +149,61 @@ hibiscus_flower:
     model-data: 16
     name: "<#d24c9f>Hibiscus Flower"
     amount: 1
+
+# --- FearLand effect cosmetics (examples; the real catalog lives in fearland-server) ---
+# Every effect is an EffectSpec: particle, count, offset [x,y,z], speed, y, color, size, sound, volume, pitch, radius.
+# Event slots accept `effect:` or `effects: [ {delay: <ticks>, ...EffectSpec} ]` (max 20 steps).
+#
+# example_aura:
+#   slot: AURA
+#   permission: "hmccosmetics.example_aura"
+#   item: {material: PAPER, name: "<light_purple>Aura de corações"}
+#   every-ticks: 10            # >= 5
+#   pattern: ring              # ring | random
+#   ring-radius: 0.8
+#   points: 6
+#   effect: {particle: HEART, count: 1}
+# example_trail:
+#   slot: TRAIL
+#   item: {material: PAPER, name: "<aqua>Rastro de brilho"}
+#   min-distance: 0.5
+#   effect: {particle: END_ROD, count: 1, speed: 0.0}
+# example_jump:
+#   slot: JUMP
+#   item: {material: PAPER, name: "<white>Salto de nuvem"}
+#   effect: {particle: CLOUD, count: 6, offset: [0.2, 0.0, 0.2]}
+# example_teleport:
+#   slot: TELEPORT_EFFECT
+#   item: {material: PAPER, name: "<dark_purple>Portal"}
+#   effects:
+#     - {particle: PORTAL, count: 40, offset: [0.4, 0.8, 0.4], y: 1.0}
+#     - {delay: 4, sound: "minecraft:entity.enderman.teleport", volume: 0.5}
+# example_respawn:
+#   slot: RESPAWN_EFFECT
+#   item: {material: PAPER, name: "<green>Renascer"}
+#   effect: {particle: TOTEM_OF_UNDYING, count: 20, offset: [0.3, 0.6, 0.3], y: 1.0}
+# example_victory:
+#   slot: VICTORY_EFFECT
+#   item: {material: PAPER, name: "<gold>Fogos de vitória"}
+#   effect: {particle: FIREWORK, count: 30, offset: [0.5, 0.8, 0.5], y: 1.0, sound: "minecraft:entity.firework_rocket.blast"}
+# example_kill:
+#   slot: KILL_EFFECT
+#   item: {material: PAPER, name: "<red>Explosão de alma"}
+#   effect: {particle: SOUL, count: 15, offset: [0.3, 0.5, 0.3], y: 1.0}
+# example_death:
+#   slot: DEATH_EFFECT
+#   item: {material: PAPER, name: "<gray>Fumaça"}
+#   effect: {particle: LARGE_SMOKE, count: 12, offset: [0.3, 0.6, 0.3], y: 1.0}
+# example_kill_sound:
+#   slot: KILL_SOUND
+#   item: {material: PAPER, name: "<yellow>Sino"}
+#   effect: {sound: "minecraft:block.note_block.bell", volume: 0.8}
+# example_steps:
+#   slot: STEP_SOUND
+#   item: {material: PAPER, name: "<green>Passos de grama"}
+#   stride: 1.7
+#   effect: {sound: "minecraft:block.grass.step", volume: 0.3, pitch: 1.2}
+# example_join:
+#   slot: JOIN_MESSAGE
+#   item: {material: PAPER, name: "<gold>Entrada real"}
+#   message: "<gold>Sua Majestade <yellow><player></yellow> chegou!"

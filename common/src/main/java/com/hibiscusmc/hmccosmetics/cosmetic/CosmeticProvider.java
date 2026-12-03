@@ -1,5 +1,7 @@
 package com.hibiscusmc.hmccosmetics.cosmetic;
 
+import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
+
 import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
 import com.hibiscusmc.hmccosmetics.cosmetic.types.*;
 import lombok.extern.slf4j.Slf4j;
@@ -39,6 +41,9 @@ public abstract class CosmeticProvider {
      */
     public @NotNull Cosmetic createCosmetic(String id, ConfigurationNode config, CosmeticSlot slot) throws IllegalArgumentException {
         final var mapper = MAPPINGS.get(slot);
+        if (mapper == null && FearlandCosmetic.handles(slot)) {
+            return new FearlandCosmetic(id, config);
+        }
         if(mapper == null) {
             throw new IllegalArgumentException(
                 EXCEPTION_MESSAGE.formatted(slot)
