@@ -100,6 +100,23 @@ bukkit {
             description = "Base Cosmetic Command"
             aliases = listOf("cosmetic", "cosmetics")
         }
+        // FearLand entity cosmetics; permission = the cosmetic's own, checked on use
+        register("emote") {
+            description = "Play an emote you own (/emote <id>, /emote parar)"
+            usage = "/emote <id|parar>"
+        }
+        register("emoji") {
+            description = "Show a floating emoji above your head"
+            usage = "/emoji <id>"
+        }
+        register("spray") {
+            description = "Apply your equipped spray on the block you look at"
+            usage = "/spray"
+        }
+        register("montaria") {
+            description = "Summon or dismiss your equipped mount"
+            usage = "/montaria"
+        }
     }
 
     permissions {

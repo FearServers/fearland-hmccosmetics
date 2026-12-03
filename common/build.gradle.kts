@@ -38,6 +38,7 @@ dependencies {
     testAnnotationProcessor(libs.lombok)
 
     testImplementation(libs.junit)
+    testImplementation(libs.hibiscuscommons) { isTransitive = false } // shaded configurate, to parse catalog YAML in tests
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation(libs.hikari)
     testImplementation(libs.postgresql)

@@ -16,3 +16,42 @@ categories:
   emojis: true
   montarias: true
 # Each feature reads its own section below (limits, cooldowns, worlds). Defaults live in the feature code.
+
+# ---- entity cosmetics (pets, emotes, sprays, emojis, mounts) -------------------------------------------------
+# Every entity these spawn is non-persistent and tagged (PDC hmccosmetics:fearland_entity); leftovers are removed
+# on enable. Player notices are action-bar only and can be overridden under `messages:` (MiniMessage, <value>).
+
+emotes:
+  max-duration-ticks: 400   # hard cap; an emote with duration 0 runs until cancelled or this long
+  worlds: []                # allowlist (empty = all worlds)
+  blocked-worlds: []
+  seat-offset: -0.05        # Y of the invisible seat for `seat: true` emotes, relative to the feet
+
+pets: {}                   # pets follow every 2 ticks; look, offset and scale are per cosmetic (pet: {...})
+
+sprays:
+  duration-seconds: 60
+  cooldown-seconds: 30
+  max-per-player: 1         # the oldest of the player is replaced
+  max-total: 40             # across the server; above it /spray is refused
+  max-distance: 5           # blocks the player may look
+  min-spacing: 0.5          # no spray within this distance of another
+  worlds: []                # allowlist (empty = all worlds)
+  blocked-worlds: []
+
+emojis:
+  duration-ticks: 50
+  cooldown-seconds: 4
+  view-range: 0.5           # fraction of the display view distance (~32 blocks at 0.5)
+  head-offset: 0.55         # blocks above the eyes
+  rise: 0.35                # blocks it floats up over the duration
+
+mounts:
+  worlds: []                # allowlist (empty = all worlds)
+  blocked-worlds: []        # e.g. minigame worlds
+  ride-offset: 0.6          # how far below the seat stand a riding player's feet are; tune if the seat looks off
+  step-height: 1.0          # blocks a mount climbs without jumping
+  width: 0.8                # footprint of stand mounts (entity mounts use the mob's own width)
+
+# messages:
+#   emote-denied: "<red>Não tens este emote."

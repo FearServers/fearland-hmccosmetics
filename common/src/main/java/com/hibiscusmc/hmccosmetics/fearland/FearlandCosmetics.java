@@ -12,7 +12,7 @@ import java.util.logging.Level;
 public final class FearlandCosmetics {
 
     /** Every feature, in start order. Add new features here. */
-    private static final List<FearlandFeature> FEATURES = List.of();
+    private static final List<FearlandFeature> FEATURES = List.of(new com.hibiscusmc.hmccosmetics.fearland.entity.EntityFeatures());
 
     private static Plugin plugin;
 
