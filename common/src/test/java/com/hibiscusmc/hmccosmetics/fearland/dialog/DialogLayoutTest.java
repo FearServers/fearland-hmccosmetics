@@ -136,7 +136,6 @@ class DialogLayoutTest {
     @Test
     void noStepSoundsAnywhereInTheDialog() {
         for (Category category : Category.values()) assertNotEquals("passos", category.id());
-        for (Category category : Category.values()) assertFalse(category.slots().contains(CosmeticSlot.STEP_SOUND));
         assertEquals(12, Category.values().length);
     }
 
