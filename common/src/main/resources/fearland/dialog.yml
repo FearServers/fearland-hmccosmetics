@@ -1,0 +1,118 @@
+# The /cosmeticos dialog: texts and look. Presentation only; what a player owns, equips or may use stays in
+# HMCCosmetics (permissions, equip state) and in fearland.yml (which categories this server allows).
+# A copy in plugins/HMCCosmetics/dialog.yml only needs the keys it changes. Text is plain (no MiniMessage):
+# the dialog draws it itself and cuts it to fit its panels.
+
+# In a requirement, a permission node that has one of these words as a part ("fearland.cosmetics.vip.x") is
+# phrased for the player with the matching text; any other locked cosmetic reads texts.locked.
+requirements:
+  ultra: "Disponível para ULTRA"
+  elite: "Disponível para ELITE"
+  mvp: "Disponível para MVP"
+  vip: "Disponível para VIP"
+
+# Per category: title (replaces the default of the plugin; at most about 130 px in bold, or the list cuts it), description (the information panel) and an
+# optional hint (a second paragraph of the information panel).
+categories:
+  acessorios:
+    description: "Chapéus, mochilas e itens para a mão secundária."
+  auras:
+    description: "Efeitos ao redor de você, que todos veem."
+  rastros:
+    description: "Partículas que seguem seus passos e seus pulos."
+  emotes:
+    description: "Animações para fazer quando quiser."
+    hint: "Toque em Usar: não precisa equipar."
+  mensagens:
+    title: "Mensagem de entrada"
+    description: "A frase que aparece quando você entra no servidor."
+  combate:
+    description: "Efeitos e sons de abates e de mortes."
+  especiais:
+    description: "Efeitos de teleporte, de renascimento e de vitória."
+  pets:
+    description: "Um bichinho que anda com você."
+  baloes:
+    description: "Balões que flutuam acima de você."
+  passos:
+    description: "O som dos seus passos."
+  sprays:
+    description: "Desenhos para pintar nas paredes."
+    hint: "Depois de equipar, use /spray."
+  emojis:
+    description: "Emojis que aparecem sobre a sua cabeça."
+    hint: "Toque em Usar: não precisa equipar."
+  montarias:
+    description: "Um companheiro para montar."
+    hint: "Equipe a montaria e toque em Montar."
+
+texts:
+  title: "Cosméticos"
+  tabs:
+    categories: "Cosméticos"
+    equipped: "Equipados"
+    actions: "Ações"
+  tab-sub:
+    categories: "Categorias"
+    equipped: "O que você usa"
+    actions: "Emotes e emojis"
+  tab-hover:
+    categories: "Ver as categorias de cosméticos"
+    equipped: "Ver e remover o que você está usando"
+    actions: "Usar emotes e emojis na hora"
+  close: "Fechar"
+  back: "Voltar"
+  back-hover: "Voltar às categorias"
+  page: "{page}/{pages}"
+  page-previous: "Página anterior"
+  page-next: "Próxima página"
+  info-title: "Informações"
+  key-close: "Esc"
+  key-close-hint: "sair"
+
+  categories-title: "Categorias"
+  equipped-title: "Equipados"
+  actions-title: "Emotes e emojis"
+  unlocked-count: "{unlocked}/{total} desbloqueados"
+  unavailable: "Indisponível aqui"
+  unavailable-hover: "Esta categoria está desligada neste servidor."
+  open: "Abrir"
+  open-hover: "Ver os cosméticos de {category}"
+  empty-category: "Nenhum cosmético nesta categoria ainda."
+  empty-equipped: "Você não está usando nenhum cosmético."
+  empty-actions: "Nenhum emote ou emoji por aqui ainda."
+
+  badge: "ATIVO"
+  equip: "Equipar"
+  equip-hover: "Equipar {name}"
+  remove: "Remover"
+  remove-hover: "Remover {name}"
+  use: "Usar"
+  use-hover: "Usar {name} agora"
+  mount: "Montar"
+  mount-hover: "Montar em {name}"
+  dismount: "Desmontar"
+  dismount-hover: "Desmontar de {name}"
+  locked: "Bloqueado"
+  locked-hover: "Você ainda não desbloqueou este cosmético."
+  unavailable-short: "Indisponível"
+
+  info-categories: "Desbloqueados: {unlocked}/{total}\nEquipados: {equipped}\nEscolha uma categoria para ver os cosméticos."
+  info-unavailable: "Desligadas neste servidor: {count}."
+  info-category: "{description}"
+  info-category-counts: "Desbloqueados: {unlocked}/{total}"
+  info-equipped-now: "Equipado: {name}"
+  info-equipped-none: "Nada equipado aqui."
+  info-category-off: "Esta categoria está desligada neste servidor: seus cosméticos não aparecem aqui."
+  info-equipped: "Você está usando {count} cosméticos.\nRemover desfaz na hora."
+  info-actions: "Emotes e emojis são usados na hora, sem equipar."
+
+  feedback:
+    loading: "Seus cosméticos ainda estão carregando. Tente de novo em um instante."
+    locked: "Você ainda não desbloqueou {name}."
+    unavailable: "{category} não está disponível neste servidor."
+    gone: "Esse cosmético não existe mais."
+    equipped: "{name} equipado."
+    removed: "{name} removido."
+    unknown-category: "Categoria desconhecida: {category}."
+    pending: "Essa ação ainda não está disponível."
