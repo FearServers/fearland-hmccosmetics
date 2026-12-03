@@ -227,7 +227,7 @@ class EntityCosmeticsTest {
 
     @Test
     void animationChangesOnlyOnStateChange() {
-        AnimationTracker t = new AnimationTracker();
+        AnimationTracker t = new AnimationTracker(0.23);
         assertNull(t.update(true, 0)); // already idle
         assertEquals(AnimationTracker.State.WALK, t.update(true, 0.2));
         assertNull(t.update(true, 0.2));
@@ -236,7 +236,37 @@ class EntityCosmeticsTest {
         assertEquals(AnimationTracker.State.IDLE, t.update(true, 0)); // third still tick
         assertEquals(AnimationTracker.State.JUMP, t.update(false, 0));
         assertNull(t.update(false, 0));
-        assertEquals(AnimationTracker.State.WALK, t.update(true, 0.2));
+        assertEquals(AnimationTracker.State.LAND, t.update(true, 0.2)); // touchdown plays the landing first
+        for (int i = 0; i < 7; i++) assertNull(t.update(true, 0.2));
+        assertEquals(AnimationTracker.State.WALK, t.update(true, 0.2)); // then the gait
+    }
+
+    @Test
+    void runStartsAboveTheThresholdAndGoesBackToWalk() {
+        AnimationTracker t = new AnimationTracker(0.23);
+        assertEquals(AnimationTracker.State.WALK, t.update(true, 0.18));
+        assertEquals(AnimationTracker.State.RUN, t.update(true, 0.27));
+        assertNull(t.update(true, 0.27));
+        assertEquals(AnimationTracker.State.WALK, t.update(true, 0.18));
+        // a landing without moving ends in idle, not in a stuck landing
+        t.update(false, 0);
+        assertEquals(AnimationTracker.State.LAND, t.update(true, 0));
+        AnimationTracker.State last = null;
+        for (int i = 0; i < 12; i++) { var c = t.update(true, 0); if (c != null) last = c; }
+        assertEquals(AnimationTracker.State.IDLE, last);
+    }
+
+    @Test
+    void sprintRunsFasterButNeverAboveASprintingPlayer() {
+        MountPhysics.Params p = new MountPhysics.Params(0.18, 0.5, 0.42, 0.8, 2.0, 1.0);
+        assertEquals(MountPhysics.MAX_SPEED, p.runSpeed());
+        MountPhysics.Params q = new MountPhysics.Params(0.18, 0.27, 0.42, 0.8, 2.0, 1.0);
+        MountPhysics.Input sprint = new MountPhysics.Input(true, false, false, false, false, true);
+        assertEquals(0.27, MountPhysics.step(standing(0.5, 0.5), sprint, 0f, q, floor()).z() - 0.5, 1e-9);
+        assertEquals(0.18, MountPhysics.step(standing(0.5, 0.5), FORWARD, 0f, q, floor()).z() - 0.5, 1e-9);
+        // sprinting backwards or sideways does not speed up
+        MountPhysics.Input back = new MountPhysics.Input(false, true, false, false, false, true);
+        assertTrue(Math.abs(MountPhysics.step(standing(0.5, 0.5), back, 0f, q, floor()).z() - 0.5) < 0.18);
     }
 
     // ---- sprays and emojis
@@ -321,20 +351,38 @@ class EntityCosmeticsTest {
     // ---- pets
 
     @Test
-    void petOffsetFollowsTheOwnersYaw() {
-        // yaw 0 faces +Z: right is -X, behind is -Z
-        PetMath.Point p = PetMath.target(10, 64, 10, 0f, 1, 0.5, 2, 0, 0);
-        assertEquals(9, p.x(), 1e-9);
-        assertEquals(64.5, p.y(), 1e-9);
-        assertEquals(8, p.z(), 1e-9);
-        // yaw 90 faces -X: right is -Z... (right = (-cos, -sin) = (0,-1)), behind is +X
-        PetMath.Point q = PetMath.target(10, 64, 10, 90f, 1, 0, 2, 0, 0);
-        assertEquals(12, q.x(), 1e-9);
-        assertEquals(9, q.z(), 1e-9);
-        assertEquals(64.1, PetMath.target(0, 64, 0, 0f, 0, 0, 0, 0.1, Math.PI / 2).y(), 1e-9);
-        // approach and snap
-        PetMath.Point from = new PetMath.Point(0, 0, 0);
-        assertEquals(0.5, PetMath.approach(from, new PetMath.Point(1, 0, 0), 0.5, 8).x(), 1e-9);
-        assertEquals(20, PetMath.approach(from, new PetMath.Point(20, 0, 0), 0.5, 8).x(), 1e-9);
+    void petStopsNearTheOwnerAndWalksOrRunsByDistance() {
+        PetMath.Gait gait = new PetMath.Gait(1.8, 3.0, 0.12, 0.28, 6.0, 24);
+        // inside the stop radius: no move
+        PetMath.Step idle = PetMath.follow(new PetMath.Point(1, 0, 0), new PetMath.Point(0, 0, 0), gait, false);
+        assertEquals(0, idle.speed(), 1e-9);
+        // a little far: walks toward the owner along the line, never past the stop radius
+        PetMath.Step walk = PetMath.follow(new PetMath.Point(4, 0, 0), new PetMath.Point(0, 0, 0), gait, false);
+        assertEquals(0.12, walk.speed(), 1e-9);
+        assertEquals(3.88, walk.to().x(), 1e-9);
+        // far: runs
+        assertEquals(0.28, PetMath.follow(new PetMath.Point(9, 0, 0), new PetMath.Point(0, 0, 0), gait, false).speed(), 1e-9);
+        // very far: teleports beside the owner
+        PetMath.Step tp = PetMath.follow(new PetMath.Point(40, 0, 0), new PetMath.Point(0, 0, 0), gait, false);
+        assertTrue(tp.teleport());
+        assertEquals(1.8, Math.hypot(tp.to().x(), tp.to().z()), 1e-9);
+        // arrives exactly at the stop radius instead of crossing the owner
+        PetMath.Step last = PetMath.follow(new PetMath.Point(1.85, 0, 0), new PetMath.Point(0, 0, 0), gait, true);
+        assertTrue(last.to().x() >= 1.8 - 1e-9);
+    }
+
+    @Test
+    void petKeepsRunningUntilItIsCloseAgain() {
+        PetMath.Gait gait = new PetMath.Gait(1.8, 3.0, 0.12, 0.28, 6.0, 24);
+        // already moving: keeps going from the resume radius (3.0) inwards, not stopping at once
+        assertTrue(PetMath.follow(new PetMath.Point(2.5, 0, 0), new PetMath.Point(0, 0, 0), gait, true).speed() > 0);
+        assertEquals(0, PetMath.follow(new PetMath.Point(2.5, 0, 0), new PetMath.Point(0, 0, 0), gait, false).speed(), 1e-9);
+    }
+
+    @Test
+    void petGroundSnapFindsTheSurfaceBelow() {
+        MountPhysics.World world = (x, y, z) -> y <= 2 ? 1.0 : 0.0; // solid up to y=3
+        assertEquals(3.0, PetMath.groundY(world, 5.5, 5.5, 6.0, 8), 1e-9);
+        assertEquals(6.0, PetMath.groundY((x, y, z) -> 0.0, 5.5, 5.5, 6.0, 8), 1e-9); // nothing: keeps the reference height
     }
 }

@@ -8,9 +8,11 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.fearland.emote.EmoteService;
+import com.hibiscusmc.hmccosmetics.fearland.entity.Collision;
 import com.hibiscusmc.hmccosmetics.fearland.entity.CommandBinding;
 import com.hibiscusmc.hmccosmetics.fearland.entity.Equipped;
 import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandEntities;
+import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandModel;
 import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandMessages;
 import com.hibiscusmc.hmccosmetics.fearland.entity.WorldFilter;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
@@ -31,6 +33,13 @@ import org.bukkit.entity.Ageable;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.AbstractHorse;
+import org.bukkit.entity.Mob;
+import org.bukkit.Material;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -38,6 +47,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.plugin.Plugin;
@@ -85,16 +95,18 @@ public final class MountFeature implements FearlandFeature, Listener {
         final Entity vehicle;
         final @Nullable Entity body;
         final List<BlockDisplay> parts;
-        final @Nullable MountModel model;
+        final @Nullable FearlandModel model;
         final MountPhysics.Params params;
         final double seatLift;
-        final AnimationTracker animation = new AnimationTracker();
+        boolean riderModel; // the rider is drawn by the model (player limbs): the real player is hidden
+        final AnimationTracker animation;
+        double lastBob;
         MountPhysics.State state;
         float yaw;
         long ticks;
 
         Mount(UUID owner, MountSpec spec, World world, Entity vehicle, @Nullable Entity body, List<BlockDisplay> parts,
-              @Nullable MountModel model, MountPhysics.Params params, double seatLift, MountPhysics.State state, float yaw) {
+              @Nullable FearlandModel model, MountPhysics.Params params, double seatLift, MountPhysics.State state, float yaw) {
             this.owner = owner;
             this.spec = spec;
             this.world = world;
@@ -106,6 +118,7 @@ public final class MountFeature implements FearlandFeature, Listener {
             this.seatLift = seatLift;
             this.state = state;
             this.yaw = yaw;
+            this.animation = new AnimationTracker((spec.speed() + spec.gait().runSpeed()) / 2);
         }
     }
 
@@ -174,7 +187,13 @@ public final class MountFeature implements FearlandFeature, Listener {
                 return fail(player, "mount-refused");
             }
             mounts.put(player.getUniqueId(), mount);
-            if (mount.model != null) mount.model.play(spec.idle());
+            if (mount.model != null) {
+                mount.model.play(spec.gait().idle());
+                if (mount.model.skinRider(player) > 0) {
+                    mount.riderModel = true;
+                    hideRider(player);
+                }
+            }
             return true;
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.WARNING, "Mount " + cosmetic.getId() + " could not be summoned", e);
@@ -192,7 +211,7 @@ public final class MountFeature implements FearlandFeature, Listener {
     private static boolean modelAvailable(@Nullable String model) {
         if (model == null || !Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) return false;
         try {
-            return MountModel.exists(model);
+            return FearlandModel.exists(model);
         } catch (LinkageError e) {
             return false;
         }
@@ -206,7 +225,9 @@ public final class MountFeature implements FearlandFeature, Listener {
         float yaw = at.getYaw();
         MountPhysics.State state = new MountPhysics.State(at.getX(), at.getY(), at.getZ(), 0, true);
         Location ground = new Location(world, at.getX(), at.getY() + spec.hover(), at.getZ(), yaw, 0);
-        Location seat = ground.clone().add(0, seatLift, 0);
+        double back = spec.gait().seatBack();
+        double yawRad = Math.toRadians(yaw);
+        Location seat = ground.clone().add(Math.sin(yawRad) * back, seatLift, -Math.cos(yawRad) * back);
         double step = section.node("step-height").getDouble(1.0);
         double width = section.node("width").getDouble(0.8);
 
@@ -214,27 +235,23 @@ public final class MountFeature implements FearlandFeature, Listener {
             case ENTITY -> {
                 @SuppressWarnings("unchecked")
                 Class<Entity> cls = (Class<Entity>) spec.entity().getEntityClass();
-                Entity mob = FearlandEntities.spawn(seat, cls, e -> {
-                    if (e instanceof Ageable ageable) ageable.setAdult();
-                    if (e instanceof org.bukkit.entity.AbstractHorse horse) horse.setTamed(true);
-                    if (e instanceof LivingEntity living) FearlandEntities.setScale(living, spec.modelScale());
-                });
-                MountPhysics.Params params = new MountPhysics.Params(spec.speed(), spec.jump(), Math.max(width, mob.getWidth()),
-                    mob.getHeight() + 0.8, step);
-                return new Mount(player.getUniqueId(), spec, world, mob, null, new ArrayList<>(), null, params, seatLift, state, yaw);
+                Location at2 = new Location(world, at.getX(), at.getY(), at.getZ(), yaw, 0);
+                Entity mob = FearlandEntities.spawn(at2, cls, e -> makeRideable(e, spec));
+                MountPhysics.Params params = new MountPhysics.Params(spec.speed(), spec.jump(), width, 2.0, step);
+                return new Mount(player.getUniqueId(), spec, world, mob, null, new ArrayList<>(), null, params, 0, state, yaw);
             }
             case MODEL -> {
                 ArmorStand body = standAt(ground);
                 ArmorStand seatStand = standAt(seat);
-                MountModel model;
+                FearlandModel model;
                 try {
-                    model = new MountModel(body, spec.model(), spec.modelScale());
+                    model = new FearlandModel(body, spec.model(), spec.modelScale());
                 } catch (RuntimeException | LinkageError e) {
                     FearlandEntities.remove(body);
                     FearlandEntities.remove(seatStand);
                     throw e;
                 }
-                MountPhysics.Params params = new MountPhysics.Params(spec.speed(), spec.jump(), width, spec.seatHeight() + 1.9, step);
+                MountPhysics.Params params = new MountPhysics.Params(spec.speed(), spec.gait().runSpeed(), spec.jump(), width, spec.seatHeight() + 1.9, step);
                 return new Mount(player.getUniqueId(), spec, world, seatStand, body, new ArrayList<>(), model, params, seatLift, state, yaw);
             }
             default -> {
@@ -253,10 +270,42 @@ public final class MountFeature implements FearlandFeature, Listener {
                     seatStand.addPassenger(display);
                     parts.add(display);
                 }
-                MountPhysics.Params params = new MountPhysics.Params(spec.speed(), spec.jump(), width, spec.seatHeight() + 1.9, step);
+                MountPhysics.Params params = new MountPhysics.Params(spec.speed(), spec.gait().runSpeed(), spec.jump(), width, spec.seatHeight() + 1.9, step);
                 return new Mount(player.getUniqueId(), spec, world, seatStand, null, parts, null, params, seatLift, state, yaw);
             }
         }
+    }
+
+    /**
+     * An ENTITY mount is a vanilla mob ridden the vanilla way (the client moves and animates it): tamed, saddled,
+     * AI on but with every goal removed so it never wanders, speed and jump limited by attributes to what the other
+     * mounts may do, never persistent, no inventory.
+     */
+    private static void makeRideable(Entity e, MountSpec spec) {
+        e.setGravity(true);
+        if (e instanceof Ageable ageable) ageable.setAdult();
+        if (e instanceof Mob mob) {
+            mob.setAI(true);
+            mob.setAware(true);
+            Bukkit.getMobGoals().removeAllGoals(mob);
+        }
+        if (e instanceof LivingEntity living) {
+            FearlandEntities.setScale(living, spec.modelScale());
+            setAttribute(living, Attribute.MOVEMENT_SPEED, spec.speed() / WALK_SPEED_PER_ATTRIBUTE);
+            setAttribute(living, Attribute.JUMP_STRENGTH, spec.jump());
+        }
+        if (e instanceof AbstractHorse horse) {
+            horse.setTamed(true);
+            horse.getInventory().setSaddle(new ItemStack(Material.SADDLE));
+        }
+    }
+
+    /** Blocks per tick a ridden mob covers per point of its movement_speed attribute (a walking player: 0.1 = 0.215). */
+    static final double WALK_SPEED_PER_ATTRIBUTE = 2.15;
+
+    private static void setAttribute(LivingEntity living, Attribute attribute, double value) {
+        var instance = living.getAttribute(attribute);
+        if (instance != null) instance.setBaseValue(value);
     }
 
     private static ArmorStand standAt(Location at) {
@@ -282,7 +331,25 @@ public final class MountFeature implements FearlandFeature, Listener {
         return true;
     }
 
+    /** The model draws the rider with the player's skin: the real (seated) player is hidden from everyone else and made invisible to themselves. */
+    private void hideRider(Player rider) {
+        for (Player other : plugin.getServer().getOnlinePlayers()) {
+            if (!other.equals(rider)) other.hidePlayer(plugin, rider);
+        }
+        rider.setInvisible(true);
+    }
+
+    private void showRider(UUID owner) {
+        Player rider = plugin.getServer().getPlayer(owner);
+        if (rider == null) return;
+        for (Player other : plugin.getServer().getOnlinePlayers()) {
+            if (!other.equals(rider)) other.showPlayer(plugin, rider);
+        }
+        rider.setInvisible(false);
+    }
+
     private void destroy(Mount mount) {
+        if (mount.riderModel) showRider(mount.owner);
         if (mount.model != null) {
             try {
                 mount.model.destroy();
@@ -327,11 +394,15 @@ public final class MountFeature implements FearlandFeature, Listener {
             dismiss(mount.owner);
             return;
         }
+        if (mount.spec.type() == MountSpec.Type.ENTITY) { // ridden by vanilla: the client moves it
+            mount.ticks++;
+            return;
+        }
         float yaw = player.getLocation().getYaw();
         MountPhysics.State before = mount.state;
         MountPhysics.State after = MountPhysics.step(before,
-            new MountPhysics.Input(input.isForward(), input.isBackward(), input.isLeft(), input.isRight(), input.isJump()),
-            yaw, mount.params, (x, y, z) -> height(mount.world, x, y, z));
+            new MountPhysics.Input(input.isForward(), input.isBackward(), input.isLeft(), input.isRight(), input.isJump(), input.isSprint()),
+            yaw, mount.params, (x, y, z) -> Collision.height(mount.world, x, y, z));
         if (after.y() < mount.world.getMinHeight() - 8) {
             dismiss(mount.owner);
             return;
@@ -340,34 +411,51 @@ public final class MountFeature implements FearlandFeature, Listener {
         double dx = after.x() - before.x();
         double dz = after.z() - before.z();
         double horizontal = Math.sqrt(dx * dx + dz * dz);
-        boolean turned = Math.abs(wrap(yaw - mount.yaw)) > 0.5f;
-        if (horizontal > 1e-6 || after.y() != before.y() || turned) {
-            mount.yaw = yaw;
-            place(mount, after, yaw);
-        }
-        mount.ticks++;
+        double bob = 0;
         if (mount.model != null) {
             AnimationTracker.State changed = mount.animation.update(after.grounded(), horizontal);
+            MountSpec.Gait gait = mount.spec.gait();
             if (changed != null) {
                 mount.model.play(switch (changed) {
-                    case IDLE -> mount.spec.idle();
-                    case WALK -> mount.spec.walk();
-                    case JUMP -> mount.spec.jumpAnimation();
+                    case IDLE -> gait.idle();
+                    case WALK -> gait.walk();
+                    case RUN -> gait.run() != null ? gait.run() : gait.walk();
+                    case JUMP -> gait.jump();
+                    case LAND -> gait.land();
                 });
             }
+            AnimationTracker.State now = mount.animation.current();
+            if (now == AnimationTracker.State.WALK || now == AnimationTracker.State.RUN) {
+                boolean run = now == AnimationTracker.State.RUN && gait.run() != null;
+                double ref = run ? gait.runRef() : gait.walkRef();
+                mount.model.speed(ref > 0 ? Math.max(0.3, Math.min(2.5, horizontal / ref)) : 1.0);
+                double[] b = run ? gait.bobRun() : gait.bobWalk();
+                bob = b[0] * (1 - Math.cos(2 * Math.PI * (b[1] * mount.model.phase() + b[2]))) / 2;
+            } else {
+                mount.model.speed(1.0);
+            }
         }
+        boolean turned = Math.abs(wrap(yaw - mount.yaw)) > 0.5f;
+        if (horizontal > 1e-6 || after.y() != before.y() || turned || bob != mount.lastBob) {
+            mount.yaw = yaw;
+            mount.lastBob = bob;
+            place(mount, after, yaw, bob);
+        }
+        mount.ticks++;
         if (!mount.spec.effect().isEmpty() && mount.ticks % mount.spec.effectEvery() == 0) {
             mount.spec.effect().play(new Location(mount.world, after.x(), after.y() + mount.spec.hover(), after.z()));
         }
     }
 
     @SuppressWarnings("removal") // RETAIN_PASSENGERS: deprecated in the API (passengers follow by default); harmless if kept
-    private void place(Mount mount, MountPhysics.State state, float yaw) {
+    private void place(Mount mount, MountPhysics.State state, float yaw, double bob) {
         double ground = state.y() + mount.spec.hover();
         ownTeleport = true;
         try {
             if (mount.body != null) mount.body.teleport(new Location(mount.world, state.x(), ground, state.z(), yaw, 0));
-            mount.vehicle.teleport(new Location(mount.world, state.x(), ground + mount.seatLift, state.z(), yaw, 0),
+            double back = mount.spec.gait().seatBack();
+            double rad = Math.toRadians(yaw);
+            mount.vehicle.teleport(new Location(mount.world, state.x() + Math.sin(rad) * back, ground + mount.seatLift + bob, state.z() - Math.cos(rad) * back, yaw, 0),
                 TeleportFlag.EntityState.RETAIN_PASSENGERS);
         } finally {
             ownTeleport = false;
@@ -381,18 +469,6 @@ public final class MountFeature implements FearlandFeature, Listener {
         if (d > 180f) d -= 360f;
         if (d < -180f) d += 360f;
         return d;
-    }
-
-    /** Collision top of one block cell (0 = passable); unloaded chunks and the sky count as walls. */
-    private static double height(World world, int x, int y, int z) {
-        if (y < world.getMinHeight()) return 0;
-        if (y >= world.getMaxHeight()) return 0;
-        if (!world.isChunkLoaded(x >> 4, z >> 4)) return 2.0;
-        Block block = world.getBlockAt(x, y, z);
-        if (block.isPassable()) return 0;
-        double top = 0;
-        for (BoundingBox box : block.getCollisionShape().getBoundingBoxes()) top = Math.max(top, box.getMaxY());
-        return top;
     }
 
     // ---- events
@@ -411,6 +487,26 @@ public final class MountFeature implements FearlandFeature, Listener {
         if (ownTeleport || !mounts.containsKey(event.getPlayer().getUniqueId())) return;
         UUID id = event.getPlayer().getUniqueId();
         Bukkit.getScheduler().runTask(plugin, () -> dismiss(id)); // not inside the teleport
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInventoryOpen(InventoryOpenEvent event) {
+        if (event.getInventory().getHolder() instanceof Entity holder && FearlandEntities.isTagged(holder)) event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInteract(PlayerInteractEntityEvent event) {
+        if (FearlandEntities.isTagged(event.getRightClicked())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        for (Mount mount : mounts.values()) {
+            if (mount.riderModel) {
+                Player rider = plugin.getServer().getPlayer(mount.owner);
+                if (rider != null && !rider.equals(event.getPlayer())) event.getPlayer().hidePlayer(plugin, rider);
+            }
+        }
     }
 
     @EventHandler

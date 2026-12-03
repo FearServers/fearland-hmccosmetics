@@ -27,14 +27,28 @@ import java.util.Locale;
  *   speed: 0.2                          # blocks/tick, clamped to 0.28 (sprint)
  *   jump: 0.42                          # vertical velocity of a jump; 0 = no jump
  *   hover: 0.0                          # constant lift above the ground (<= 0.6), no flight
- *   animations: {idle: idle, walk: walk, jump: jump}   # MODEL
+ *   run-speed: 0.27                     # while sprinting, clamped to 0.28
+ *   seat-back: 0.3                      # MODEL: rider sits this far behind the model origin
+ *   animations: {idle: ., walk: ., run: ., jump: ., land: .}   # MODEL, names after the last dot of the blueprint animation
+ *   animation-speed: {walk: 0.14, run: 0.29}   # ground speed at which the clips were authored
+ *   seat-bob: {walk: [0.034, 2, 0], run: [0.08, 1, 0.1]}   # rider seat bob: amplitude, cycles per clip, phase
+ * ENTITY mounts are ridden vanilla mobs: the client moves them (speed/jump clamped via attributes), no physics here.
  * effect: {...}                         # optional ambient EffectSpec, every effect-every ticks (10)
  * </pre>
  */
 public record MountSpec(@NotNull String cosmeticId, @NotNull Type type, @Nullable String model, double modelScale,
                         @Nullable EntityType entity, @NotNull List<Part> blocks, double seatHeight, double speed,
-                        double jump, double hover, @Nullable String idle, @Nullable String walk, @Nullable String jumpAnimation,
-                        @NotNull EffectSpec effect, int effectEvery) {
+                        double jump, double hover, @NotNull Gait gait, @NotNull EffectSpec effect, int effectEvery) {
+
+    /**
+     * Animation names and how the rider and the clips follow the gait: {@code runSpeed} (blocks/tick) while sprinting,
+     * {@code walkRef}/{@code runRef} the ground speed at which the walk/run clip was authored (playback speed =
+     * ground speed / ref, so the feet do not slide), {@code bob*} = {amplitude blocks, cycles per clip, phase} of the
+     * rider's seat, {@code seatBack} how far behind the model origin the rider sits.
+     */
+    public record Gait(@Nullable String idle, @Nullable String walk, @Nullable String run, @Nullable String jump, @Nullable String land,
+                       double runSpeed, double walkRef, double runRef, double[] bobWalk, double[] bobRun, double seatBack) {
+    }
 
     public enum Type { MODEL, DISPLAY, ENTITY }
 
@@ -71,12 +85,17 @@ public record MountSpec(@NotNull String cosmeticId, @NotNull Type type, @Nullabl
             }
         }
         ConfigurationNode animations = mount.node("animations");
+        double speed = Math.min(mount.node("speed").getDouble(0.2), MountPhysics.MAX_SPEED);
+        Gait gait = new Gait(animations.node("idle").getString(), animations.node("walk").getString(), animations.node("run").getString(),
+            animations.node("jump").getString(), animations.node("land").getString(),
+            Math.max(speed, Math.min(mount.node("run-speed").getDouble(speed), MountPhysics.MAX_SPEED)),
+            mount.node("animation-speed", "walk").getDouble(0), mount.node("animation-speed", "run").getDouble(0),
+            triple(mount.node("seat-bob", "walk")), triple(mount.node("seat-bob", "run")), mount.node("seat-back").getDouble(0));
         EffectSpec effect = cosmetic.node("effect").virtual() ? EffectSpec.NONE : EffectSpec.parse(cosmetic.node("effect"));
         return new MountSpec(cosmetic.getId(), type, model, mount.node("model-scale").getDouble(1.0), entity, List.copyOf(parts),
-            mount.node("seat-height").getDouble(0.0), Math.min(mount.node("speed").getDouble(0.2), MountPhysics.MAX_SPEED),
+            mount.node("seat-height").getDouble(0.0), speed,
             clampJump(mount.node("jump").getDouble(0.42)), Math.max(0, Math.min(0.6, mount.node("hover").getDouble(0.0))),
-            animations.node("idle").getString(), animations.node("walk").getString(), animations.node("jump").getString(),
-            effect, Math.max(1, cosmetic.node("effect-every").getInt(10)));
+            gait, effect, Math.max(1, cosmetic.node("effect-every").getInt(10)));
     }
 
     /** Highest jump velocity a mount may have (a player jumps at ~0.42). */
@@ -84,6 +103,13 @@ public record MountSpec(@NotNull String cosmeticId, @NotNull Type type, @Nullabl
 
     public static double clampJump(double jump) {
         return Math.max(0, Math.min(MAX_JUMP, jump));
+    }
+
+    private static double[] triple(ConfigurationNode node) {
+        List<? extends ConfigurationNode> list = node.childrenList();
+        double[] v = {0, 1, 0};
+        for (int i = 0; i < 3 && i < list.size(); i++) v[i] = list.get(i).getDouble(v[i]);
+        return v;
     }
 
     private static float[] vec(ConfigurationNode node, float fallback) {

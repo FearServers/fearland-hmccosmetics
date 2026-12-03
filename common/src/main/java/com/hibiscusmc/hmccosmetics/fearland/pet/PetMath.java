@@ -1,6 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.pet;
 
-/** Pure geometry of the pet follow (unit-tested). */
+import com.hibiscusmc.hmccosmetics.fearland.mount.MountPhysics;
+
+/** Pure movement of the pets (unit-tested): follow without crossing the owner, ground snap. */
 public final class PetMath {
 
     private PetMath() {
@@ -10,28 +12,46 @@ public final class PetMath {
     }
 
     /**
-     * Where the pet wants to be: {@code side} to the owner's right (negative = left), {@code up} above the feet,
-     * {@code back} behind the owner, relative to the owner's yaw (Minecraft yaw: 0 faces +Z, 90 faces -X), plus a
-     * vertical bob of {@code bob} blocks amplitude at {@code phase} radians.
+     * @param stop             distance to the owner at which a moving pet stops
+     * @param resume           distance at which a resting pet starts to follow again (> stop, so it does not jitter)
+     * @param walkSpeed        blocks/tick when moderately far
+     * @param runSpeed         blocks/tick beyond {@code runDistance}
+     * @param teleportDistance beyond this the pet reappears beside the owner
      */
-    public static Point target(double x, double y, double z, float yawDegrees, double side, double up, double back, double bob, double phase) {
-        double yaw = Math.toRadians(yawDegrees);
-        double forwardX = -Math.sin(yaw);
-        double forwardZ = Math.cos(yaw);
-        double rightX = -Math.cos(yaw);
-        double rightZ = -Math.sin(yaw);
-        return new Point(
-            x + rightX * side - forwardX * back,
-            y + up + Math.sin(phase) * bob,
-            z + rightZ * side - forwardZ * back);
+    public record Gait(double stop, double resume, double walkSpeed, double runSpeed, double runDistance, double teleportDistance) {
     }
 
-    /** Moves {@code from} toward {@code to} by {@code factor} (0..1); snaps when farther than {@code snapDistance}. */
-    public static Point approach(Point from, Point to, double factor, double snapDistance) {
-        double dx = to.x - from.x;
-        double dy = to.y - from.y;
-        double dz = to.z - from.z;
-        if (dx * dx + dy * dy + dz * dz > snapDistance * snapDistance) return to;
-        return new Point(from.x + dx * factor, from.y + dy * factor, from.z + dz * factor);
+    /** {@code to}: new horizontal position; {@code speed}: blocks moved this tick (drives the animation). */
+    public record Step(Point to, double speed, boolean teleport) {
+    }
+
+    /**
+     * Walks the pet straight toward the owner (so it never crosses to the other side), stops at {@code stop}, runs
+     * when far, and teleports beside the owner when very far. Horizontal only; the caller snaps to the ground.
+     */
+    public static Step follow(Point pet, Point owner, Gait gait, boolean moving) {
+        double dx = owner.x() - pet.x();
+        double dz = owner.z() - pet.z();
+        double distance = Math.sqrt(dx * dx + dz * dz);
+        if (distance > gait.teleportDistance()) {
+            double ux = distance < 1e-6 ? 1 : -dx / distance;
+            double uz = distance < 1e-6 ? 0 : -dz / distance;
+            return new Step(new Point(owner.x() + ux * gait.stop(), pet.y(), owner.z() + uz * gait.stop()), 0, true);
+        }
+        if (distance <= (moving ? gait.stop() : gait.resume())) return new Step(pet, 0, false);
+        double speed = Math.min(distance > gait.runDistance() ? gait.runSpeed() : gait.walkSpeed(), distance - gait.stop());
+        return new Step(new Point(pet.x() + dx / distance * speed, pet.y(), pet.z() + dz / distance * speed), speed, false);
+    }
+
+    /** Height of the highest surface at most {@code depth} below {@code fromY} under (x, z); {@code fromY} when none. */
+    public static double groundY(MountPhysics.World world, double x, double z, double fromY, int depth) {
+        int bx = (int) Math.floor(x);
+        int bz = (int) Math.floor(z);
+        int top = (int) Math.floor(fromY);
+        for (int cy = top; cy >= top - depth; cy--) {
+            double h = world.height(bx, cy, bz);
+            if (h > 0 && cy + h <= fromY + 1e-6) return cy + h;
+        }
+        return fromY;
     }
 }
