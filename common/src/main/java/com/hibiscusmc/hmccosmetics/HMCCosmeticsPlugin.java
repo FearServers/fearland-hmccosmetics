@@ -158,6 +158,9 @@ public final class HMCCosmeticsPlugin extends HibiscusPlugin {
         if (Bukkit.getPluginManager().getPlugin("WorldGuard") != null && Settings.isWorldGuardMoveCheck()) {
             getServer().getPluginManager().registerEvents(new WGListener(), this);
         }
+
+        // FearLand extension (auras, emotes, pets, mounts, dialog...)
+        com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetics.enable(this);
     }
 
     @Override
@@ -170,6 +173,7 @@ public final class HMCCosmeticsPlugin extends HibiscusPlugin {
 
     @Override
     public void onEnd() {
+        com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetics.disable();
         // Plugin shutdown logic
         for (Player player : Bukkit.getOnlinePlayers()) {
             CosmeticUser user = CosmeticUsers.getUser(player);
@@ -273,6 +277,7 @@ public final class HMCCosmeticsPlugin extends HibiscusPlugin {
         getInstance().getLogger().info(WardrobeSettings.getWardrobes().size() + " Wardrobes Successfully Setup");
         getInstance().getLogger().info("Data storage is set to " + DatabaseSettings.getDatabaseType());
 
+        com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetics.reload();
         Bukkit.getPluginManager().callEvent(new HMCCosmeticSetupEvent());
     }
 }

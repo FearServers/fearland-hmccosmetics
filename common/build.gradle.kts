@@ -17,6 +17,7 @@ dependencies {
     compileOnly(libs.placeholderapi)
     compileOnly(libs.modelengine)
     compileOnly(libs.nexo)
+    compileOnly("net.kyori:examination-api:1.3.0") // Nexo's creative API references it; Paper 26 no longer exposes it
     compileOnly(libs.bundles.betterhud)
     compileOnly(libs.bettercommand) // BetterHud's api signatures reference it
     compileOnly(libs.worldguard) {
