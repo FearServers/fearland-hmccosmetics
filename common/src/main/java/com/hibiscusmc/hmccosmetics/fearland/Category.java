@@ -7,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * The thirteen categories of the cosmetics dialog, in display order, and the slots each groups.
+ * The twelve categories of the cosmetics dialog, in display order, and the slots each groups.
  * {@code id} is the key in {@code fearland.yml > categories} that turns the category on or off per server.
  */
 public enum Category {

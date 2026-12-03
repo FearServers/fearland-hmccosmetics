@@ -142,6 +142,20 @@ public final class Sheet {
         }
     }
 
+    /** Like {@link #hotspot}, drawn first on its line: it sits under the text and art that carry the same click. */
+    public void underHotspot(int line, int x, int width, @NotNull ClickEvent<?> click, @Nullable Component hover) {
+        int at = x;
+        int left = width;
+        for (int power = 128; power >= 1; power >>= 1) {
+            while (left >= power) {
+                String id = "r_alvo_" + power;
+                put(line, at, art.advance(id), interactive(art.glyph(id), click, hover), true);
+                at += power;
+                left -= power;
+            }
+        }
+    }
+
     /** Text centered between {@code from} and {@code to}, cut to fit. */
     public void center(int line, int from, int to, @NotNull String text, @NotNull Style style) {
         String fit = TextWidth.fit(text, to - from, style.bold());

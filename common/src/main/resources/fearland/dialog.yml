@@ -11,40 +11,50 @@ requirements:
   mvp: "Disponível para MVP"
   vip: "Disponível para VIP"
 
-# Per category: title (replaces the default of the plugin; at most about 130 px in bold, or the list cuts it), description (the information panel) and an
-# optional hint (a second paragraph of the information panel).
-categories:
+# The six cards of the main menu: title (at most about 100 px in bold, or the card cuts it) and a short description
+# (two lines of about 100 px). A card holds one or more categories (see Card.java); fearland.yml > categories turns
+# each category on or off per server, and a card with all of its categories off is shown unavailable.
+cards:
   acessorios:
-    description: "Chapéus, mochilas e itens para a mão secundária."
-  auras:
-    description: "Efeitos ao redor de você, que todos veem."
-  rastros:
-    description: "Partículas que seguem seus passos e seus pulos."
+    description: "Chapéus, asas, mochilas, máscaras e outros acessórios."
+  efeitos:
+    description: "Auras, rastros, salto e teleporte."
   emotes:
-    description: "Animações para fazer quando quiser."
-    hint: "Toque em Usar: não precisa equipar."
+    description: "Danças, gestos, comemorações e outros."
+  companheiros:
+    description: "Pets, balões e montarias."
+  combate:
+    description: "Efeitos de kill e de morte, kill sounds."
+  extras:
+    description: "Sprays, emojis e mensagens de entrada."
+
+# Only a category whose title differs from the plugin's default needs an entry (the title is also what a player
+# may type after /cosmeticos).
+categories:
   mensagens:
     title: "Mensagem de entrada"
-    description: "A frase que aparece quando você entra no servidor."
-  combate:
-    description: "Efeitos e sons de abates e de mortes."
-  especiais:
-    description: "Efeitos de teleporte, de renascimento e de vitória."
-  pets:
-    description: "Um bichinho que anda com você."
-  baloes:
-    description: "Balões que flutuam acima de você."
-  passos:
-    description: "O som dos seus passos."
-  sprays:
-    description: "Desenhos para pintar nas paredes."
-    hint: "Depois de equipar, use /spray."
-  emojis:
-    description: "Emojis que aparecem sobre a sua cabeça."
-    hint: "Toque em Usar: não precisa equipar."
-  montarias:
-    description: "Um companheiro para montar."
-    hint: "Equipe a montaria e toque em Montar."
+
+# The sub-type a cosmetic is listed as, by slot (leads the second line of its row when a card has several).
+slots:
+  helmet: "Chapéu ou máscara"
+  backpack: "Mochila ou asas"
+  offhand: "Acessório"
+  aura: "Aura"
+  trail: "Rastro"
+  jump: "Salto"
+  teleport_effect: "Teleporte"
+  respawn_effect: "Renascimento"
+  victory_effect: "Vitória"
+  emote: "Emote"
+  pet: "Pet"
+  balloon: "Balão"
+  mount: "Montaria"
+  kill_effect: "Efeito de kill"
+  death_effect: "Efeito de morte"
+  kill_sound: "Kill sound"
+  spray: "Spray"
+  emoji: "Emoji"
+  join_message: "Mensagem de entrada"
 
 texts:
   title: "Cosméticos"
@@ -53,32 +63,29 @@ texts:
     equipped: "Equipados"
     actions: "Ações"
   tab-sub:
-    categories: "Categorias"
+    categories: "Menu principal"
     equipped: "O que você usa"
     actions: "Emotes e emojis"
   tab-hover:
-    categories: "Ver as categorias de cosméticos"
+    categories: "Voltar ao menu de cosméticos"
     equipped: "Ver e remover o que você está usando"
     actions: "Usar emotes e emojis na hora"
   close: "Fechar"
   back: "Voltar"
-  back-hover: "Voltar às categorias"
+  back-hover: "Voltar ao menu"
   page: "{page}/{pages}"
   page-previous: "Página anterior"
   page-next: "Próxima página"
-  info-title: "Informações"
-  key-close: "Esc"
-  key-close-hint: "sair"
 
-  categories-title: "Categorias"
+  menu-title: "Escolha uma categoria"
   equipped-title: "Equipados"
   actions-title: "Emotes e emojis"
-  unlocked-count: "{unlocked}/{total} desbloqueados"
   unavailable: "Indisponível aqui"
   unavailable-hover: "Esta categoria está desligada neste servidor."
-  open: "Abrir"
-  open-hover: "Ver os cosméticos de {category}"
-  empty-category: "Nenhum cosmético nesta categoria ainda."
+  preview: "Prévia"
+  preview-hover: "Ver {name} em você por um instante"
+  open-hover: "Ver {category}"
+  empty-category: "Nenhum cosmético aqui ainda."
   empty-equipped: "Você não está usando nenhum cosmético."
   empty-actions: "Nenhum emote ou emoji por aqui ainda."
 
@@ -97,16 +104,6 @@ texts:
   locked-hover: "Você ainda não desbloqueou este cosmético."
   unavailable-short: "Indisponível"
 
-  info-categories: "Desbloqueados: {unlocked}/{total}\nEquipados: {equipped}\nEscolha uma categoria para ver os cosméticos."
-  info-unavailable: "Desligadas neste servidor: {count}."
-  info-category: "{description}"
-  info-category-counts: "Desbloqueados: {unlocked}/{total}"
-  info-equipped-now: "Equipado: {name}"
-  info-equipped-none: "Nada equipado aqui."
-  info-category-off: "Esta categoria está desligada neste servidor: seus cosméticos não aparecem aqui."
-  info-equipped: "Você está usando {count} cosméticos.\nRemover desfaz na hora."
-  info-actions: "Emotes e emojis são usados na hora, sem equipar."
-
   feedback:
     loading: "Seus cosméticos ainda estão carregando. Tente de novo em um instante."
     locked: "Você ainda não desbloqueou {name}."
@@ -115,3 +112,4 @@ texts:
     equipped: "{name} equipado."
     removed: "{name} removido."
     unknown-category: "Categoria desconhecida: {category}."
+    preview-failed: "Não foi possível mostrar a prévia de {name} agora."

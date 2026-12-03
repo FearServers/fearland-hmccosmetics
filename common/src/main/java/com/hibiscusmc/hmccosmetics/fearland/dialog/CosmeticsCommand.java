@@ -1,6 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.dialog;
 
-import com.hibiscusmc.hmccosmetics.fearland.Category;
+import com.hibiscusmc.hmccosmetics.fearland.Card;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** {@code /cosmeticos [categoria]}: opens the dialog (permission hmccosmetics.cmd.dialog, declared with the command). */
+/** {@code /cosmeticos [cartão]}: opens the dialog (permission hmccosmetics.cmd.dialog, declared with the command). */
 final class CosmeticsCommand implements CommandExecutor, TabCompleter {
 
     private final CosmeticsDialog dialog;
@@ -39,8 +39,8 @@ final class CosmeticsCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
         if (args.length != 1) return out;
         String typed = args[0].toLowerCase(Locale.ROOT);
-        for (Category category : Category.values()) {
-            if (FearlandSettings.get().enabled(category) && category.id().startsWith(typed)) out.add(category.id());
+        for (Card card : Card.values()) {
+            if (card.available(FearlandSettings.get()::enabled) && card.id().startsWith(typed)) out.add(card.id());
         }
         return out;
     }
