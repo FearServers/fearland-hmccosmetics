@@ -1,0 +1,13 @@
+# Staging: conta normal (@bot2 = Loster_) abre /cosmeticos no Lobby; nao deve receber "Comando não encontrado."
+players: 2
+- section: Entrada
+- wait: {connected: true, timeoutMs: 60000}
+- wait: {connected: true, timeoutMs: 60000, jogador: "@bot2"}
+- wait: {settled: true, timeoutMs: 60000, jogador: "@bot2"}
+- sleep: 6000
+- key: {key: ESCAPE, jogador: "@bot2"}
+- section: /cosmeticos
+- command: {command: cosmeticos, jogador: "@bot2"}
+- sleep: 3000
+- screenshot: {name: cosmeticos-lobby, jogador: "@bot2"}
+- key: {key: ESCAPE, jogador: "@bot2"}
