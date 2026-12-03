@@ -169,9 +169,9 @@ public final class MountFeature implements FearlandFeature, Listener {
         Mount mount = null;
         try {
             mount = create(player, spec, section);
-            if (!mount.vehicle.addPassenger(player)) {
-                destroy(mount);
-                return fail(player, "mount-busy");
+            if (!mount.vehicle.addPassenger(player) || player.getVehicle() != mount.vehicle) {
+                destroy(mount); // refused, e.g. another plugin cancelled the EntityMountEvent (entities are tagged by FearlandEntities.spawn)
+                return fail(player, "mount-refused");
             }
             mounts.put(player.getUniqueId(), mount);
             if (mount.model != null) mount.model.play(spec.idle());

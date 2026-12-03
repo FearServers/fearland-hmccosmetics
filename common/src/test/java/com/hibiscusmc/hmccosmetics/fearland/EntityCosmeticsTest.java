@@ -144,6 +144,18 @@ class EntityCosmeticsTest {
     }
 
     @Test
+    void idleGroundedMountDoesNotScanTheWorldAndJumpIsCapped() {
+        MountPhysics.State idle = standing(0.5, 0.5);
+        MountPhysics.State after = MountPhysics.step(idle, MountPhysics.Input.NONE, 0f, PARAMS, (x, y, z) -> {
+            throw new AssertionError("no collision scan while idle");
+        });
+        assertEquals(idle, after);
+        assertEquals(com.hibiscusmc.hmccosmetics.fearland.mount.MountSpec.MAX_JUMP, com.hibiscusmc.hmccosmetics.fearland.mount.MountSpec.clampJump(5.0));
+        assertEquals(0.42, com.hibiscusmc.hmccosmetics.fearland.mount.MountSpec.clampJump(0.42));
+        assertEquals(0.0, com.hibiscusmc.hmccosmetics.fearland.mount.MountSpec.clampJump(-1));
+    }
+
+    @Test
     void mountJumpsOnlyWhenGroundedAndLandsBack() {
         MountPhysics.State s = standing(0.5, 0.5);
         MountPhysics.Input jump = new MountPhysics.Input(false, false, false, false, true);

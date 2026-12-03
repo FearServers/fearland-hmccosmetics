@@ -62,6 +62,7 @@ public final class MountPhysics {
             dx = wx / length * speed;
             dz = wz / length * speed;
         }
+        if (grounded && dx == 0 && dz == 0 && !in.jump()) return s; // idle on the ground: nothing to scan
         double step = grounded ? p.stepHeight() : 0;
         double[] moved = tryMove(world, p, x + dx, z, x, y, z, step);
         x = moved[0];

@@ -203,13 +203,13 @@ public final class EmoteFeature implements FearlandFeature, Listener {
             if (state == null) continue;
             if (player == null || !player.isOnline() || player.isDead()) {
                 running.remove(id);
-                if (player != null) cleanup(player, state);
+                if (player != null) cleanup(player, state, false);
                 continue;
             }
             try {
                 if (state.script.seat()) {
                     if (state.seat == null || !state.seat.isValid() || player.getVehicle() != state.seat) {
-                        end(player);
+                        end(player, false); // seat lost to an external dismount/teleport: leave the player where they are
                         continue;
                     }
                 } else if (moved(player, state)) {
@@ -257,13 +257,18 @@ public final class EmoteFeature implements FearlandFeature, Listener {
 
     /** Ends the emote of {@code player} and undoes everything it changed. Returns whether one was running. */
     private boolean end(Player player) {
+        return end(player, true);
+    }
+
+    /** {@code restore} false when something external moved the player: the feet are not put back at the start. */
+    private boolean end(Player player, boolean restore) {
         Running state = running.remove(player.getUniqueId());
         if (state == null) return false;
-        cleanup(player, state);
+        cleanup(player, state, restore);
         return true;
     }
 
-    private void cleanup(Player player, Running state) {
+    private void cleanup(Player player, Running state, boolean restore) {
         if (state.sneakChanged) player.setSneaking(false);
         if (state.poseSet) player.setPose(Pose.STANDING, false);
         if (state.seat != null) {
@@ -271,7 +276,7 @@ public final class EmoteFeature implements FearlandFeature, Listener {
             if (wasSeated) player.leaveVehicle();
             FearlandEntities.remove(state.seat);
             state.seat = null;
-            if (player.isOnline() && !player.isDead() && player.getWorld() == state.start.getWorld()) {
+            if (restore && player.isOnline() && !player.isDead() && player.getWorld() == state.start.getWorld()) {
                 try {
                     restoring = true;
                     player.teleport(state.start); // the seat sits below the ground; put the feet back where they were
@@ -293,12 +298,12 @@ public final class EmoteFeature implements FearlandFeature, Listener {
     public void onTeleport(PlayerTeleportEvent event) {
         if (restoring || !running.containsKey(event.getPlayer().getUniqueId())) return;
         Player player = event.getPlayer();
-        Bukkit.getScheduler().runTask(plugin, () -> end(player)); // cleanup may teleport: not inside this event
+        Bukkit.getScheduler().runTask(plugin, () -> end(player, false)); // external teleport (/spawn, warps): keep its destination
     }
 
     @EventHandler
     public void onWorld(PlayerChangedWorldEvent event) {
-        end(event.getPlayer());
+        end(event.getPlayer(), false);
     }
 
     @EventHandler
@@ -308,14 +313,14 @@ public final class EmoteFeature implements FearlandFeature, Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        end(event.getPlayer());
+        end(event.getPlayer(), false);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onMount(EntityMountEvent event) {
         if (settingUpSeat || !(event.getEntity() instanceof Player player)) return;
         Running state = running.get(player.getUniqueId());
-        if (state != null && event.getMount() != state.seat) end(player);
+        if (state != null && event.getMount() != state.seat) end(player, false);
     }
 
     @EventHandler
@@ -323,7 +328,8 @@ public final class EmoteFeature implements FearlandFeature, Listener {
         if (!(event.getEntity() instanceof Player player)) return;
         Running state = running.get(player.getUniqueId());
         if (state != null && state.seat != null && event.getDismounted() == state.seat && !restoring) {
-            Bukkit.getScheduler().runTask(plugin, () -> end(player)); // not inside the event
+            boolean own = player.isSneaking(); // sneak is the player leaving on their own; anything else is external
+            Bukkit.getScheduler().runTask(plugin, () -> end(player, own)); // not inside the event
         }
     }
 

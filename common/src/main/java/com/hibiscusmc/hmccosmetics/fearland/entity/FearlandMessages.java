@@ -25,6 +25,7 @@ public final class FearlandMessages {
         Map.entry("mount-disabled", "<red>As montarias estão desativadas aqui."),
         Map.entry("mount-world", "<red>Não podes usar montarias neste mundo."),
         Map.entry("mount-busy", "<red>Não podes invocar a montaria agora."),
+        Map.entry("mount-refused", "<red>Não podes usar a montaria agora."),
         Map.entry("mount-hidden", "<red>Os teus cosméticos estão ocultos."),
         Map.entry("mount-unavailable", "<red>Esta montaria não está disponível neste servidor."),
         Map.entry("spray-none", "<red>Equipa um spray em /cosmeticos."),

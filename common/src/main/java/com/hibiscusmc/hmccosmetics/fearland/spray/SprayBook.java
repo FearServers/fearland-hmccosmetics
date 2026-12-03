@@ -105,6 +105,10 @@ public final class SprayBook {
         return count;
     }
 
+    public void clearCooldown(@NotNull UUID owner) {
+        cooldowns.clear(owner);
+    }
+
     public void clear() {
         placed.clear();
     }

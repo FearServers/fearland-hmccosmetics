@@ -74,9 +74,16 @@ public record MountSpec(@NotNull String cosmeticId, @NotNull Type type, @Nullabl
         EffectSpec effect = cosmetic.node("effect").virtual() ? EffectSpec.NONE : EffectSpec.parse(cosmetic.node("effect"));
         return new MountSpec(cosmetic.getId(), type, model, mount.node("model-scale").getDouble(1.0), entity, List.copyOf(parts),
             mount.node("seat-height").getDouble(0.0), Math.min(mount.node("speed").getDouble(0.2), MountPhysics.MAX_SPEED),
-            Math.max(0, mount.node("jump").getDouble(0.42)), Math.max(0, Math.min(0.6, mount.node("hover").getDouble(0.0))),
+            clampJump(mount.node("jump").getDouble(0.42)), Math.max(0, Math.min(0.6, mount.node("hover").getDouble(0.0))),
             animations.node("idle").getString(), animations.node("walk").getString(), animations.node("jump").getString(),
             effect, Math.max(1, cosmetic.node("effect-every").getInt(10)));
+    }
+
+    /** Highest jump velocity a mount may have (a player jumps at ~0.42). */
+    public static final double MAX_JUMP = 0.6;
+
+    public static double clampJump(double jump) {
+        return Math.max(0, Math.min(MAX_JUMP, jump));
     }
 
     private static float[] vec(ConfigurationNode node, float fallback) {

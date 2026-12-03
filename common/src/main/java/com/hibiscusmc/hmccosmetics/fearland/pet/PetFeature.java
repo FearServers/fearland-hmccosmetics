@@ -4,10 +4,10 @@ import com.hibiscusmc.hmccosmetics.api.events.PlayerCosmeticRemoveEvent;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
+import com.hibiscusmc.hmccosmetics.fearland.effect.PlayerGate;
 import com.hibiscusmc.hmccosmetics.fearland.entity.Equipped;
 import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandEntities;
 import org.bukkit.Bukkit;
-import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.entity.Bat;
 import org.bukkit.entity.Entity;
@@ -112,7 +112,7 @@ public final class PetFeature implements FearlandFeature, Listener {
     private void reconcile(Player player) {
         UUID id = player.getUniqueId();
         Pet current = pets.get(id);
-        FearlandCosmetic wanted = player.isDead() || player.getGameMode() == GameMode.SPECTATOR ? null : Equipped.active(player, CosmeticSlot.PET);
+        FearlandCosmetic wanted = player.isDead() ? null : PlayerGate.worn(player, CosmeticSlot.PET); // hidden, spectator, invisible: no pet
         if (wanted == null) {
             if (current != null) remove(id);
             return;

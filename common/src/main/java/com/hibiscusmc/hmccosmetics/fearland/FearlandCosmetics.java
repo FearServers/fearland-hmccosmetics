@@ -43,7 +43,11 @@ public final class FearlandCosmetics {
     /** After the catalog was reloaded (HMCCosmeticsPlugin.setup on /cosmetics reload). */
     public static void reload() {
         if (plugin == null) return; // first setup runs before enable
-        loadSettings();
+        try {
+            loadSettings();
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "fearland.yml could not be reloaded; keeping the previous settings", e);
+        }
         FEATURES.forEach(FearlandFeature::reload);
     }
 
