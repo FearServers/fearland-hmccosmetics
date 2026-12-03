@@ -47,6 +47,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDismountEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.plugin.Plugin;
@@ -97,6 +98,7 @@ public final class MountFeature implements FearlandFeature, Listener {
         final @Nullable FearlandModel model;
         final MountPhysics.Params params;
         final double seatLift;
+        boolean riderModel; // the rider is drawn by the model (player limbs): the real player is hidden
         final AnimationTracker animation;
         double lastBob;
         MountPhysics.State state;
@@ -185,7 +187,13 @@ public final class MountFeature implements FearlandFeature, Listener {
                 return fail(player, "mount-refused");
             }
             mounts.put(player.getUniqueId(), mount);
-            if (mount.model != null) mount.model.play(spec.gait().idle());
+            if (mount.model != null) {
+                mount.model.play(spec.gait().idle());
+                if (mount.model.skinRider(player) > 0) {
+                    mount.riderModel = true;
+                    hideRider(player);
+                }
+            }
             return true;
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.WARNING, "Mount " + cosmetic.getId() + " could not be summoned", e);
@@ -323,7 +331,25 @@ public final class MountFeature implements FearlandFeature, Listener {
         return true;
     }
 
+    /** The model draws the rider with the player's skin: the real (seated) player is hidden from everyone else and made invisible to themselves. */
+    private void hideRider(Player rider) {
+        for (Player other : plugin.getServer().getOnlinePlayers()) {
+            if (!other.equals(rider)) other.hidePlayer(plugin, rider);
+        }
+        rider.setInvisible(true);
+    }
+
+    private void showRider(UUID owner) {
+        Player rider = plugin.getServer().getPlayer(owner);
+        if (rider == null) return;
+        for (Player other : plugin.getServer().getOnlinePlayers()) {
+            if (!other.equals(rider)) other.showPlayer(plugin, rider);
+        }
+        rider.setInvisible(false);
+    }
+
     private void destroy(Mount mount) {
+        if (mount.riderModel) showRider(mount.owner);
         if (mount.model != null) {
             try {
                 mount.model.destroy();
@@ -471,6 +497,16 @@ public final class MountFeature implements FearlandFeature, Listener {
     @EventHandler(ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
         if (FearlandEntities.isTagged(event.getRightClicked())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        for (Mount mount : mounts.values()) {
+            if (mount.riderModel) {
+                Player rider = plugin.getServer().getPlayer(mount.owner);
+                if (rider != null && !rider.equals(event.getPlayer())) event.getPlayer().hidePlayer(plugin, rider);
+            }
+        }
     }
 
     @EventHandler

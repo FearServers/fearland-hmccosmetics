@@ -4,6 +4,9 @@ import com.ticxo.modelengine.api.ModelEngineAPI;
 import com.ticxo.modelengine.api.animation.property.IAnimationProperty;
 import com.ticxo.modelengine.api.model.ActiveModel;
 import com.ticxo.modelengine.api.model.ModeledEntity;
+import com.ticxo.modelengine.api.model.bone.BoneBehaviorTypes;
+import com.ticxo.modelengine.api.model.bone.type.PlayerLimb;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Entity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,6 +39,23 @@ public final class FearlandModel {
         model.setScale(scale);
         modeled.addModel(model, false);
         modeled.setBaseEntityVisible(false);
+    }
+
+    /**
+     * Draws {@code player}'s skin on the blueprint's player-limb bones (tags phead, pbody, prarm, plarm, prleg, plleg):
+     * the rider is part of the model, posed and animated with it. Limb bones without a skin render nothing, so a pet
+     * made from the same blueprint shows no rider. Returns how many limbs were skinned (0 = the blueprint has none).
+     */
+    public int skinRider(@NotNull Player player) {
+        int skinned = 0;
+        for (var bone : model.getBones().values()) {
+            var limb = bone.getBoneBehavior(BoneBehaviorTypes.PLAYER_LIMB);
+            if (limb.isPresent()) {
+                limb.get().setTexture(player);
+                skinned++;
+            }
+        }
+        return skinned;
     }
 
     /** Plays {@code animation} (no-op when null or already playing) blending from the previous one. */
