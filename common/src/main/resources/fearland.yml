@@ -16,3 +16,14 @@ categories:
   emojis: true
   montarias: true
 # Each feature reads its own section below (limits, cooldowns, worlds). Defaults live in the feature code.
+
+# --- Effects (auras, trails, steps, specials, combat, join messages) ---
+# Per-cosmetic keys (every-ticks, pattern, min-distance, stride, effect/effects, message) live in the catalog.
+auras:
+  show-to-owner: true          # false: the wearer does not see their own aura (first-person clutter)
+combat:
+  cooldown-ms: 500             # at most one kill effect and one death effect per player in this time
+  victim-volume: 0.4           # the victim hears the killer's kill sound at this fraction (0 = silent)
+join-messages:
+  enabled: true                # announce the equipped join message of a player who loads in
+  repeat-after-minutes: 30     # a player is announced once per window on this server (memory only)

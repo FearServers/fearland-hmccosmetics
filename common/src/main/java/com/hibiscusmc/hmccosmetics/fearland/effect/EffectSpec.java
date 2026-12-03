@@ -58,6 +58,20 @@ public record EffectSpec(@Nullable Particle particle, int count, double ox, doub
             (float) node.node("volume").getDouble(0.6), (float) node.node("pitch").getDouble(1), node.node("radius").getInt(32));
     }
 
+    public EffectSpec withVolume(float newVolume) {
+        return new EffectSpec(particle, count, ox, oy, oz, speed, y, color, size, sound, newVolume, pitch, radius);
+    }
+
+    public EffectSpec withRadius(int newRadius) {
+        return new EffectSpec(particle, count, ox, oy, oz, speed, y, color, size, sound, volume, pitch, newRadius);
+    }
+
+    /** Plays only the sound, only to { listener}, at { volumeScale} of the configured volume. */
+    public void playSoundTo(@NotNull Player listener, @NotNull Location at, float volumeScale) {
+        if (sound == null) return;
+        listener.playSound(Sound.sound(sound, Sound.Source.PLAYER, volume * volumeScale, pitch), at.getX(), at.getY(), at.getZ());
+    }
+
     public boolean isEmpty() {
         return particle == null && sound == null;
     }

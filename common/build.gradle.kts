@@ -41,6 +41,7 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation(libs.hikari)
     testImplementation(libs.postgresql)
+    testImplementation(libs.hibiscuscommons) { isTransitive = false } // shaded configurate, used by the FearLand effect parsers
     testImplementation(libs.paper.api) // the persistence classes reference Bukkit types
 
     implementation(libs.triumph.gui) { exclude("net.kyori") }

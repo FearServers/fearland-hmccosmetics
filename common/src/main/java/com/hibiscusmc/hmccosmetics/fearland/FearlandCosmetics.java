@@ -12,7 +12,14 @@ import java.util.logging.Level;
 public final class FearlandCosmetics {
 
     /** Every feature, in start order. Add new features here. */
-    private static final List<FearlandFeature> FEATURES = List.of();
+    private static final List<FearlandFeature> FEATURES = List.of(
+        new com.hibiscusmc.hmccosmetics.fearland.effect.AuraFeature(),
+        new com.hibiscusmc.hmccosmetics.fearland.effect.TrailFeature(),
+        new com.hibiscusmc.hmccosmetics.fearland.effect.StepSoundFeature(),
+        new com.hibiscusmc.hmccosmetics.fearland.effect.SpecialEffectsFeature(),
+        new com.hibiscusmc.hmccosmetics.fearland.combat.CombatEffectsFeature(),
+        new com.hibiscusmc.hmccosmetics.fearland.message.JoinMessageFeature()
+    );
 
     private static Plugin plugin;
 
