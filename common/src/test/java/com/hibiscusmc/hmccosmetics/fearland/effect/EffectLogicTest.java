@@ -88,20 +88,6 @@ class EffectLogicTest {
     }
 
     @Test
-    void strideFiresEveryStrideAndResetsAfterAPause() {
-        StrideAccumulator walker = new StrideAccumulator();
-        long t = 1000;
-        assertFalse(walker.add(0.8, t, 1.7));
-        assertFalse(walker.add(0.8, t += 50, 1.7));
-        assertTrue(walker.add(0.3, t += 50, 1.7)); // 1.9 >= 1.7
-        assertFalse(walker.add(1.0, t += 50, 1.7)); // 0.2 left + 1.0
-        assertFalse(walker.add(1.2, t + 1000, 1.7), "a pause forgets the distance walked before it");
-        assertFalse(walker.add(StrideAccumulator.MAX_STEP + 1, t + 1050, 1.7), "teleports do not count");
-        assertFalse(walker.add(0.3, t + 1100, 1.7));
-        assertTrue(walker.add(0.3, t + 1150, 1.7));
-    }
-
-    @Test
     void cooldownsEnforceTheWindowPerPlayer() {
         Cooldowns cooldowns = new Cooldowns();
         UUID a = UUID.randomUUID(), b = UUID.randomUUID();

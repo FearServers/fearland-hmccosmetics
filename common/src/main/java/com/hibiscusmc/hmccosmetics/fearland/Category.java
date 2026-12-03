@@ -20,7 +20,6 @@ public enum Category {
     ESPECIAIS("especiais", "Efeitos especiais", CosmeticSlot.TELEPORT_EFFECT, CosmeticSlot.RESPAWN_EFFECT, CosmeticSlot.VICTORY_EFFECT),
     PETS("pets", "Pets", CosmeticSlot.PET),
     BALOES("baloes", "Balões", CosmeticSlot.BALLOON),
-    PASSOS("passos", "Sons de passos", CosmeticSlot.STEP_SOUND),
     SPRAYS("sprays", "Sprays", CosmeticSlot.SPRAY),
     EMOJIS("emojis", "Emojis", CosmeticSlot.EMOJI),
     MONTARIAS("montarias", "Montarias", CosmeticSlot.MOUNT);

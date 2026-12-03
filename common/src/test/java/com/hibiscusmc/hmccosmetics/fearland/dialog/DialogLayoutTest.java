@@ -234,8 +234,6 @@ class DialogLayoutTest {
 
     @Test
     void categoriesAreFoundByIdOrByTitle() {
-        assertEquals(Category.PASSOS, DialogCategories.find("passos", CONFIG));
-        assertEquals(Category.PASSOS, DialogCategories.find("Sons de passos", CONFIG));
         assertEquals(Category.BALOES, DialogCategories.find("Balões", CONFIG));
         assertEquals(Category.RASTROS, DialogCategories.find("rastros e movimento", CONFIG));
         assertNull(DialogCategories.find("nada", CONFIG));

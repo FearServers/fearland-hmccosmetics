@@ -11,13 +11,12 @@ categories:
   especiais: true
   pets: true
   baloes: true
-  passos: true
   sprays: true
   emojis: true
   montarias: true
 # Each feature reads its own section below (limits, cooldowns, worlds). Defaults live in the feature code.
 
-# --- Effects (auras, trails, steps, specials, combat, join messages) ---
+# --- Effects (auras, trails, specials, combat, join messages) ---
 # Per-cosmetic keys (every-ticks, pattern, min-distance, stride, effect/effects, message) live in the catalog.
 auras:
   show-to-owner: true          # false: the wearer does not see their own aura (first-person clutter)

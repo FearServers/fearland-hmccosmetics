@@ -34,7 +34,6 @@ public class CosmeticSlot {
     public static final CosmeticSlot RESPAWN_EFFECT = register("RESPAWN_EFFECT");
     public static final CosmeticSlot VICTORY_EFFECT = register("VICTORY_EFFECT");
     public static final CosmeticSlot PET = register("PET");
-    public static final CosmeticSlot STEP_SOUND = register("STEP_SOUND");
     public static final CosmeticSlot SPRAY = register("SPRAY");
     public static final CosmeticSlot EMOJI = register("EMOJI");
     public static final CosmeticSlot MOUNT = register("MOUNT");
