@@ -57,6 +57,15 @@ public final class DialogConfig {
         return new DialogConfig(yaml);
     }
 
+    /**
+     * The text at {@code path}: the installed file, else the jar's default, else {@code fallback}. ({@code getString(path, def)}
+     * would skip the jar's defaults, so an older installed file showed raw slot names such as HELMET.)
+     */
+    private @NotNull String string(@NotNull String path, @NotNull String fallback) {
+        String value = yaml.getString(path);
+        return value != null ? value : fallback;
+    }
+
     private static YamlConfiguration defaults() {
         try (InputStream in = Objects.requireNonNull(DialogConfig.class.getResourceAsStream(RESOURCE),
                 "fearland/dialog.yml missing from the jar");
@@ -76,21 +85,21 @@ public final class DialogConfig {
     }
 
     public @NotNull String title(@NotNull Category category) {
-        return yaml.getString("categories." + category.id() + ".title", category.title());
+        return string("categories." + category.id() + ".title", category.title());
     }
 
     public @NotNull String title(@NotNull Card card) {
-        return yaml.getString("cards." + card.id() + ".title", card.title());
+        return string("cards." + card.id() + ".title", card.title());
     }
 
     /** What the card holds, a line or two under its title. */
     public @NotNull String description(@NotNull Card card) {
-        return yaml.getString("cards." + card.id() + ".description", "");
+        return string("cards." + card.id() + ".description", "");
     }
 
     /** The sub-type a cosmetic of {@code slot} is listed as ("Chapéu"); the slot's own name when the config has none. */
     public @NotNull String slotLabel(@NotNull CosmeticSlot slot) {
-        return yaml.getString("slots." + slot.toString().toLowerCase(Locale.ROOT), slot.toString());
+        return string("slots." + slot.toString().toLowerCase(Locale.ROOT), slot.toString());
     }
 
     /**
