@@ -36,6 +36,13 @@ public final class ModelActor {
     }
 
     public static @Nullable ModelActor spawn(@NotNull Location at, @NotNull String blueprint, double scale, @NotNull Clips clips) {
+        return spawn(at, blueprint, scale, clips, stand -> {
+        });
+    }
+
+    /** As {@link #spawn(Location, String, double, Clips)}, with {@code init} run on the base stand before it is added to the world. */
+    public static @Nullable ModelActor spawn(@NotNull Location at, @NotNull String blueprint, double scale, @NotNull Clips clips,
+                                             @NotNull java.util.function.Consumer<ArmorStand> init) {
         if (!Bukkit.getPluginManager().isPluginEnabled("ModelEngine")) return null;
         try {
             if (!FearlandModel.exists(blueprint)) return null;
@@ -47,6 +54,7 @@ public final class ModelActor {
             s.setMarker(true);
             s.setBasePlate(false);
             s.setArms(false);
+            init.accept(s);
         });
         try {
             return new ModelActor(stand, new FearlandModel(stand, blueprint, scale), clips);
@@ -58,15 +66,21 @@ public final class ModelActor {
 
     /** The model of a MODEL pet or MODEL mount cosmetic at {@code at}, or null when it has none. */
     public static @Nullable ModelActor of(@NotNull FearlandCosmetic cosmetic, @NotNull Location at) {
+        return of(cosmetic, at, stand -> {
+        });
+    }
+
+    /** As {@link #of(FearlandCosmetic, Location)}, with {@code init} run on the base stand before it is added to the world. */
+    public static @Nullable ModelActor of(@NotNull FearlandCosmetic cosmetic, @NotNull Location at, @NotNull java.util.function.Consumer<ArmorStand> init) {
         if (!cosmetic.node("pet").virtual()) {
             PetSpec pet = PetSpec.parse(cosmetic);
-            return pet.isModel() ? spawn(at, pet.model(), pet.scale(), new Clips(pet.idle(), pet.walk(), pet.run(), null, null, pet.walkRef(), pet.runRef())) : null;
+            return pet.isModel() ? spawn(at, pet.model(), pet.scale(), new Clips(pet.idle(), pet.walk(), pet.run(), null, null, pet.walkRef(), pet.runRef()), init) : null;
         }
         if (!cosmetic.node("mount").virtual()) {
             MountSpec mount = MountSpec.parse(cosmetic);
             var g = mount.gait();
             return mount.type() == MountSpec.Type.MODEL
-                ? spawn(at, mount.model(), mount.modelScale(), new Clips(g.idle(), g.walk(), g.run(), g.jump(), g.land(), g.walkRef(), g.runRef())) : null;
+                ? spawn(at, mount.model(), mount.modelScale(), new Clips(g.idle(), g.walk(), g.run(), g.jump(), g.land(), g.walkRef(), g.runRef()), init) : null;
         }
         return null;
     }

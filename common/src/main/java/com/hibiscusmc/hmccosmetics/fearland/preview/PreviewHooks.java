@@ -47,12 +47,13 @@ final class PreviewHooks {
         Location center = npc.getLocation();
         double radius = 1.4;
         Location at = center.clone().add(side(center).multiply(radius));
-        ModelActor actor = spec.isModel() ? ModelActor.of(cosmetic, at) : null;
+        ModelActor actor = spec.isModel() ? ModelActor.of(cosmetic, at, e -> e.setVisibleByDefault(false)) : null;
         Entity body;
         if (actor != null) {
             body = actor.base();
         } else if (spec.type() != null && spec.type().getEntityClass() != null) {
             body = FearlandEntities.spawn(at, spec.type().getEntityClass(), mob -> {
+                mob.setVisibleByDefault(false); // only the viewer sees the demonstration
                 if (mob instanceof Slime slime) slime.setSize(1);
                 if (mob instanceof LivingEntity living) {
                     living.setInvisible(false);
@@ -62,7 +63,6 @@ final class PreviewHooks {
         } else {
             return null;
         }
-        body.setVisibleByDefault(false);
         double walk = spec.walkRef() > 0 ? spec.walkRef() : 0.1;
         double run = spec.runRef() > 0 ? spec.runRef() : 0.25;
         return new Handle() {
@@ -102,19 +102,17 @@ final class PreviewHooks {
     static @Nullable Handle mount(@NotNull Mannequin npc, @NotNull Player viewer, @NotNull FearlandCosmetic cosmetic) {
         MountSpec spec = MountSpec.parse(cosmetic);
         Location center = npc.getLocation();
-        ModelActor actor = spec.type() == MountSpec.Type.MODEL ? ModelActor.of(cosmetic, center) : null;
+        ModelActor actor = spec.type() == MountSpec.Type.MODEL ? ModelActor.of(cosmetic, center, e -> e.setVisibleByDefault(false)) : null;
         Entity body;
         boolean riderInModel = false;
         if (actor != null) {
             body = actor.base();
             riderInModel = actor.skinRider(viewer) > 0;
         } else if (spec.entity() != null && spec.entity().getEntityClass() != null) {
-            body = FearlandEntities.spawn(center, spec.entity().getEntityClass(), e -> {
-            });
+            body = FearlandEntities.spawn(center, spec.entity().getEntityClass(), e -> e.setVisibleByDefault(false));
         } else {
             return null;
         }
-        body.setVisibleByDefault(false);
         // the rider drawn by the model replaces the mannequin; otherwise the mannequin rides
         if (riderInModel) npc.setInvisible(true);
         else body.addPassenger(npc);
