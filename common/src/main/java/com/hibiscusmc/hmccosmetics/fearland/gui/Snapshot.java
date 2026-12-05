@@ -47,6 +47,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
 
         switch (state.tab()) {
             case COLECAO -> {
+                showcase = svc.showcase(now); // to tell a vitrine item that is not in the selection from one that can be bought
                 for (Category c : Category.values()) {
                     counts.put(c, new Count(svc.ownedCount(player, c), svc.catalog(c).size(), svc.enabledHere(c)));
                 }

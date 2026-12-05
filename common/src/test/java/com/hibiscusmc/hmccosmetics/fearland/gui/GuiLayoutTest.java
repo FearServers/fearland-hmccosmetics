@@ -76,6 +76,23 @@ class GuiLayoutTest {
     }
 
     @Test
+    void aVitrineItemOutsideTheSelectionIsNotBuyableFromTheCollection() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        GuiState outside = GuiState.of(Tab.COLECAO).withCategory(Category.AURAS).withSelected("auras_9");
+        Snapshot snap = Snapshot.collect(fake, null, outside, NOW);
+        assertEquals(com.hibiscusmc.hmccosmetics.fearland.model.OwnState.LOCKED, Pages.selectedCard(snap, outside).state());
+        assertTrue(Pages.vitrineOnly(snap, Pages.selectedCard(snap, outside).entry()), "vitrine, not in the selection");
+        // the same item once it is in the selection, a plain shop item and a free one can follow the normal flow
+        fake.showcase = new com.hibiscusmc.hmccosmetics.fearland.model.Showcase(5, fake.showcase.start(), fake.showcase.end(), List.of("auras_9"));
+        Snapshot inside = Snapshot.collect(fake, null, outside, NOW);
+        assertFalse(Pages.vitrineOnly(inside, Pages.selectedCard(inside, outside).entry()));
+        assertFalse(Pages.vitrineOnly(snap, fake.catalog.get(Category.AURAS).get(0)), "origin loja");
+        assertSound(draw(fake, outside), "vitrine item in the selection");
+        fake.showcase = new com.hibiscusmc.hmccosmetics.fearland.model.Showcase(6, fake.showcase.start(), fake.showcase.end(), List.of());
+        assertSound(draw(fake, outside), "vitrine item outside the selection");
+    }
+
+    @Test
     void emptyAndChatCategoriesDraw() {
         FakeCosmetics none = new FakeCosmetics(0);
         none.catalog.get(Category.ACESSORIOS).clear();
