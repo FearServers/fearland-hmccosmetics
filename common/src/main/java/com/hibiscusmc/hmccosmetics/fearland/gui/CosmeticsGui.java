@@ -1,0 +1,302 @@
+package com.hibiscusmc.hmccosmetics.fearland.gui;
+
+import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
+import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Notice;
+import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
+import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
+import com.hibiscusmc.hmccosmetics.fearland.model.EquipResult;
+import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
+import com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsService;
+import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
+import java.util.logging.Level;
+
+/**
+ * The {@code /cosmeticos [colecao|loja|presets|top]} dialog: the native Minecraft dialog drawn in glyphs (see
+ * {@link Pages}). It talks to the backend only through {@link CosmeticsService}; every click asks the backend and
+ * redraws from what it answers, and futures come back to the main thread before anything touches Bukkit.
+ */
+public final class CosmeticsGui implements FearlandFeature, Actions {
+
+    private static volatile CosmeticsGui instance;
+
+    private Plugin plugin;
+    private DialogArt art;
+    private SampleArt samples;
+    private final Tips tips = new ItemTips();
+
+    /** The running GUI, or null before the plugin enabled it. */
+    public static @Nullable CosmeticsGui get() {
+        return instance;
+    }
+
+    @Override
+    public void start(@NotNull Plugin plugin) {
+        this.plugin = plugin;
+        this.art = DialogArt.bundled();
+        this.samples = SampleArt.bundled();
+        PluginCommand command = plugin.getServer().getPluginCommand("cosmeticos");
+        if (command == null) {
+            plugin.getLogger().warning("The /cosmeticos command is not declared; the dialog cannot be opened.");
+        } else {
+            Executor executor = new Executor();
+            command.setExecutor(executor);
+            command.setTabCompleter(executor);
+        }
+        instance = this;
+    }
+
+    @Override
+    public void stop() {
+        instance = null;
+        if (plugin == null) return;
+        PluginCommand command = plugin.getServer().getPluginCommand("cosmeticos");
+        if (command != null) {
+            command.setExecutor(null);
+            command.setTabCompleter(null);
+        }
+    }
+
+    /** Opens the dialog on {@code tab}. */
+    public void open(@NotNull Player player, @NotNull Tab tab) {
+        open(player, GuiState.of(tab));
+    }
+
+    @Override
+    public void open(@NotNull Player player, @NotNull GuiState state) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        if (state.tab() == Tab.TOP && !state.rankingLoaded()) {
+            // the ranking is computed off the main thread; draw when it is here
+            CompletableFuture<com.hibiscusmc.hmccosmetics.fearland.model.Ranking> future;
+            try {
+                future = service.ranking(player.getUniqueId());
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "ranking failed", e);
+                show(player, state.withRanking(null));
+                return;
+            }
+            future.whenComplete((ranking, error) -> mainThread(() -> {
+                if (error != null) plugin.getLogger().log(Level.WARNING, "ranking failed", error);
+                show(player, state.withRanking(error != null ? null : ranking));
+            }));
+            return;
+        }
+        show(player, state);
+    }
+
+    /** Draws {@code state} with fresh data and shows it, replacing any dialog the player has open. */
+    private void show(@NotNull Player player, @NotNull GuiState state) {
+        if (!player.isOnline()) return;
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        try {
+            Snapshot snap = Snapshot.collect(service, player, state, Instant.now());
+            Sheet sheet = new Sheet(art, Pages.W, Pages.LINES);
+            Pages.draw(new Painter(sheet, samples, tips, this, snap, state, player.getUniqueId()));
+            player.showDialog(DialogScreen.dialog(art, sheet));
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "could not draw /cosmeticos for " + player.getName(), e);
+            player.sendMessage(net.kyori.adventure.text.Component.text("Não foi possível abrir os cosméticos. Tenta outra vez.", net.kyori.adventure.text.format.NamedTextColor.RED));
+        }
+    }
+
+    private @Nullable CosmeticsService service(@NotNull Player player) {
+        try {
+            return CosmeticsService.get();
+        } catch (IllegalStateException e) {
+            player.sendMessage(net.kyori.adventure.text.Component.text("Os cosméticos ainda estão a iniciar.", net.kyori.adventure.text.format.NamedTextColor.RED));
+            return null;
+        }
+    }
+
+    private void mainThread(@NotNull Runnable run) {
+        if (Bukkit.isPrimaryThread()) run.run();
+        else plugin.getServer().getScheduler().runTask(plugin, run);
+    }
+
+    // ---- actions
+
+    private @NotNull GuiState with(@NotNull GuiState state, @NotNull String text, boolean good) {
+        return state.withNotice(new Notice(text, good));
+    }
+
+    private @NotNull String nameOf(@NotNull CosmeticsService service, @NotNull String id) {
+        return service.entry(id).map(CatalogEntry::name).orElse(id);
+    }
+
+    @Override
+    public void toggle(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        EquipResult result = service.toggle(player, cosmeticId);
+        String name = nameOf(service, cosmeticId);
+        GuiState next = switch (result) {
+            case EQUIPPED -> with(state, name + " equipado.", true);
+            case REMOVED -> with(state, name + " removido.", true);
+            case NOT_OWNED -> with(state, "Ainda não tens " + name + ".", false);
+            case REQUIRES_ULTRA -> with(state, "Precisas de VIP Ultra para isto.", false);
+            case UNAVAILABLE_HERE -> with(state, "Indisponível neste servidor.", false);
+            case UNKNOWN -> with(state, "Cosmético desconhecido.", false);
+        };
+        open(player, next);
+    }
+
+    @Override
+    public void buy(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        String name = nameOf(service, cosmeticId);
+        finish(player, state, () -> service.buy(player, cosmeticId), result -> switch (result) {
+            case SUCCESS -> with(state, "Compraste " + name + ".", true);
+            case ALREADY_OWNED -> with(state, "Já tens " + name + ".", false);
+            case INSUFFICIENT_FUNDS -> with(state, "Saldo insuficiente.", false);
+            case NOT_FOR_SALE -> with(state, name + " não está à venda.", false);
+            case IN_PROGRESS -> with(state, "Já há uma compra a decorrer.", false);
+            case ECONOMY_UNAVAILABLE -> with(state, "A economia não está disponível.", false);
+            case FAILED -> with(state, "A compra falhou. Não foste cobrado.", false);
+            case UNCERTAIN -> uncertain(player, state, PurchaseResult.reference(player.getUniqueId(), cosmeticId));
+        });
+    }
+
+    /** The header line is one short row (the text is cut to fit), so the full message with the reference goes to the chat too. */
+    private @NotNull GuiState uncertain(@NotNull Player player, @NotNull GuiState state, @NotNull String reference) {
+        player.sendMessage(net.kyori.adventure.text.Component.text(
+            "Não foi possível confirmar a compra. Não repitas; contacta a equipa com a referência " + reference + ".",
+            net.kyori.adventure.text.format.NamedTextColor.RED));
+        return with(state, "Compra por confirmar. Não repitas.", false);
+    }
+
+    @Override
+    public void unlockPreset(@NotNull Player player, @NotNull GuiState state, int slot) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        finish(player, state, () -> service.unlockPreset(player, slot), result -> switch (result) {
+            case SUCCESS -> with(state, "Preset " + slot + " desbloqueado.", true);
+            case ALREADY_OWNED -> with(state, "Esse preset já está desbloqueado.", false);
+            case INSUFFICIENT_FUNDS -> with(state, "Saldo insuficiente.", false);
+            case NOT_FOR_SALE -> with(state, "Esse preset não se compra.", false);
+            case IN_PROGRESS -> with(state, "Já há uma compra a decorrer.", false);
+            case ECONOMY_UNAVAILABLE -> with(state, "A economia não está disponível.", false);
+            case FAILED -> with(state, "Falhou. Não foste cobrado.", false);
+            case UNCERTAIN -> uncertain(player, state, PurchaseResult.presetReference(player.getUniqueId(), slot));
+        });
+    }
+
+    @Override
+    public void savePreset(@NotNull Player player, @NotNull GuiState state, int slot) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        finish(player, state, () -> service.savePreset(player, slot),
+                ok -> ok ? with(state, "Preset " + slot + " guardado.", true) : with(state, "Não foi possível guardar o preset.", false));
+    }
+
+    @Override
+    public void applyPreset(@NotNull Player player, @NotNull GuiState state, int slot) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        finish(player, state, () -> service.applyPreset(player, slot), count -> count > 0
+                ? with(state, "Preset " + slot + " equipado (" + count + ").", true)
+                : with(state, "Nada para equipar neste preset.", false));
+    }
+
+    @Override
+    public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        if (service.preview(player, cosmeticId)) {
+            player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
+        } else {
+            open(player, with(state, "A prévia não está disponível agora.", false));
+        }
+    }
+
+    /** An answer later than this after the click is told in the chat: the player may have closed the dialog meanwhile. */
+    private static final long REDRAW_WINDOW_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
+
+    /**
+     * Runs a backend call that answers later, then redraws on the main thread with what it said. Paper cannot say
+     * whether the player still has the dialog open, so the dialog is redrawn only when the answer arrives within
+     * 2 s of the click; later answers are sent to the chat instead of forcing the dialog open again.
+     */
+    private <T> void finish(@NotNull Player player, @NotNull GuiState state, @NotNull Supplier<CompletableFuture<T>> call,
+                            @NotNull java.util.function.Function<T, GuiState> next) {
+        long clicked = System.nanoTime();
+        CompletableFuture<T> future;
+        try {
+            future = call.get();
+        } catch (RuntimeException e) {
+            plugin.getLogger().log(Level.WARNING, "cosmetics action failed", e);
+            open(player, with(state, "Algo correu mal. Tenta outra vez.", false));
+            return;
+        }
+        future.whenComplete((value, error) -> mainThread(() -> {
+            GuiState result;
+            if (error != null) {
+                plugin.getLogger().log(Level.WARNING, "cosmetics action failed", error);
+                result = with(state, "Algo correu mal. Tenta outra vez.", false);
+            } else {
+                result = next.apply(value);
+            }
+            reply(player, result, System.nanoTime() - clicked <= REDRAW_WINDOW_NANOS);
+        }));
+    }
+
+    private void reply(@NotNull Player player, @NotNull GuiState result, boolean redraw) {
+        if (redraw) {
+            open(player, result);
+            return;
+        }
+        Notice notice = result.notice();
+        if (notice != null && player.isOnline()) {
+            player.sendMessage(net.kyori.adventure.text.Component.text(notice.text(),
+                notice.good() ? net.kyori.adventure.text.format.NamedTextColor.GREEN : net.kyori.adventure.text.format.NamedTextColor.RED));
+        }
+    }
+
+    // ---- command
+
+    private final class Executor implements TabExecutor {
+        @Override
+        public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Só um jogador pode abrir os cosméticos.");
+                return true;
+            }
+            Tab tab = Tab.COLECAO;
+            if (args.length > 0) {
+                Tab found = Tab.byId(args[0].toLowerCase(Locale.ROOT));
+                if (found == null) {
+                    player.sendMessage(net.kyori.adventure.text.Component.text("Uso: /" + label + " [colecao|loja|presets|top]", net.kyori.adventure.text.format.NamedTextColor.RED));
+                    return true;
+                }
+                tab = found;
+            }
+            open(player, tab);
+            return true;
+        }
+
+        @Override
+        public @NotNull List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+            List<String> out = new ArrayList<>();
+            if (args.length == 1) {
+                for (Tab t : Tab.values()) if (t.id().startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(t.id());
+            }
+            return out;
+        }
+    }
+}

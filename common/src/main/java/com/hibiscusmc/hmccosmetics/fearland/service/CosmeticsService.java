@@ -1,0 +1,101 @@
+package com.hibiscusmc.hmccosmetics.fearland.service;
+
+import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
+import com.hibiscusmc.hmccosmetics.fearland.model.Category;
+import com.hibiscusmc.hmccosmetics.fearland.model.EquipResult;
+import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
+import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
+import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
+import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
+import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
+import net.kyori.adventure.text.Component;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Everything the /cosmeticos GUI asks of the backend. The backend is the source of truth: every action re-checks
+ * ownership, permissions, the server switch and the balance, whatever the GUI showed. Futures complete off the main
+ * thread; callers hop back with the scheduler before touching Bukkit.
+ */
+public interface CosmeticsService {
+
+    /** The active implementation, set by the plugin on enable (null before and after). */
+    static @NotNull CosmeticsService get() {
+        CosmeticsService s = Holder.instance;
+        if (s == null) throw new IllegalStateException("FearLand Cosmetics is not enabled");
+        return s;
+    }
+
+    // Catalog
+    @NotNull List<CatalogEntry> catalog(@NotNull Category category);
+
+    @NotNull Optional<CatalogEntry> entry(@NotNull String cosmeticId);
+
+    /** False when {@code fearland.yml > categories.<id>} turns the category off on this server. */
+    boolean enabledHere(@NotNull Category category);
+
+    // Collection
+    @NotNull OwnState state(@NotNull Player player, @NotNull String cosmeticId);
+
+    /** Number of cosmetics of the category the player owns. */
+    int ownedCount(@NotNull Player player, @NotNull Category category);
+
+    /** Equips, or removes when already equipped; replaces the other cosmetic of the category (one accessory total). */
+    @NotNull EquipResult toggle(@NotNull Player player, @NotNull String cosmeticId);
+
+    /** True if the player may apply Cor da tag Ultra cosmetics (VIP Ultra). */
+    boolean ultra(@NotNull Player player);
+
+    // Economy
+    long balance(@NotNull Player player);
+
+    @NotNull String currencySymbol();
+
+    /** Buys a cosmetic with coins: charged once, owned once, refund on a failed grant. */
+    @NotNull CompletableFuture<PurchaseResult> buy(@NotNull Player player, @NotNull String cosmeticId);
+
+    // Shop
+    @NotNull Showcase showcase(@NotNull Instant now);
+
+    // Presets
+    @NotNull List<PresetView> presets(@NotNull Player player);
+
+    @NotNull CompletableFuture<PurchaseResult> unlockPreset(@NotNull Player player, int slot);
+
+    /** Saves what the player wears now in the slot (replacing it). */
+    @NotNull CompletableFuture<Boolean> savePreset(@NotNull Player player, int slot);
+
+    /** Applies the saved cosmetics the player still owns and may use; returns how many were equipped. */
+    @NotNull CompletableFuture<Integer> applyPreset(@NotNull Player player, int slot);
+
+    // Top
+    @NotNull CompletableFuture<Ranking> ranking(@NotNull UUID viewer);
+
+    // Preview
+    /** Starts the in-world NPC preview (physical) or sends the formatted chat sample (chat categories). */
+    boolean preview(@NotNull Player player, @NotNull String cosmeticId);
+
+    /**
+     * The formatted example of a chat cosmetic as the player would see it (chat color, join/quit message, Ultra tag
+     * color), for the right panel of the GUI. Empty for physical cosmetics and when the backend has none.
+     */
+    default @NotNull Optional<Component> chatSample(@NotNull Player player, @NotNull String cosmeticId) {
+        return Optional.empty();
+    }
+
+    final class Holder {
+        static volatile CosmeticsService instance;
+
+        private Holder() {}
+
+        public static void set(CosmeticsService service) {
+            instance = service;
+        }
+    }
+}

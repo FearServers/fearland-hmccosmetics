@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.hibiscusmc"
-version = "2.9.3-fearland.4"
+version = "2.9.3-fearland.5"
 
 val javaVersion = JavaLanguageVersion.of(libs.versions.java.get())
 
@@ -92,7 +92,8 @@ bukkit {
     depend = listOf("HibiscusCommons")
     softDepend = listOf(
         "Nexo", "BetterHud", "ModelEngine", "Oraxen", "ItemsAdder", "Geary", "HMCColor", "WorldGuard",
-        "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco"
+        "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco",
+        "FearLandAPI", "FearLandEconomy", "LuckPerms"
     )
 
     commands {
@@ -100,26 +101,13 @@ bukkit {
             description = "Base Cosmetic Command"
             aliases = listOf("cosmetic", "cosmetics")
         }
-        // FearLand entity cosmetics; permission = the cosmetic's own, checked on use
-        register("emote") {
-            description = "Play an emote you own (/emote <id>, /emote parar)"
-            usage = "/emote <id|parar>"
-        }
-        register("emoji") {
-            description = "Show a floating emoji above your head"
-            usage = "/emoji <id>"
-        }
-        register("spray") {
-            description = "Apply your equipped spray on the block you look at"
-            usage = "/spray"
-        }
-        register("montaria") {
-            description = "Summon or dismiss your equipped mount"
-            usage = "/montaria"
+        register("previa") {
+            description = "Shows a temporary preview of a cosmetic in front of you"
+            usage = "/previa <id>"
         }
         register("cosmeticos") {
-            description = "Opens the cosmetics dialog, optionally on one category"
-            usage = "/cosmeticos [categoria]"
+            description = "Opens the cosmetics dialog, optionally on one tab"
+            usage = "/cosmeticos [colecao|loja|presets|top]"
             permission = "hmccosmetics.cmd.dialog"
         }
     }

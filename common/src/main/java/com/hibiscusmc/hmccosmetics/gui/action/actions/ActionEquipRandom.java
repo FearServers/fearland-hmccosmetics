@@ -27,6 +27,7 @@ public class ActionEquipRandom extends Action {
         }
 
         final List<Cosmetic> cosmetics = Cosmetics.values().stream().filter(cosmetic -> (cosmetic.getSlot() == slot) && cosmeticHolder.canEquipCosmetic(cosmetic)).toList();
+        if (cosmetics.isEmpty()) return;
         final Cosmetic cosmetic = cosmetics.get(ThreadLocalRandom.current().nextInt(cosmetics.size()));
 
         cosmeticHolder.addCosmetic(cosmetic);

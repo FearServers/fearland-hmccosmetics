@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland;
 
+import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import me.lojosho.shaded.configurate.ConfigurationNode;
 import me.lojosho.shaded.configurate.yaml.YamlConfigurationLoader;
 import org.jetbrains.annotations.NotNull;
@@ -14,9 +15,12 @@ import java.util.Map;
 /**
  * {@code plugins/HMCCosmetics/fearland.yml}: what this server allows. The catalog (cosmetics/*.yml) is the same
  * on every server, so equipped cosmetics survive a server switch; this file only turns behaviour on or off here.
- * A disabled category stays visible in the dialog as unavailable and its engine does nothing on this server.
+ * A disabled category stays visible in the GUI as unavailable and its engine does nothing on this server.
  */
 public final class FearlandSettings {
+
+    public static final String DEFAULT_CURRENCY = "cash";
+    public static final String DEFAULT_ULTRA_PERMISSION = "group.ultra";
 
     private static volatile FearlandSettings current = new FearlandSettings(ConfigurationNodeHolder.empty());
 
@@ -34,6 +38,11 @@ public final class FearlandSettings {
         return current;
     }
 
+    /** Settings read from an already parsed tree (tests). */
+    public static @NotNull FearlandSettings of(@NotNull ConfigurationNode root) {
+        return new FearlandSettings(root);
+    }
+
     /** Copies the default file on first start and (re)reads it. */
     static void load(@NotNull File dataFolder, @NotNull InputStream defaults) throws IOException {
         File file = new File(dataFolder, "fearland.yml");
@@ -48,9 +57,38 @@ public final class FearlandSettings {
         return categories.getOrDefault(category, true);
     }
 
-    /** The section of one feature, e.g. {@code section("sprays")}; virtual (all defaults) when absent. */
+    /** The section of one feature, e.g. {@code section("combat")}; virtual (all defaults) when absent. */
     public @NotNull ConfigurationNode section(@NotNull String name) {
         return root.node(name);
+    }
+
+    /**
+     * The currency purchases are charged in ({@code economy.currency}). Default {@code cash}: ownership is network-wide,
+     * and {@code coins} is SCOPED (a separate balance per server), so a cosmetic bought on one server would be paid with
+     * a balance the player cannot see or spend on the others.
+     */
+    public @NotNull String currency() {
+        String value = root.node("economy", "currency").getString(DEFAULT_CURRENCY);
+        return value == null || value.isBlank() ? DEFAULT_CURRENCY : value.trim();
+    }
+
+    /** The permission node of VIP Ultra ({@code ultra-permission}). */
+    public @NotNull String ultraPermission() {
+        String value = root.node("ultra-permission").getString(DEFAULT_ULTRA_PERMISSION);
+        return value == null || value.isBlank() ? DEFAULT_ULTRA_PERMISSION : value.trim();
+    }
+
+    /**
+     * Price of preset slot {@code slot} (3 or 4); 0 for the free slots; -1 when {@code presets.price.<slot>} is unset or
+     * not a non-negative number: the slot is then not for sale (never free by omission). An explicit 0 is a free unlock.
+     */
+    public long presetPrice(int slot) {
+        if (slot <= 2) return 0;
+        ConfigurationNode price = root.node("presets", "price", String.valueOf(slot));
+        if (price.virtual()) price = root.node("presets", "price", slot); // YAML may read an unquoted 3: as an integer key
+        if (price.virtual()) return -1;
+        long value = price.getLong(-1);
+        return Math.max(-1, value);
     }
 
     private static final class ConfigurationNodeHolder {

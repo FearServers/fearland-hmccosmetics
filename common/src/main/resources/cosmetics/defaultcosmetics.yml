@@ -198,11 +198,6 @@ hibiscus_flower:
 #   slot: KILL_SOUND
 #   item: {material: PAPER, name: "<yellow>Sino"}
 #   effect: {sound: "minecraft:block.note_block.bell", volume: 0.8}
-# example_steps:
-#   slot: STEP_SOUND
-#   item: {material: PAPER, name: "<green>Passos de grama"}
-#   stride: 1.7
-#   effect: {sound: "minecraft:block.grass.step", volume: 0.3, pitch: 1.2}
 # example_join:
 #   slot: JOIN_MESSAGE
 #   item: {material: PAPER, name: "<gold>Entrada real"}

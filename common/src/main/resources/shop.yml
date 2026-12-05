@@ -1,0 +1,8 @@
+# Rotating showcase (Vitrine). Same file on every server: the selection is a pure function of these values and the
+# clock. Selection n = floor((now - epoch) / period); its products are picked with seed + n from the pool, never
+# repeating the previous selection when the pool allows. Quote the epoch.
+period: 24h
+epoch: "2026-12-05T00:00:00Z"
+size: 4
+seed: 20261205
+pool: []
