@@ -122,8 +122,8 @@ bukkit {
             usage = "/previa <id>"
         }
         register("cosmeticos") {
-            description = "Opens the cosmetics dialog, optionally on one category"
-            usage = "/cosmeticos [categoria]"
+            description = "Opens the cosmetics dialog, optionally on one tab"
+            usage = "/cosmeticos [colecao|loja|presets|top]"
             permission = "hmccosmetics.cmd.dialog"
         }
     }

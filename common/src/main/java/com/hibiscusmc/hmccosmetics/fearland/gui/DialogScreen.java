@@ -1,4 +1,4 @@
-package com.hibiscusmc.hmccosmetics.fearland.dialog;
+package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.RegistryKey;
@@ -24,8 +24,8 @@ final class DialogScreen {
 
     private DialogScreen() {}
 
-    static @NotNull Dialog dialog(@NotNull DialogArt art, @NotNull DialogConfig config, @NotNull Sheet sheet) {
-        Component title = Component.text(config.text("title")).font(art.font())
+    static @NotNull Dialog dialog(@NotNull DialogArt art, @NotNull Sheet sheet) {
+        Component title = Component.text("Cosmeticos").font(art.font())
                 .append(art.space(Math.max(0, sheet.width() - WARNING_BUTTON)));
         DialogBase base = DialogBase.builder(title)
                 .canCloseWithEscape(true)

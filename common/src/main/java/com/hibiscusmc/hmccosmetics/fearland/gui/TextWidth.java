@@ -1,4 +1,4 @@
-package com.hibiscusmc.hmccosmetics.fearland.dialog;
+package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import java.util.ArrayList;
 import java.util.HashMap;
