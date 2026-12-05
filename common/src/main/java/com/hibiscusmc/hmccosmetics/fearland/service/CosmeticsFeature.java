@@ -87,6 +87,9 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
             if (postgres.migrateFearland()) {
                 store.set(new JdbcCosmeticStore(postgres.fearlandDataSource()));
                 plugin.getLogger().info("FearLand Cosmetics store is ON.");
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (service != null) service.reloadOnline(); // players who joined while it was off get their ownership now
+                });
                 if (retry != null) retry.cancel();
             }
         }, MIGRATION_RETRY_TICKS, MIGRATION_RETRY_TICKS);

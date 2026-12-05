@@ -200,18 +200,16 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             }
             return EquipResult.REMOVED;
         }
-        EquipResult refused = refusal(player, entry);
+        EquipResult refused = refusal(player.getUniqueId(), entry);
         if (refused != null) return refused;
         equip(user, entry, cosmetic);
         return EquipResult.EQUIPPED;
     }
 
     /** Why the player cannot wear the cosmetic right now, or null when they can. */
-    private @Nullable EquipResult refusal(Player player, CatalogEntry entry) {
-        if (!enabledHere(entry.category())) return EquipResult.UNAVAILABLE_HERE;
-        if (!ownership.owns(player.getUniqueId(), entry)) return EquipResult.NOT_OWNED;
-        if (entry.category() == Category.TAG_ULTRA && !ultra(player)) return EquipResult.REQUIRES_ULTRA;
-        return null;
+    private @Nullable EquipResult refusal(UUID player, CatalogEntry entry) {
+        boolean ultra = entry.category() == Category.TAG_ULTRA && ultra(player);
+        return EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), entry.category(), ultra);
     }
 
     /** One per category: the other slots of the category (the three accessory slots) are cleared first. */
@@ -230,6 +228,11 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     @Override
     public boolean ultra(@NotNull Player player) {
         return player.hasPermission(FearlandSettings.get().ultraPermission());
+    }
+
+    private boolean ultra(UUID uuid) {
+        Player player = Bukkit.getPlayer(uuid);
+        return player != null && ultra(player);
     }
 
     // ---- economy
@@ -339,7 +342,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         UUID uuid = player.getUniqueId();
         CosmeticUser user = CosmeticUsers.getUser(uuid);
         if (user == null || slot < 1 || slot > 4 || !ownership.slotUnlocked(uuid, slot)) return 0;
-        Map<Category, CatalogEntry> plan = PresetPlan.compute(ownership.preset(uuid, slot), this::entry, entry -> refusal(player, entry) == null);
+        Map<Category, CatalogEntry> plan = PresetPlan.compute(ownership.preset(uuid, slot), this::entry, entry -> refusal(uuid, entry) == null);
         for (Category category : Category.values()) {
             if (!plan.containsKey(category) && enabledHere(category)) clear(user, category);
         }
@@ -416,18 +419,44 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
 
     @Override
     public @Nullable Boolean check(@NotNull UUID player, @NotNull Cosmetic cosmetic) {
-        if (!store.get().available() || !ownership.loaded(player)) return null;
         Optional<CatalogEntry> entry = entry(cosmetic.getId());
-        return entry.map(e -> ownership.owns(player, e)).orElse(null);
+        if (entry.isEmpty()) return null; // outside the catalog: HMCC's permission check
+        return refusal(player, entry.get()) == null; // fails closed: an unloaded player owns only the free cosmetics
+    }
+
+    @Override
+    public @NotNull List<CosmeticSlot> rivals(@NotNull Cosmetic cosmetic) {
+        Optional<CatalogEntry> entry = entry(cosmetic.getId());
+        if (entry.isEmpty() || cosmetic.getSlot() == null) return List.of();
+        return EquipRules.rivals(entry.get().category(), cosmetic.getSlot());
     }
 
     @Override
     public @NotNull CompletableFuture<Void> prepare(@NotNull Player player) {
+        online.add(player.getUniqueId());
+        return load(player, 1);
+    }
+
+    /** After the store comes up late (migration retry): the online players without ownership are loaded now. Main thread. */
+    public void reloadOnline() {
+        for (UUID uuid : online) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null && !ownership.loaded(uuid)) load(player, 1);
+        }
+    }
+
+    private static final int LOAD_ATTEMPTS = 3;
+    private static final long LOAD_RETRY_TICKS = 20L * 10;
+
+    /** Main thread. A failure is logged and tried again (a few times); until it works the player owns only free cosmetics. */
+    private CompletableFuture<Void> load(Player player, int attempt) {
         UUID uuid = player.getUniqueId();
-        online.add(uuid);
         CosmeticStore db = store.get();
-        if (!db.available()) return CompletableFuture.completedFuture(null);
         String name = player.getName();
+        if (!db.available()) {
+            log.warning("Cosmetics of " + name + " not loaded: the store is off. They own only free cosmetics until it comes back (the player is loaded when it does).");
+            return CompletableFuture.completedFuture(null);
+        }
         List<String> legacy = legacy(player);
         return CompletableFuture.runAsync(() -> {
             db.touch(uuid, name);
@@ -443,7 +472,19 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             ownership.put(uuid, new Ownership.Player(owned, presets, slots));
             if (!online.contains(uuid)) ownership.forget(uuid); // left while the load was running
         }, executor).exceptionally(error -> {
-            log.log(Level.WARNING, "Could not load the cosmetics of " + name + " (ownership falls back to permissions): " + error.getMessage());
+            boolean again = attempt < LOAD_ATTEMPTS;
+            log.log(Level.WARNING, "Could not load the cosmetics of " + name + " (attempt " + attempt + "/" + LOAD_ATTEMPTS
+                + "; until it works the player owns only free cosmetics" + (again ? ", retrying" : ", giving up") + "): " + error.getMessage());
+            if (again) {
+                try {
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                        Player current = Bukkit.getPlayer(uuid);
+                        if (current != null && online.contains(uuid) && !ownership.loaded(uuid)) load(current, attempt + 1);
+                    }, LOAD_RETRY_TICKS);
+                } catch (RuntimeException e) { // plugin disabling
+                    log.warning("Retry of the cosmetics load of " + name + " not scheduled: " + e.getMessage());
+                }
+            }
             return null;
         });
     }
