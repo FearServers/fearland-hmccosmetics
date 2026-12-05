@@ -169,7 +169,16 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case IN_PROGRESS -> with(state, "Já há uma compra a decorrer.", false);
             case ECONOMY_UNAVAILABLE -> with(state, "A economia não está disponível.", false);
             case FAILED -> with(state, "A compra falhou. Não foste cobrado.", false);
+            case UNCERTAIN -> uncertain(player, state, PurchaseResult.reference(player.getUniqueId(), cosmeticId));
         });
+    }
+
+    /** The header line is one short row (the text is cut to fit), so the full message with the reference goes to the chat too. */
+    private @NotNull GuiState uncertain(@NotNull Player player, @NotNull GuiState state, @NotNull String reference) {
+        player.sendMessage(net.kyori.adventure.text.Component.text(
+            "Não foi possível confirmar a compra. Não repitas; contacta a equipa com a referência " + reference + ".",
+            net.kyori.adventure.text.format.NamedTextColor.RED));
+        return with(state, "Compra por confirmar. Não repitas.", false);
     }
 
     @Override
@@ -184,6 +193,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case IN_PROGRESS -> with(state, "Já há uma compra a decorrer.", false);
             case ECONOMY_UNAVAILABLE -> with(state, "A economia não está disponível.", false);
             case FAILED -> with(state, "Falhou. Não foste cobrado.", false);
+            case UNCERTAIN -> uncertain(player, state, PurchaseResult.presetReference(player.getUniqueId(), slot));
         });
     }
 

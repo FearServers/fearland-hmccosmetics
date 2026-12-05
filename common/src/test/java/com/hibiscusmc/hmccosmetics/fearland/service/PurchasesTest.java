@@ -64,6 +64,8 @@ class PurchasesTest {
         long balance;
         boolean available = true;
         Status withdrawStatus = Status.SUCCESS;
+        Status depositStatus = Status.SUCCESS;
+        boolean throwOnWithdraw;
         final List<String> withdraws = new ArrayList<>();
         final List<String> deposits = new ArrayList<>();
 
@@ -71,6 +73,7 @@ class PurchasesTest {
         @Override public @NotNull String symbol() { return "✦"; }
         @Override public synchronized long balance(@NotNull UUID p) { return available ? balance : -1; }
         @Override public synchronized @NotNull Result withdraw(@NotNull UUID p, long amount, @NotNull String ref, @NotNull String reason) {
+            if (throwOnWithdraw) throw new IllegalStateException("boom");
             if (withdrawStatus != Status.SUCCESS) return new Result(withdrawStatus, -1);
             if (balance < amount) return new Result(Status.INSUFFICIENT_FUNDS, balance);
             balance -= amount;
@@ -78,6 +81,7 @@ class PurchasesTest {
             return new Result(Status.SUCCESS, balance);
         }
         @Override public synchronized @NotNull Result deposit(@NotNull UUID p, long amount, @NotNull String ref, @NotNull String reason) {
+            if (depositStatus != Status.SUCCESS) return new Result(depositStatus, -1);
             balance += amount;
             deposits.add(ref);
             return new Result(Status.SUCCESS, balance);
@@ -131,8 +135,43 @@ class PurchasesTest {
         assertEquals(PurchaseResult.INSUFFICIENT_FUNDS, buy(hat, false));
         assertTrue(store.owned(player).isEmpty());
         economy.withdrawStatus = EconomyGateway.Status.UNKNOWN;
-        assertEquals(PurchaseResult.FAILED, buy(hat, false));
+        assertEquals(PurchaseResult.UNCERTAIN, buy(hat, false)); // the charge may have happened
         assertTrue(store.owned(player).isEmpty());
+    }
+
+    @Test
+    void withdrawThatThrowsIsUncertainNotFailed() {
+        economy.throwOnWithdraw = true;
+        assertEquals(PurchaseResult.UNCERTAIN, buy(hat, false));
+        assertTrue(store.owned(player).isEmpty());
+    }
+
+    @Test
+    void grantFailureWithFailedRefundIsUncertain() {
+        store.failGrant = true;
+        economy.depositStatus = EconomyGateway.Status.UNKNOWN;
+        assertEquals(PurchaseResult.UNCERTAIN, buy(hat, false));
+        assertEquals(500, economy.balance);
+    }
+
+    @Test
+    void duplicateGrantWithFailedRefundIsUncertain() {
+        store.preGranted = true;
+        economy.depositStatus = EconomyGateway.Status.UNAVAILABLE;
+        assertEquals(PurchaseResult.UNCERTAIN, buy(hat, false));
+    }
+
+    @Test
+    void callbackFailureAfterTheGrantStillSucceeds() {
+        Purchases noisy = new Purchases(() -> store, economy, ownership, Logger.getAnonymousLogger(), () -> { throw new IllegalStateException("x"); });
+        assertEquals(PurchaseResult.SUCCESS, noisy.buy(player, hat, false, Runnable::run).join());
+        assertTrue(store.owned(player).contains("hat"));
+    }
+
+    @Test
+    void referencesAreStable() {
+        assertEquals("cosm:" + player + ":hat", PurchaseResult.reference(player, "hat"));
+        assertEquals("cosm-preset:" + player + ":3", PurchaseResult.presetReference(player, 3));
     }
 
     @Test
