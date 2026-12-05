@@ -15,6 +15,8 @@ import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
 import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
+import com.hibiscusmc.hmccosmetics.fearland.model.Group;
+import com.hibiscusmc.hmccosmetics.fearland.preview.ChatPreview;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore.RankRow;
@@ -398,6 +400,15 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     @Override
     public boolean preview(@NotNull Player player, @NotNull String cosmeticId) {
         return PreviewService.preview(player, cosmeticId);
+    }
+
+    @Override
+    public @NotNull Optional<Component> chatSample(@NotNull Player player, @NotNull String cosmeticId) {
+        Cosmetic cosmetic = Cosmetics.getCosmetic(cosmeticId);
+        Category category = cosmetic == null ? null : Category.of(cosmetic.getSlot());
+        if (category == null || category.group() != Group.CHAT) return Optional.empty();
+        Component sample = ChatPreview.sample(player, category, cosmetic);
+        return sample.equals(Component.empty()) ? Optional.empty() : Optional.of(sample);
     }
 
     // ---- OwnershipGate

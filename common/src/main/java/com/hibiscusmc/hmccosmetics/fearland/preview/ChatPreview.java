@@ -19,7 +19,7 @@ import org.jetbrains.annotations.NotNull;
  * Cor do chat: {@code Nome: Olá, FearLand!} in the color; entrada/saída: the message with their name; Cor da tag Ultra: the
  * tag in the color. Texts can be overridden under {@code fearland.yml > preview.messages} (MiniMessage).
  */
-final class ChatPreview {
+public final class ChatPreview {
 
     private static final String SAMPLE = "Olá, FearLand!";
 
@@ -41,7 +41,7 @@ final class ChatPreview {
         player.sendMessage(sample(player, category, cosmetic));
     }
 
-    static @NotNull Component sample(@NotNull Player player, @NotNull Category category, @NotNull Cosmetic cosmetic) {
+    public static @NotNull Component sample(@NotNull Player player, @NotNull Category category, @NotNull Cosmetic cosmetic) {
         String raw = cosmetic instanceof FearlandCosmetic fc ? fc.node(category == Category.ENTRADA || category == Category.SAIDA ? "message" : "color").getString() : null;
         MiniMessage mm = MiniMessage.miniMessage();
         return switch (category) {
