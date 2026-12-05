@@ -2,7 +2,7 @@ package com.hibiscusmc.hmccosmetics.fearland.message;
 
 import com.hibiscusmc.hmccosmetics.api.events.PlayerLoadEvent;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
-import com.hibiscusmc.hmccosmetics.fearland.Category;
+import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
@@ -49,7 +49,7 @@ public final class JoinMessageFeature implements FearlandFeature, Listener {
         Player player = event.getUser().getPlayer();
         if (player == null) return;
         var section = FearlandSettings.get().section("join-messages");
-        if (!FearlandSettings.get().enabled(Category.MENSAGENS) || !section.node("enabled").getBoolean(true)) return;
+        if (!FearlandSettings.get().enabled(Category.ENTRADA) || !section.node("enabled").getBoolean(true)) return;
         FearlandCosmetic cosmetic = PlayerGate.wornForAnnouncement(event.getUser(), player, CosmeticSlot.JOIN_MESSAGE);
         if (cosmetic == null) return;
         String raw = cosmetic.node("message").getString();
