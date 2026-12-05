@@ -144,14 +144,18 @@ public final class JdbcCosmeticStore implements CosmeticStore {
     }
 
     @Override
-    public @NotNull List<RankRow> totals() {
+    public @NotNull List<RankRow> totals(@NotNull java.util.Collection<String> catalogIds) {
+        if (catalogIds.isEmpty()) return List.of();
         return query("ranking totals", c -> {
             List<RankRow> rows = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement("SELECT o.uuid, COALESCE(p.name, ''), count(*), max(o.acquired_at)"
-                + " FROM fearland_cosmetics_owned o LEFT JOIN fearland_cosmetics_players p ON p.uuid = o.uuid GROUP BY o.uuid, p.name");
-                 ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    rows.add(new RankRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getTimestamp(4).toInstant()));
+                + " FROM fearland_cosmetics_owned o LEFT JOIN fearland_cosmetics_players p ON p.uuid = o.uuid"
+                + " WHERE o.cosmetic_id = ANY (?) GROUP BY o.uuid, p.name")) {
+                ps.setArray(1, c.createArrayOf("text", catalogIds.toArray(new String[0])));
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) {
+                        rows.add(new RankRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getTimestamp(4).toInstant()));
+                    }
                 }
             }
             return rows;

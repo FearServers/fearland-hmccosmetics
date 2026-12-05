@@ -93,7 +93,7 @@ bukkit {
     softDepend = listOf(
         "Nexo", "BetterHud", "ModelEngine", "Oraxen", "ItemsAdder", "Geary", "HMCColor", "WorldGuard",
         "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco",
-        "FearLandAPI", "FearLandEconomy"
+        "FearLandAPI", "FearLandEconomy", "LuckPerms"
     )
 
     commands {

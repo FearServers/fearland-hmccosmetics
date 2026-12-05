@@ -24,7 +24,7 @@ import java.util.logging.Level;
 /**
  * QUIT_MESSAGE: the same as {@link JoinMessageFeature}, announced when the player leaves. Read before HMCC unloads the
  * user ({@code PlayerQuitEvent} at HIGH; HMCC's own handler is MONITOR). Per player at most once per
- * {@code quit-messages.repeat-after-minutes} (default 30, memory only), so hopping between servers does not repeat it.
+ * {@code quit-messages.repeat-after-minutes} (default 30), kept in memory on each server: the cooldown is per server, so hopping between servers can announce again.
  * The vanilla quit message is not touched: FearLandEssentials owns it.
  */
 public final class QuitMessageFeature implements FearlandFeature, Listener {

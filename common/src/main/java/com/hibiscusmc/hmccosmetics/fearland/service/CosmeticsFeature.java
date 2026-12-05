@@ -44,6 +44,7 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
     private final AtomicReference<CosmeticStore> store = new AtomicReference<>(new NoStore("not started"));
     private Plugin plugin;
     private ExecutorService executor;
+    private ExecutorService purchaseExecutor;
     private CosmeticsServiceImpl service;
     private BukkitTask retry;
     private ChatPlaceholders placeholders;
@@ -56,9 +57,15 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
             thread.setDaemon(true);
             return thread;
         });
+        // purchases have their own thread: a slow economy call must not wait behind (or hold up) the ranking and ownership loads
+        purchaseExecutor = Executors.newFixedThreadPool(2, runnable -> {
+            Thread thread = new Thread(runnable, "FearLand-Cosmetics-purchases");
+            thread.setDaemon(true);
+            return thread;
+        });
         connectStore();
         service = new CosmeticsServiceImpl(owner, store::get,
-            EconomyGateways.fearland(() -> FearlandSettings.get().currency(), owner.getLogger()), executor, Instant::now);
+            EconomyGateways.fearland(() -> FearlandSettings.get().currency(), owner.getLogger()), executor, purchaseExecutor, Instant::now);
         service.shop(this::loadShop);
         OwnershipGate.set(service);
         CosmeticsService.Holder.set(service);
@@ -87,6 +94,9 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
             if (postgres.migrateFearland()) {
                 store.set(new JdbcCosmeticStore(postgres.fearlandDataSource()));
                 plugin.getLogger().info("FearLand Cosmetics store is ON.");
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    if (service != null) service.reloadOnline(); // players who joined while it was off get their ownership now
+                });
                 if (retry != null) retry.cancel();
             }
         }, MIGRATION_RETRY_TICKS, MIGRATION_RETRY_TICKS);
@@ -131,6 +141,17 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
         }
         CosmeticsService.Holder.set(null);
         OwnershipGate.set(null);
+        if (purchaseExecutor != null) {
+            // a purchase in flight finishes (charge, grant or refund) before the store and the ownership go away
+            purchaseExecutor.shutdown();
+            try {
+                if (!purchaseExecutor.awaitTermination(15, TimeUnit.SECONDS)) {
+                    plugin.getLogger().severe("Cosmetic purchases still running after 15 seconds at shutdown; check the economy history of the references logged above.");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
         if (service != null) service.shutdown();
         if (executor != null) {
             executor.shutdown();

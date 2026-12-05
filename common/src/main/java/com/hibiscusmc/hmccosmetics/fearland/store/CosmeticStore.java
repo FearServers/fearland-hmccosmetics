@@ -51,6 +51,9 @@ public interface CosmeticStore {
     /** True if the slot was newly unlocked. */
     boolean unlockSlot(@NotNull UUID player, int slot);
 
-    /** One row per player with at least one owned cosmetic, unordered. */
-    @NotNull List<RankRow> totals();
+    /**
+     * One row per player with at least one owned row of {@code catalogIds} (real rows only: free cosmetics without a
+     * row and ids no longer in the catalog do not count), unordered.
+     */
+    @NotNull List<RankRow> totals(@NotNull java.util.Collection<String> catalogIds);
 }

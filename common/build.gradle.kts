@@ -17,6 +17,7 @@ dependencies {
     compileOnly(libs.placeholderapi)
     // FearLand economy (Services, EconomyApi). The jars are installed in ~/.m2 by fearland-api; the server provides them at runtime.
     compileOnly("br.fearland:core:1.3.0")
+    compileOnly("net.luckperms:api:5.4") // legacy permission import reads the player's exact nodes; LuckPerms provides it at runtime
     compileOnly(libs.modelengine)
     compileOnly(libs.nexo)
     compileOnly("net.kyori:examination-api:1.3.0") // Nexo's creative API references it; Paper 26 no longer exposes it

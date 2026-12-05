@@ -261,6 +261,12 @@ final class Pages {
         }
     }
 
+    /** A vitrine item outside the current selection cannot be bought: the backend answers NOT_FOR_SALE, so the button says so. */
+    static boolean vitrineOnly(@NotNull Snapshot snap, @NotNull CatalogEntry e) {
+        if (e.origin() != com.hibiscusmc.hmccosmetics.fearland.model.Origin.VITRINE) return false;
+        return snap.showcase() == null || !snap.showcase().products().contains(e.id());
+    }
+
     private static void detailButton(Painter p, Card sel, int x) {
         CatalogEntry e = sel.entry();
         String id = e.id();
@@ -272,7 +278,9 @@ final class Pages {
             case OWNED -> p.button(y, x, 130, ultraBlocked ? "off" : "azul", ultraBlocked ? "REQUER VIP ULTRA" : "EQUIPAR", -1,
                     p.click(player -> p.actions.toggle(player, p.state, id)), null);
             case LOCKED -> {
-                if (e.sold()) {
+                if (vitrineOnly(p.snap, e)) {
+                    p.button(y, x, 130, "off", "SÓ NA VITRINE", -1, null, null);
+                } else if (e.sold()) {
                     p.button(y, x, 130, p.snap.balance() >= e.price() ? "azul" : "off", "COMPRAR", e.price(),
                             p.click(player -> p.actions.buy(player, p.state, id)), null);
                 } else {

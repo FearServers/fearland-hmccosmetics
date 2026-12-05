@@ -64,10 +64,12 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private final Supplier<CosmeticStore> store;
     private final EconomyGateway economy;
     private final ExecutorService executor;
+    private final ExecutorService purchaseExecutor;
     private final Supplier<Instant> clock;
     private final Ownership ownership = new Ownership();
     private final Purchases purchases;
     private final Set<UUID> online = ConcurrentHashMap.newKeySet();
+    private final java.util.concurrent.atomic.AtomicBoolean legacyWarned = new java.util.concurrent.atomic.AtomicBoolean();
 
     private volatile Catalog catalog;
     private volatile Supplier<ShowcaseSchedule> schedule = () -> null;
@@ -79,12 +81,14 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private CompletableFuture<List<RankRow>> rankingInFlight;
 
     public CosmeticsServiceImpl(@NotNull Plugin plugin, @NotNull Supplier<CosmeticStore> store, @NotNull EconomyGateway economy,
-                                @NotNull ExecutorService executor, @NotNull Supplier<Instant> clock) {
+                                @NotNull ExecutorService executor, @NotNull ExecutorService purchaseExecutor,
+                                @NotNull Supplier<Instant> clock) {
         this.plugin = plugin;
         this.log = plugin.getLogger();
         this.store = store;
         this.economy = economy;
         this.executor = executor;
+        this.purchaseExecutor = purchaseExecutor;
         this.clock = clock;
         this.purchases = new Purchases(store, economy, ownership, log, this::invalidateRanking);
     }
@@ -99,6 +103,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public void reload() {
         catalog = null;
         showcaseSchedule = null;
+        invalidateRanking(); // the Top counts the ids of the catalog
     }
 
     public void quit(@NotNull UUID uuid) {
@@ -199,18 +204,16 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             }
             return EquipResult.REMOVED;
         }
-        EquipResult refused = refusal(player, entry);
+        EquipResult refused = refusal(player.getUniqueId(), entry);
         if (refused != null) return refused;
         equip(user, entry, cosmetic);
         return EquipResult.EQUIPPED;
     }
 
     /** Why the player cannot wear the cosmetic right now, or null when they can. */
-    private @Nullable EquipResult refusal(Player player, CatalogEntry entry) {
-        if (!enabledHere(entry.category())) return EquipResult.UNAVAILABLE_HERE;
-        if (!ownership.owns(player.getUniqueId(), entry)) return EquipResult.NOT_OWNED;
-        if (entry.category() == Category.TAG_ULTRA && !ultra(player)) return EquipResult.REQUIRES_ULTRA;
-        return null;
+    private @Nullable EquipResult refusal(UUID player, CatalogEntry entry) {
+        boolean ultra = entry.category() == Category.TAG_ULTRA && ultra(player);
+        return EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), entry.category(), ultra);
     }
 
     /** One per category: the other slots of the category (the three accessory slots) are cleared first. */
@@ -231,6 +234,11 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         return player.hasPermission(FearlandSettings.get().ultraPermission());
     }
 
+    private boolean ultra(UUID uuid) {
+        Player player = Bukkit.getPlayer(uuid);
+        return player != null && ultra(player);
+    }
+
     // ---- economy
 
     @Override
@@ -248,7 +256,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         Optional<CatalogEntry> entry = entry(cosmeticId);
         if (entry.isEmpty()) return CompletableFuture.completedFuture(PurchaseResult.NOT_FOR_SALE);
         boolean inShowcase = showcase(clock.get()).products().contains(cosmeticId);
-        return purchases.buy(player.getUniqueId(), entry.get(), inShowcase, executor);
+        return purchases.buy(player.getUniqueId(), entry.get(), inShowcase, purchaseExecutor);
     }
 
     // ---- shop
@@ -277,14 +285,14 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         for (int slot = 1; slot <= 4; slot++) {
             boolean free = slot <= 2;
             views.add(new PresetView(slot, "Preset " + slot, free, ownership.slotUnlocked(uuid, slot),
-                free ? 0 : FearlandSettings.get().presetPrice(slot), ownership.preset(uuid, slot)));
+                free ? 0 : Math.max(0, FearlandSettings.get().presetPrice(slot)), ownership.preset(uuid, slot)));
         }
         return views;
     }
 
     @Override
     public @NotNull CompletableFuture<PurchaseResult> unlockPreset(@NotNull Player player, int slot) {
-        return purchases.unlockPreset(player.getUniqueId(), slot, FearlandSettings.get().presetPrice(slot), executor);
+        return purchases.unlockPreset(player.getUniqueId(), slot, FearlandSettings.get().presetPrice(slot), purchaseExecutor);
     }
 
     @Override
@@ -338,7 +346,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         UUID uuid = player.getUniqueId();
         CosmeticUser user = CosmeticUsers.getUser(uuid);
         if (user == null || slot < 1 || slot > 4 || !ownership.slotUnlocked(uuid, slot)) return 0;
-        Map<Category, CatalogEntry> plan = PresetPlan.compute(ownership.preset(uuid, slot), this::entry, entry -> refusal(player, entry) == null);
+        Map<Category, CatalogEntry> plan = PresetPlan.compute(ownership.preset(uuid, slot), this::entry, entry -> refusal(uuid, entry) == null);
         for (Category category : Category.values()) {
             if (!plan.containsKey(category) && enabledHere(category)) clear(user, category);
         }
@@ -362,6 +370,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         synchronized (this) {
             rankingGeneration++;
             rankingRows = null;
+            rankingInFlight = null; // a query started before the purchase must not answer the next request
         }
     }
 
@@ -381,11 +390,12 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         if (cached != null && System.currentTimeMillis() - rankingAt < RANKING_TTL_MS) return CompletableFuture.completedFuture(cached);
         if (rankingInFlight != null) return rankingInFlight;
         int generation = rankingGeneration;
-        CompletableFuture<List<RankRow>> future = CompletableFuture.supplyAsync(() -> RankingBuilder.sorted(store.get().totals()), executor);
+        List<String> ids = current().all().stream().map(CatalogEntry::id).toList(); // only cosmetics of today's catalog count
+        CompletableFuture<List<RankRow>> future = CompletableFuture.supplyAsync(() -> RankingBuilder.sorted(store.get().totals(ids)), executor);
         rankingInFlight = future;
         future.whenComplete((rows, error) -> {
             synchronized (this) {
-                rankingInFlight = null;
+                if (rankingInFlight == future) rankingInFlight = null;
                 if (error == null && generation == rankingGeneration) {
                     rankingRows = rows;
                     rankingAt = System.currentTimeMillis();
@@ -415,18 +425,44 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
 
     @Override
     public @Nullable Boolean check(@NotNull UUID player, @NotNull Cosmetic cosmetic) {
-        if (!store.get().available() || !ownership.loaded(player)) return null;
         Optional<CatalogEntry> entry = entry(cosmetic.getId());
-        return entry.map(e -> ownership.owns(player, e)).orElse(null);
+        if (entry.isEmpty()) return null; // outside the catalog: HMCC's permission check
+        return refusal(player, entry.get()) == null; // fails closed: an unloaded player owns only the free cosmetics
+    }
+
+    @Override
+    public @NotNull List<CosmeticSlot> rivals(@NotNull Cosmetic cosmetic) {
+        Optional<CatalogEntry> entry = entry(cosmetic.getId());
+        if (entry.isEmpty() || cosmetic.getSlot() == null) return List.of();
+        return EquipRules.rivals(entry.get().category(), cosmetic.getSlot());
     }
 
     @Override
     public @NotNull CompletableFuture<Void> prepare(@NotNull Player player) {
+        online.add(player.getUniqueId());
+        return load(player, 1);
+    }
+
+    /** After the store comes up late (migration retry): the online players without ownership are loaded now. Main thread. */
+    public void reloadOnline() {
+        for (UUID uuid : online) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null && !ownership.loaded(uuid)) load(player, 1);
+        }
+    }
+
+    private static final int LOAD_ATTEMPTS = 3;
+    private static final long LOAD_RETRY_TICKS = 20L * 10;
+
+    /** Main thread. A failure is logged and tried again (a few times); until it works the player owns only free cosmetics. */
+    private CompletableFuture<Void> load(Player player, int attempt) {
         UUID uuid = player.getUniqueId();
-        online.add(uuid);
         CosmeticStore db = store.get();
-        if (!db.available()) return CompletableFuture.completedFuture(null);
         String name = player.getName();
+        if (!db.available()) {
+            log.warning("Cosmetics of " + name + " not loaded: the store is off. They own only free cosmetics until it comes back (the player is loaded when it does).");
+            return CompletableFuture.completedFuture(null);
+        }
         List<String> legacy = legacy(player);
         return CompletableFuture.runAsync(() -> {
             db.touch(uuid, name);
@@ -442,22 +478,43 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             ownership.put(uuid, new Ownership.Player(owned, presets, slots));
             if (!online.contains(uuid)) ownership.forget(uuid); // left while the load was running
         }, executor).exceptionally(error -> {
-            log.log(Level.WARNING, "Could not load the cosmetics of " + name + " (ownership falls back to permissions): " + error.getMessage());
+            boolean again = attempt < LOAD_ATTEMPTS;
+            log.log(Level.WARNING, "Could not load the cosmetics of " + name + " (attempt " + attempt + "/" + LOAD_ATTEMPTS
+                + "; until it works the player owns only free cosmetics" + (again ? ", retrying" : ", giving up") + "): " + error.getMessage());
+            if (again) {
+                try {
+                    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                        Player current = Bukkit.getPlayer(uuid);
+                        if (current != null && online.contains(uuid) && !ownership.loaded(uuid)) load(current, attempt + 1);
+                    }, LOAD_RETRY_TICKS);
+                } catch (RuntimeException e) { // plugin disabling
+                    log.warning("Retry of the cosmetics load of " + name + " not scheduled: " + e.getMessage());
+                }
+            }
             return null;
         });
     }
 
-    /** The catalog cosmetics whose old permission node(s) the player holds: they own them from now on. Main thread. */
+    /**
+     * The catalog cosmetics whose old permission node(s) are set explicitly on the player (LuckPerms, exact keys): they
+     * own them from now on. Wildcards and ops never import (they would own the whole catalog for ever); without
+     * LuckPerms nothing is imported. Main thread.
+     */
     private List<String> legacy(Player player) {
-        if (player.isOp()) return List.of(); // an op "has" every registered node; it would own the whole catalog
-        List<String> ids = new ArrayList<>();
+        if (player.isOp()) return List.of();
+        Set<String> nodes = Bukkit.getPluginManager().isPluginEnabled("LuckPerms") ? LuckPermsNodes.explicit(player.getUniqueId()) : null;
+        if (nodes == null) {
+            if (legacyWarned.compareAndSet(false, true)) {
+                log.warning("Legacy permission import is skipped: LuckPerms is not available (or has not loaded the player). Only exact nodes set on a player are imported, never a resolved permission check.");
+            }
+            return List.of();
+        }
+        List<LegacyImport.Requirement> required = new ArrayList<>();
         for (Cosmetic cosmetic : Cosmetics.values()) {
             if (!cosmetic.requiresPermission() || entry(cosmetic.getId()).isEmpty()) continue;
-            boolean category = !cosmetic.requiresCategoryPermission() || player.hasPermission(cosmetic.getCategoryPermission());
-            String node = cosmetic.getPermission();
-            boolean own = node == null || node.isBlank() || player.hasPermission(node);
-            if (category && own) ids.add(cosmetic.getId());
+            String category = cosmetic.requiresCategoryPermission() ? cosmetic.getCategoryPermission() : null;
+            required.add(new LegacyImport.Requirement(cosmetic.getId(), category, cosmetic.getPermission()));
         }
-        return ids;
+        return LegacyImport.select(required, nodes);
     }
 }
