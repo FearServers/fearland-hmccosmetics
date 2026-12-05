@@ -1,0 +1,149 @@
+package com.hibiscusmc.hmccosmetics.fearland.service;
+
+import com.hibiscusmc.hmccosmetics.database.Database;
+import com.hibiscusmc.hmccosmetics.database.types.PostgreSQLData;
+import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
+import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
+import com.hibiscusmc.hmccosmetics.fearland.chat.ChatPlaceholders;
+import com.hibiscusmc.hmccosmetics.fearland.economy.EconomyGateways;
+import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore;
+import com.hibiscusmc.hmccosmetics.fearland.store.JdbcCosmeticStore;
+import com.hibiscusmc.hmccosmetics.fearland.store.NoStore;
+import me.lojosho.shaded.configurate.yaml.YamlConfigurationLoader;
+import org.bukkit.Bukkit;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
+import org.jetbrains.annotations.NotNull;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.time.Instant;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Level;
+
+/**
+ * Wires FearLand Cosmetics: the PostgreSQL store (on the pool HMCC already has), the economy, the {@link CosmeticsService}
+ * the GUI uses ({@code CosmeticsService.Holder}), the ownership gate HMCC's permission check goes through, the Vitrine
+ * ({@code shop.yml}) and the chat placeholders. Without PostgreSQL the store stays off with a clear warning and the
+ * plugin keeps working on the old permissions.
+ */
+public final class CosmeticsFeature implements FearlandFeature, Listener {
+
+    private static final long MIGRATION_RETRY_TICKS = 20L * 30;
+
+    private final AtomicReference<CosmeticStore> store = new AtomicReference<>(new NoStore("not started"));
+    private Plugin plugin;
+    private ExecutorService executor;
+    private CosmeticsServiceImpl service;
+    private BukkitTask retry;
+    private ChatPlaceholders placeholders;
+
+    @Override
+    public void start(@NotNull Plugin owner) {
+        plugin = owner;
+        executor = Executors.newFixedThreadPool(2, runnable -> {
+            Thread thread = new Thread(runnable, "FearLand-Cosmetics-store");
+            thread.setDaemon(true);
+            return thread;
+        });
+        connectStore();
+        service = new CosmeticsServiceImpl(owner, store::get,
+            EconomyGateways.fearland(() -> FearlandSettings.get().currency(), owner.getLogger()), executor, Instant::now);
+        service.shop(this::loadShop);
+        OwnershipGate.set(service);
+        CosmeticsService.Holder.set(service);
+        Bukkit.getPluginManager().registerEvents(this, owner);
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            placeholders = new ChatPlaceholders();
+            placeholders.register();
+        }
+    }
+
+    private void connectStore() {
+        if (!(Database.getData() instanceof PostgreSQLData postgres)) {
+            String type = Database.getData() == null ? "unknown" : Database.getData().getClass().getSimpleName();
+            plugin.getLogger().warning("FearLand Cosmetics store is OFF: database-settings.type is not postgresql (" + type
+                + "). There is no ownership, no purchases, no presets and no ranking; equipment keeps using the old permissions.");
+            store.set(new NoStore("database-settings.type is not postgresql"));
+            return;
+        }
+        if (postgres.fearlandDataSource() != null) {
+            store.set(new JdbcCosmeticStore(postgres.fearlandDataSource()));
+            return;
+        }
+        store.set(new NoStore("the FearLand tables are not created yet"));
+        plugin.getLogger().warning("FearLand Cosmetics store is OFF until its tables can be created; retrying every 30 seconds.");
+        retry = Bukkit.getScheduler().runTaskTimerAsynchronously(plugin, () -> {
+            if (postgres.migrateFearland()) {
+                store.set(new JdbcCosmeticStore(postgres.fearlandDataSource()));
+                plugin.getLogger().info("FearLand Cosmetics store is ON.");
+                if (retry != null) retry.cancel();
+            }
+        }, MIGRATION_RETRY_TICKS, MIGRATION_RETRY_TICKS);
+    }
+
+    /** {@code shop.yml}: copied from the jar on first start, then read; the pool keeps only sellable catalog cosmetics. */
+    private ShowcaseSchedule loadShop() {
+        File file = new File(plugin.getDataFolder(), "shop.yml");
+        try {
+            if (!file.exists()) {
+                try (InputStream defaults = plugin.getResource("shop.yml")) {
+                    if (defaults == null) throw new IOException("shop.yml missing from the jar");
+                    Files.createDirectories(file.getParentFile().toPath());
+                    Files.copy(defaults, file.toPath());
+                }
+            }
+            var root = YamlConfigurationLoader.builder().path(file.toPath()).build().load();
+            return ShopConfig.read(root, id -> service.entry(id).map(entry -> entry.sold()).orElse(false));
+        } catch (IOException | RuntimeException e) {
+            plugin.getLogger().log(Level.SEVERE, "shop.yml could not be read; the showcase is empty", e);
+            return new ShowcaseSchedule(java.time.Duration.ofHours(24), Instant.EPOCH, 0, 0, java.util.List.of());
+        }
+    }
+
+    @Override
+    public void reload() {
+        if (service != null) service.reload();
+    }
+
+    @Override
+    public void stop() {
+        HandlerList.unregisterAll(this);
+        if (retry != null) retry.cancel();
+        retry = null;
+        if (placeholders != null) {
+            try {
+                placeholders.unregister();
+            } catch (RuntimeException ignored) {
+                // PlaceholderAPI is already shutting down
+            }
+            placeholders = null;
+        }
+        CosmeticsService.Holder.set(null);
+        OwnershipGate.set(null);
+        if (service != null) service.shutdown();
+        if (executor != null) {
+            executor.shutdown();
+            try {
+                executor.awaitTermination(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        if (service != null) service.quit(event.getPlayer().getUniqueId());
+    }
+}

@@ -46,7 +46,9 @@ public class PlayerConnectionListener implements Listener {
         Bukkit.getPluginManager().callEvent(preLoadEvent);
         if (preLoadEvent.isCancelled()) return;
 
-        Database.get(playerId).thenAccept(userData -> {
+        // FearLand: ownership is loaded before the stored equipment is checked against it (never fails the load)
+        final var ownership = com.hibiscusmc.hmccosmetics.fearland.service.OwnershipGate.prepare(player);
+        Database.get(playerId).thenCombine(ownership, (userData, ignored) -> userData).thenAccept(userData -> {
             Bukkit.getScheduler().runTask(HMCCosmeticsPlugin.getInstance(), () -> {
                 // The player left while the read was running.
                 if (!player.isOnline()) return;

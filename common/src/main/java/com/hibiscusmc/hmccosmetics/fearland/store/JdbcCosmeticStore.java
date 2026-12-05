@@ -1,0 +1,179 @@
+package com.hibiscusmc.hmccosmetics.fearland.store;
+
+import org.jetbrains.annotations.NotNull;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** {@link CosmeticStore} on the PostgreSQL pool the fork already has ({@code database-settings.type: postgresql}). */
+public final class JdbcCosmeticStore implements CosmeticStore {
+
+    private final DataSource source;
+
+    public JdbcCosmeticStore(@NotNull DataSource source) {
+        this.source = source;
+    }
+
+    @Override
+    public boolean available() {
+        return true;
+    }
+
+    @Override
+    public @NotNull Set<String> owned(@NotNull UUID player) {
+        return query("owned of " + player, c -> {
+            Set<String> ids = new HashSet<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT cosmetic_id FROM fearland_cosmetics_owned WHERE uuid = ?")) {
+                ps.setObject(1, player);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) ids.add(rs.getString(1));
+                }
+            }
+            return ids;
+        });
+    }
+
+    @Override
+    public boolean grant(@NotNull UUID player, @NotNull String cosmeticId, @NotNull String source) {
+        return query("grant " + cosmeticId + " to " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_owned (uuid, cosmetic_id, source, acquired_at)"
+                + " VALUES (?, ?, ?, now()) ON CONFLICT (uuid, cosmetic_id) DO NOTHING")) {
+                ps.setObject(1, player);
+                ps.setString(2, cosmeticId);
+                ps.setString(3, source);
+                return ps.executeUpdate() == 1;
+            }
+        });
+    }
+
+    @Override
+    public int grantAll(@NotNull UUID player, @NotNull Collection<String> cosmeticIds, @NotNull String source) {
+        if (cosmeticIds.isEmpty()) return 0;
+        return query("grant " + cosmeticIds.size() + " cosmetics to " + player, c -> {
+            int added = 0;
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_owned (uuid, cosmetic_id, source, acquired_at)"
+                + " VALUES (?, ?, ?, now()) ON CONFLICT (uuid, cosmetic_id) DO NOTHING")) {
+                for (String id : cosmeticIds) {
+                    ps.setObject(1, player);
+                    ps.setString(2, id);
+                    ps.setString(3, source);
+                    added += ps.executeUpdate();
+                }
+            }
+            return added;
+        });
+    }
+
+    @Override
+    public void touch(@NotNull UUID player, @NotNull String name) {
+        query("touch " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_players (uuid, name, seen_at) VALUES (?, ?, now())"
+                + " ON CONFLICT (uuid) DO UPDATE SET name = EXCLUDED.name, seen_at = EXCLUDED.seen_at")) {
+                ps.setObject(1, player);
+                ps.setString(2, name);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public @NotNull Map<Integer, List<String>> presets(@NotNull UUID player) {
+        return query("presets of " + player, c -> {
+            Map<Integer, List<String>> presets = new HashMap<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT slot, cosmetics FROM fearland_cosmetics_presets WHERE uuid = ?")) {
+                ps.setObject(1, player);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) presets.put(rs.getInt(1), split(rs.getString(2)));
+                }
+            }
+            return presets;
+        });
+    }
+
+    @Override
+    public void savePreset(@NotNull UUID player, int slot, @NotNull List<String> cosmeticIds) {
+        query("save preset " + slot + " of " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_presets (uuid, slot, cosmetics, updated_at) VALUES (?, ?, ?, now())"
+                + " ON CONFLICT (uuid, slot) DO UPDATE SET cosmetics = EXCLUDED.cosmetics, updated_at = EXCLUDED.updated_at")) {
+                ps.setObject(1, player);
+                ps.setInt(2, slot);
+                ps.setString(3, String.join(",", cosmeticIds));
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public @NotNull Set<Integer> unlockedSlots(@NotNull UUID player) {
+        return query("preset slots of " + player, c -> {
+            Set<Integer> slots = new HashSet<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT slot FROM fearland_cosmetics_preset_slots WHERE uuid = ?")) {
+                ps.setObject(1, player);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) slots.add(rs.getInt(1));
+                }
+            }
+            return slots;
+        });
+    }
+
+    @Override
+    public boolean unlockSlot(@NotNull UUID player, int slot) {
+        return query("unlock preset slot " + slot + " of " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_preset_slots (uuid, slot, unlocked_at) VALUES (?, ?, now())"
+                + " ON CONFLICT (uuid, slot) DO NOTHING")) {
+                ps.setObject(1, player);
+                ps.setInt(2, slot);
+                return ps.executeUpdate() == 1;
+            }
+        });
+    }
+
+    @Override
+    public @NotNull List<RankRow> totals() {
+        return query("ranking totals", c -> {
+            List<RankRow> rows = new ArrayList<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT o.uuid, COALESCE(p.name, ''), count(*), max(o.acquired_at)"
+                + " FROM fearland_cosmetics_owned o LEFT JOIN fearland_cosmetics_players p ON p.uuid = o.uuid GROUP BY o.uuid, p.name");
+                 ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    rows.add(new RankRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getTimestamp(4).toInstant()));
+                }
+            }
+            return rows;
+        });
+    }
+
+    static List<String> split(String stored) {
+        if (stored == null || stored.isBlank()) return List.of();
+        List<String> ids = new ArrayList<>();
+        for (String id : stored.split(",")) if (!id.isBlank()) ids.add(id.trim());
+        return List.copyOf(ids);
+    }
+
+    private interface Work<T> {
+        T run(Connection connection) throws SQLException;
+    }
+
+    private <T> T query(String what, Work<T> work) {
+        try (Connection c = source.getConnection()) {
+            return work.run(c);
+        } catch (SQLException e) {
+            throw new StoreException("Database failure (" + what + "): " + e.getMessage(), e);
+        }
+    }
+}

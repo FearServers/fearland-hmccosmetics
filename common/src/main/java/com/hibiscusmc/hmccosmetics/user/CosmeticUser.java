@@ -678,6 +678,9 @@ public class CosmeticUser implements CosmeticHolder {
 
     @Override
     public boolean canEquipCosmetic(@NotNull Cosmetic cosmetic, boolean ignoreWardrobe) {
+        // FearLand: ownership (a purchase, a migrated permission or a free cosmetic) replaces the permission node
+        Boolean owned = com.hibiscusmc.hmccosmetics.fearland.service.OwnershipGate.check(getUniqueId(), cosmetic);
+        if (owned != null) return owned;
         if (!cosmetic.requiresPermission()) return true;
         if (isInWardrobe() && !ignoreWardrobe) {
             if (WardrobeSettings.isTryCosmeticsInWardrobe() && userWardrobeManager.getWardrobeStatus().equals(UserWardrobeManager.WardrobeStatus.RUNNING)) return true;
