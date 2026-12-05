@@ -17,7 +17,6 @@ dependencies {
     compileOnly(libs.placeholderapi)
     // FearLand economy (Services, EconomyApi). The jars are installed in ~/.m2 by fearland-api; the server provides them at runtime.
     compileOnly("br.fearland:core:1.3.0")
-    compileOnly("br.fearland:paper:1.3.0")
     compileOnly(libs.modelengine)
     compileOnly(libs.nexo)
     compileOnly("net.kyori:examination-api:1.3.0") // Nexo's creative API references it; Paper 26 no longer exposes it
@@ -41,12 +40,12 @@ dependencies {
     testAnnotationProcessor(libs.lombok)
 
     testImplementation(libs.junit)
-    testImplementation(libs.hibiscuscommons) { isTransitive = false } // shaded configurate, to parse catalog YAML in tests
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation(libs.hikari)
     testImplementation(libs.postgresql)
     testImplementation(libs.hibiscuscommons) { isTransitive = false } // shaded configurate, used by the FearLand effect parsers
     testImplementation(libs.paper.api) // the persistence classes reference Bukkit types
+    testImplementation(libs.placeholderapi) // ChatPlaceholders extends PlaceholderExpansion
 
     implementation(libs.triumph.gui) { exclude("net.kyori") }
 }

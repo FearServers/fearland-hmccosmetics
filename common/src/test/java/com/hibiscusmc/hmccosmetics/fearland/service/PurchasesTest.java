@@ -60,7 +60,7 @@ class PurchasesTest {
         @Override public @NotNull List<RankRow> totals() { return List.of(); }
     }
 
-    static final class FakeEconomy implements EconomyGateway {
+    static class FakeEconomy implements EconomyGateway {
         long balance;
         boolean available = true;
         Status withdrawStatus = Status.SUCCESS;
