@@ -86,13 +86,6 @@ public class CosmeticCommand implements CommandExecutor {
                 return true;
             }
 
-            // FearLand: the native dialog replaces the chest menu when it is running
-            var dialog = com.hibiscusmc.hmccosmetics.fearland.dialog.CosmeticsDialog.get();
-            if (dialog != null) {
-                dialog.open((Player) sender, (String) null);
-                return true;
-            }
-
             CosmeticUser user = CosmeticUsers.getUser(((Player) sender).getUniqueId());
             Menu menu = Menus.getDefaultMenu();
 

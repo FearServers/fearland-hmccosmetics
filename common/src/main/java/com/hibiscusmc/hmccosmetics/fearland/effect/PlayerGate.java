@@ -2,7 +2,7 @@ package com.hibiscusmc.hmccosmetics.fearland.effect;
 
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
-import com.hibiscusmc.hmccosmetics.fearland.Category;
+import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;

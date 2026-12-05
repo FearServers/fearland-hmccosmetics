@@ -25,21 +25,12 @@ public class CosmeticSlot {
     public static final CosmeticSlot AURA = register("AURA");
     public static final CosmeticSlot TRAIL = register("TRAIL");
     public static final CosmeticSlot JUMP = register("JUMP");
-    public static final CosmeticSlot EMOTE = register("EMOTE");
     public static final CosmeticSlot JOIN_MESSAGE = register("JOIN_MESSAGE");
     public static final CosmeticSlot QUIT_MESSAGE = register("QUIT_MESSAGE");
     public static final CosmeticSlot CHAT_COLOR = register("CHAT_COLOR");
     public static final CosmeticSlot ULTRA_TAG = register("ULTRA_TAG");
     public static final CosmeticSlot KILL_EFFECT = register("KILL_EFFECT");
     public static final CosmeticSlot DEATH_EFFECT = register("DEATH_EFFECT");
-    public static final CosmeticSlot KILL_SOUND = register("KILL_SOUND");
-    public static final CosmeticSlot TELEPORT_EFFECT = register("TELEPORT_EFFECT");
-    public static final CosmeticSlot RESPAWN_EFFECT = register("RESPAWN_EFFECT");
-    public static final CosmeticSlot VICTORY_EFFECT = register("VICTORY_EFFECT");
-    public static final CosmeticSlot PET = register("PET");
-    public static final CosmeticSlot SPRAY = register("SPRAY");
-    public static final CosmeticSlot EMOJI = register("EMOJI");
-    public static final CosmeticSlot MOUNT = register("MOUNT");
 
     private final String name;
 
