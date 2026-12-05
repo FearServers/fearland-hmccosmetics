@@ -21,7 +21,6 @@ public final class FearlandSettings {
 
     public static final String DEFAULT_CURRENCY = "cash";
     public static final String DEFAULT_ULTRA_PERMISSION = "group.ultra";
-    public static final long DEFAULT_PRESET_PRICE = 0;
 
     private static volatile FearlandSettings current = new FearlandSettings(ConfigurationNodeHolder.empty());
 
@@ -79,12 +78,17 @@ public final class FearlandSettings {
         return value == null || value.isBlank() ? DEFAULT_ULTRA_PERMISSION : value.trim();
     }
 
-    /** Price of preset slot {@code slot} (3 or 4); 0 for the free slots and when unset. */
+    /**
+     * Price of preset slot {@code slot} (3 or 4); 0 for the free slots; -1 when {@code presets.price.<slot>} is unset or
+     * not a non-negative number: the slot is then not for sale (never free by omission). An explicit 0 is a free unlock.
+     */
     public long presetPrice(int slot) {
         if (slot <= 2) return 0;
         ConfigurationNode price = root.node("presets", "price", String.valueOf(slot));
         if (price.virtual()) price = root.node("presets", "price", slot); // YAML may read an unquoted 3: as an integer key
-        return Math.max(0, price.getLong(DEFAULT_PRESET_PRICE));
+        if (price.virtual()) return -1;
+        long value = price.getLong(-1);
+        return Math.max(-1, value);
     }
 
     private static final class ConfigurationNodeHolder {

@@ -225,9 +225,17 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         }
     }
 
-    /** Runs a backend call that answers later, then redraws on the main thread with what it said. */
+    /** An answer later than this after the click is told in the chat: the player may have closed the dialog meanwhile. */
+    private static final long REDRAW_WINDOW_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
+
+    /**
+     * Runs a backend call that answers later, then redraws on the main thread with what it said. Paper cannot say
+     * whether the player still has the dialog open, so the dialog is redrawn only when the answer arrives within
+     * 2 s of the click; later answers are sent to the chat instead of forcing the dialog open again.
+     */
     private <T> void finish(@NotNull Player player, @NotNull GuiState state, @NotNull Supplier<CompletableFuture<T>> call,
                             @NotNull java.util.function.Function<T, GuiState> next) {
+        long clicked = System.nanoTime();
         CompletableFuture<T> future;
         try {
             future = call.get();
@@ -237,13 +245,27 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             return;
         }
         future.whenComplete((value, error) -> mainThread(() -> {
+            GuiState result;
             if (error != null) {
                 plugin.getLogger().log(Level.WARNING, "cosmetics action failed", error);
-                open(player, with(state, "Algo correu mal. Tenta outra vez.", false));
+                result = with(state, "Algo correu mal. Tenta outra vez.", false);
             } else {
-                open(player, next.apply(value));
+                result = next.apply(value);
             }
+            reply(player, result, System.nanoTime() - clicked <= REDRAW_WINDOW_NANOS);
         }));
+    }
+
+    private void reply(@NotNull Player player, @NotNull GuiState result, boolean redraw) {
+        if (redraw) {
+            open(player, result);
+            return;
+        }
+        Notice notice = result.notice();
+        if (notice != null && player.isOnline()) {
+            player.sendMessage(net.kyori.adventure.text.Component.text(notice.text(),
+                notice.good() ? net.kyori.adventure.text.format.NamedTextColor.GREEN : net.kyori.adventure.text.format.NamedTextColor.RED));
+        }
     }
 
     // ---- command

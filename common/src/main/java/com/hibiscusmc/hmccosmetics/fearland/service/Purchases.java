@@ -58,10 +58,11 @@ public final class Purchases {
         }, s -> s.grant(player, entry.id(), "purchase"), () -> ownership.addOwned(player, entry.id()));
     }
 
-    /** Unlocks the paid preset slot (3 or 4) for {@code price}; the free slots are always unlocked. */
+    /** Unlocks the paid preset slot (3 or 4) for {@code price} (negative = no price configured, not for sale); the free slots are always unlocked. */
     public @NotNull CompletableFuture<PurchaseResult> unlockPreset(@NotNull UUID player, int slot, long price, @NotNull Executor executor) {
         if (slot < 1 || slot > 4) return CompletableFuture.completedFuture(PurchaseResult.NOT_FOR_SALE);
         if (slot <= 2) return CompletableFuture.completedFuture(PurchaseResult.ALREADY_OWNED);
+        if (price < 0) return CompletableFuture.completedFuture(PurchaseResult.NOT_FOR_SALE); // no price configured: not free by omission
         String reference = PurchaseResult.presetReference(player, slot);
         return run(player, executor, price, reference, "cosmetic preset slot", s -> s.unlockedSlots(player).contains(slot) ? PurchaseResult.ALREADY_OWNED : null,
             s -> s.unlockSlot(player, slot), () -> {

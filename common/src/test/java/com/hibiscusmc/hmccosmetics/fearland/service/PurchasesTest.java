@@ -57,7 +57,7 @@ class PurchasesTest {
             if (failGrant) throw new StoreException("boom", null);
             return slots.computeIfAbsent(p, k -> new HashSet<>()).add(slot);
         }
-        @Override public @NotNull List<RankRow> totals() { return List.of(); }
+        @Override public @NotNull List<RankRow> totals(@NotNull Collection<String> ids) { return List.of(); }
     }
 
     static class FakeEconomy implements EconomyGateway {
@@ -272,6 +272,15 @@ class PurchasesTest {
         assertEquals(PurchaseResult.INSUFFICIENT_FUNDS, buyer.unlockPreset(player, 4, 5000, Runnable::run).join());
         assertTrue(ownership.slotUnlocked(player, 3));
         assertFalse(ownership.slotUnlocked(player, 4));
+    }
+
+    @Test
+    void presetSlotWithoutPriceIsNotForSaleAndNeverFree() {
+        economy.balance = 3000;
+        assertEquals(PurchaseResult.NOT_FOR_SALE, buyer.unlockPreset(player, 3, -1, Runnable::run).join());
+        assertEquals(3000, economy.balance);
+        assertFalse(ownership.slotUnlocked(player, 3));
+        assertEquals(PurchaseResult.SUCCESS, buyer.unlockPreset(player, 4, 0, Runnable::run).join()); // an explicit 0 is a free unlock
     }
 
     @SuppressWarnings("unused")

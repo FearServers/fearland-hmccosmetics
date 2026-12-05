@@ -24,8 +24,9 @@ import java.util.logging.Level;
 /**
  * JOIN_MESSAGE: announces the equipped {@code message} (MiniMessage, {@code <player>} = the name, PlaceholderAPI
  * first when present) once the HMCC user is loaded ({@link PlayerLoadEvent}, the moment the equipped data exists).
- * Per player at most once per {@code join-messages.repeat-after-minutes} (default 30, kept in memory) so hopping
- * between servers does not repeat it. The vanilla join message is not touched: FearLandEssentials owns it.
+ * Per player at most once per {@code join-messages.repeat-after-minutes} (default 30), kept in memory on each server:
+ * the cooldown is per server, so hopping between servers can announce again. The vanilla join message is not touched:
+ * FearLandEssentials owns it.
  */
 public final class JoinMessageFeature implements FearlandFeature, Listener {
 

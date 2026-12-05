@@ -64,6 +64,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private final Supplier<CosmeticStore> store;
     private final EconomyGateway economy;
     private final ExecutorService executor;
+    private final ExecutorService purchaseExecutor;
     private final Supplier<Instant> clock;
     private final Ownership ownership = new Ownership();
     private final Purchases purchases;
@@ -80,12 +81,14 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private CompletableFuture<List<RankRow>> rankingInFlight;
 
     public CosmeticsServiceImpl(@NotNull Plugin plugin, @NotNull Supplier<CosmeticStore> store, @NotNull EconomyGateway economy,
-                                @NotNull ExecutorService executor, @NotNull Supplier<Instant> clock) {
+                                @NotNull ExecutorService executor, @NotNull ExecutorService purchaseExecutor,
+                                @NotNull Supplier<Instant> clock) {
         this.plugin = plugin;
         this.log = plugin.getLogger();
         this.store = store;
         this.economy = economy;
         this.executor = executor;
+        this.purchaseExecutor = purchaseExecutor;
         this.clock = clock;
         this.purchases = new Purchases(store, economy, ownership, log, this::invalidateRanking);
     }
@@ -100,6 +103,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public void reload() {
         catalog = null;
         showcaseSchedule = null;
+        invalidateRanking(); // the Top counts the ids of the catalog
     }
 
     public void quit(@NotNull UUID uuid) {
@@ -252,7 +256,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         Optional<CatalogEntry> entry = entry(cosmeticId);
         if (entry.isEmpty()) return CompletableFuture.completedFuture(PurchaseResult.NOT_FOR_SALE);
         boolean inShowcase = showcase(clock.get()).products().contains(cosmeticId);
-        return purchases.buy(player.getUniqueId(), entry.get(), inShowcase, executor);
+        return purchases.buy(player.getUniqueId(), entry.get(), inShowcase, purchaseExecutor);
     }
 
     // ---- shop
@@ -281,14 +285,14 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         for (int slot = 1; slot <= 4; slot++) {
             boolean free = slot <= 2;
             views.add(new PresetView(slot, "Preset " + slot, free, ownership.slotUnlocked(uuid, slot),
-                free ? 0 : FearlandSettings.get().presetPrice(slot), ownership.preset(uuid, slot)));
+                free ? 0 : Math.max(0, FearlandSettings.get().presetPrice(slot)), ownership.preset(uuid, slot)));
         }
         return views;
     }
 
     @Override
     public @NotNull CompletableFuture<PurchaseResult> unlockPreset(@NotNull Player player, int slot) {
-        return purchases.unlockPreset(player.getUniqueId(), slot, FearlandSettings.get().presetPrice(slot), executor);
+        return purchases.unlockPreset(player.getUniqueId(), slot, FearlandSettings.get().presetPrice(slot), purchaseExecutor);
     }
 
     @Override
@@ -366,6 +370,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         synchronized (this) {
             rankingGeneration++;
             rankingRows = null;
+            rankingInFlight = null; // a query started before the purchase must not answer the next request
         }
     }
 
@@ -385,11 +390,12 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         if (cached != null && System.currentTimeMillis() - rankingAt < RANKING_TTL_MS) return CompletableFuture.completedFuture(cached);
         if (rankingInFlight != null) return rankingInFlight;
         int generation = rankingGeneration;
-        CompletableFuture<List<RankRow>> future = CompletableFuture.supplyAsync(() -> RankingBuilder.sorted(store.get().totals()), executor);
+        List<String> ids = current().all().stream().map(CatalogEntry::id).toList(); // only cosmetics of today's catalog count
+        CompletableFuture<List<RankRow>> future = CompletableFuture.supplyAsync(() -> RankingBuilder.sorted(store.get().totals(ids)), executor);
         rankingInFlight = future;
         future.whenComplete((rows, error) -> {
             synchronized (this) {
-                rankingInFlight = null;
+                if (rankingInFlight == future) rankingInFlight = null;
                 if (error == null && generation == rankingGeneration) {
                     rankingRows = rows;
                     rankingAt = System.currentTimeMillis();
