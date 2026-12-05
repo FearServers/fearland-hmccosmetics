@@ -8,6 +8,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
 import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
@@ -79,6 +80,14 @@ public interface CosmeticsService {
     // Preview
     /** Starts the in-world NPC preview (physical) or sends the formatted chat sample (chat categories). */
     boolean preview(@NotNull Player player, @NotNull String cosmeticId);
+
+    /**
+     * The formatted example of a chat cosmetic as the player would see it (chat color, join/quit message, Ultra tag
+     * color), for the right panel of the GUI. Empty for physical cosmetics and when the backend has none.
+     */
+    default @NotNull Optional<Component> chatSample(@NotNull Player player, @NotNull String cosmeticId) {
+        return Optional.empty();
+    }
 
     final class Holder {
         static volatile CosmeticsService instance;
