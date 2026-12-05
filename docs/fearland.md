@@ -1,6 +1,6 @@
 # FearLand fork of HMCCosmetics
 
-Base: upstream `remapped` (2.9.3). Version `2.9.3-fearland.2`. Paper 26.x, HibiscusCommons 0.9.3, Nexo 1.30 items via `nexo:<id>`.
+Base: upstream `remapped` (2.9.3). Version `2.9.3-fearland.4`. Paper 26.x, HibiscusCommons 0.9.3, Nexo 1.30 items via `nexo:<id>`.
 
 ## Changes
 - `database-settings.type: postgresql` (HikariCP, `INSERT ... ON CONFLICT DO UPDATE`). Table `cosmeticdatabase(uuid, cosmetics, updated_at)`; the `cosmetics` text keeps the upstream serialization (slot=id[&color]), so formats are unchanged.
@@ -32,25 +32,36 @@ Installed on `lobby` and `smp` by `fl deploy hibiscuscommons hmccosmetics` (depl
 
 A save that loses a conflict marks the player stale: later saves of that in-memory state are discarded until the player is loaded again (a queued second save, or a stale server after `dataclear`, cannot write the old snapshot over the winner or recreate a cleared row). A load never moves the remembered version backwards.
 
-## Entity cosmetics (pets, emotes, sprays, emojis, mounts)
+## FearLand Cosmetics (backend)
 
-Code: `common/.../fearland/{entity,pet,emote,spray,mount}`; one entry `EntityFeatures` in `FearlandCosmetics.FEATURES`. Copy-ready catalog: `common/src/main/resources/cosmetics/fearland-entidades.example.yml` (10 emotes, 2 pets, spray, emoji, 4 mounts); server limits: sections `emotes`, `sprays`, `emojis`, `mounts` of `fearland.yml`.
+The fork is the backend of `/cosmeticos` (the GUI lives in the server branch and only uses `fearland.service.CosmeticsService`; `CosmeticsService.Holder` is set by `CosmeticsFeature`). Technical name, folder, `cosmeticdatabase` table, GPL-3.0 license and HibiscusMC credits are unchanged. Pets, mounts, emotes, sprays, emojis, step/kill sounds and teleport/respawn/victory effects, plus the old `fearland.dialog` package, were removed; old saved slots of those kinds are ignored on load. `AccessoryRule` and the Mannequin preview stay.
 
-- Every spawned entity is non-persistent, tagged `hmccosmetics:fearland_entity`, invulnerable, silent, without gravity/AI, not collidable, never picks items up, cannot be interacted with; leftovers are purged on enable and disable. One shared task per feature.
-- Commands `/emote <id|parar>`, `/emoji <id>`, `/spray`, `/montaria` (permission = the cosmetic's own, checked on use; short ids work: `/emote acenar` finds `emote_acenar`). API for the dialog: `EmoteService.play/stop`, `EmojiService.show`, `MountService.summon/dismiss/isMounted`; sprays: equip then `/spray` or sneak + swap-hand.
-- Emotes use only what the vanilla protocol shows others (arm swing, sneak, fixed SLEEPING/SWIMMING pose, invisible seat, hops, particles, sounds). `deitar` uses SLEEPING: without a bed position the renderer lies the model face up using the body yaw; SWIMMING renders the prone swimming model, which looks like floating outside water.
-- Mounts: invisible marker ArmorStand (MODEL: model on a second stand on the ground; DISPLAY: BlockDisplays as passengers) or a mob without AI; `Player#getCurrentInput` drives `MountPhysics` (clamped to sprint speed, gravity, 1-block step, no flight); `RETAIN_PASSENGERS` is deprecated in the 26.3 API and kept (harmless).
-- Emotes: the player goes back to the start position only when the emote ends by itself (timer, sneak, `/emote parar`, another emote); an external teleport or dismount (`/spawn`, warps, activities) keeps its destination.
-- Mounts: `jump` is capped at 0.6; an idle grounded mount skips the collision scan; if `addPassenger` is refused (another plugin cancelled `EntityMountEvent`) the mount is removed with the notice `mount-refused`; all mount entities carry the PDC key `hmccosmetics:fearland_entity` before the rider boards.
-- Pets follow `PlayerGate` (hidden, spectator, invisible hide them); the spray cooldown of a player is cleared on quit; a `fearland.yml` that fails to reload keeps the previous settings (SEVERE log).
-- Not proven in game yet: seat heights (`ride-offset`, `seat-height`), the pose/seat look for other players, mount smoothness with the rider, ModelEngine R4.2.0 against the R4.0.6 API, glyph anchor (`height`) and spray orientation on floors and ceilings.
-## `/cosmeticos` dialog (package `fearland.dialog`)
+### Catalog
+11 categories (`fearland.model.Category`): acessorios (3 slots, one equipped), baloes, auras, rastros, saltos, cores-chat, entrada, saida, tag-ultra, kill, morte. Files `plugins/HMCCosmetics/cosmetics/<categoria>.yml`; per cosmetic: `rarity` (comum, rara, epica, lendaria, divina, exclusiva), `price` (0 = not sold), `origin` (loja, vitrine, evento, gratis; default loja if price > 0 else evento), `description`, `name` (else the item name), optional `order`; `color` (a MiniMessage color/gradient tag) for cores-chat and tag-ultra, `message` for saida. A cosmetic without `rarity` or outside a category file is outside the catalog (not in the GUI, no error); an unknown rarity/origin/price is logged and defaulted.
 
-`/cosmeticos [categoria]` (permission `hmccosmetics.cmd.dialog`, default true; the category is an id of `fearland.yml` or its title) opens the native Minecraft dialog with the look of `/vip`: a drawn body in `fearland:vips` pieces (frame, tabs, rows, green buttons, red close, "Esc sair") plus the icons of `fearland:cosmeticos_ui`. Both fonts are in the network pack; the charmaps are bundled as `fearland/dialog-vips-charmap.json` (copy of fearland-vips `ui/vips-charmap.json`) and `fearland/dialog-ui-charmap.json` (generated: `testkit/textures`, kit `cosmeticos`, `--charmap`). Refresh them when the kits change.
+### Store (PostgreSQL only)
+Tables `fearland_cosmetics_owned(uuid, cosmetic_id, source, acquired_at)` PK `(uuid, cosmetic_id)`, `fearland_cosmetics_presets(uuid, slot, cosmetics, updated_at)`, `fearland_cosmetics_preset_slots(uuid, slot, unlocked_at)`, `fearland_cosmetics_players(uuid, name, seen_at)`; created idempotently by `PostgreSQLData` when the pool starts. Before any new write, a one-time copy `cosmeticdatabase_legacy_20261205` of `cosmeticdatabase` is made (never overwritten); `write()` fails while the migration is pending. JDBC runs off the main thread. Without PostgreSQL (or while it is down) the store is off with a warning and purchases return `FAILED` without charging; the migration is retried every 30 s.
 
-- Tabs: Cosméticos (13 category rows, 5 per page; a category the server turns off in `fearland.yml` is grayed "Indisponível aqui"; then the cosmetics of a category), Equipados (what is worn, Remover), Ações (emotes and emojis, Usar).
-- Row states: equipped (green ATIVO pill, Remover), unlocked (Equipar), action slots (Usar), mount (Equipar, then Montar / Desmontar), locked (grayed, "Bloqueado" or the requirement). Requirements are phrased from the permission node (`requirements` in `dialog.yml`: a node part `vip`, `mvp`, `elite`, `ultra`).
-- Every click redraws from fresh state (`DialogModel.of`) and re-checks the permission and the server switch.
-- Texts and category descriptions: `dialog.yml` (copied to `plugins/HMCCosmetics/` on first start, keys not in the copy fall back to the jar; read again on `/cosmetics reload`).
-- Actions: `DialogActions.Services` calls `EmoteService.play`, `EmojiService.show` and `MountService.summon/dismiss/isMounted`.
-- Tests: `DialogLayoutTest` (every line fits the 380-px body, no overlapping pieces below the tabs, every piece is in a charmap, all 13 categories render, long names are cut). Not covered: how it looks in the client (needs the pack and a screenshot).
+### Ownership
+Owned = a row in `fearland_cosmetics_owned` or `origin: gratis`. On player load the old permission nodes (`permission`/`category-permission`) are registered as `source='legacy'` rows (skipped for ops) and the name is stored for the ranking. Equipment loading waits for ownership (`OwnershipGate`), so bought cosmetics are not stripped by the permission check. LuckPerms nodes are never touched.
+
+### Purchases and presets
+`buy` / `unlockPreset` use `EconomyApi.find(economy.currency)` (default `cash`, NETWORK; `coins` is SCOPED and logs a warning). One purchase per player at a time (`IN_PROGRESS`), checks `ALREADY_OWNED` / `NOT_FOR_SALE` (vitrine items only while in the current selection), balance, withdraw status with `AuditContext("fearland-cosmetics", "cosmetic purchase", "cosm:<uuid>:<id>", uuid)` (`cosm-preset:<uuid>:<slot>` for slots), `INSERT ... ON CONFLICT DO NOTHING`; a failed or duplicate grant is refunded with `<reference>:refund` (SEVERE log if the refund fails). No economy: `ECONOMY_UNAVAILABLE`, nothing charged. Limit: a double charge across two servers at once is prevented by the primary key and detectable by the reference, not by a lock.
+Presets: 4 slots, 1-2 free, 3-4 `presets.price.3/4`. Save = what is equipped now; apply equips what the player owns and may use (one per category), removes the rest. Not deleted when VIP is lost.
+Toggle: `NOT_OWNED`, `REQUIRES_ULTRA` (`ultra-permission`, default `group.ultra`; a stored Ultra tag of a non-Ultra player is kept but ignored), `UNAVAILABLE_HERE` (category off in `fearland.yml`).
+
+### Vitrine (`shop.yml`, next to `fearland.yml`)
+`period` (24h, 90m, 1d12h, PT24H), `epoch` (ISO instant or date), `size` (4), `seed`, `pool` (ids). Selection `n = floor((now - epoch) / period)`; products are a shuffle with `seed + n` of the pool without the previous selection (when the pool allows). Pure function of the clock: identical on every server and across restarts; the next selection is never exposed.
+
+### Ranking
+Unique total desc, then the moment the total was reached (latest acquisition) asc, then uuid asc. Top 150 plus the viewer's real position (`Ranking.showViewerBar()` when rank > 10); 60 s cache, cleared on any purchase. There are no admin commands for fake data; to test, insert rows by hand: `INSERT INTO fearland_cosmetics_owned(uuid, cosmetic_id, source, acquired_at) VALUES ('<uuid>', '<id>', 'test', now());` and `INSERT INTO fearland_cosmetics_players(uuid, name, seen_at) VALUES ('<uuid>', '<name>', now());`.
+
+### Chat
+PlaceholderAPI `%fearlandcosmetics_chat_color%` (MiniMessage color/gradient tag of the equipped chat color, or empty) and `%fearlandcosmetics_ultra_color%` (the Ultra tag color, empty unless the player is Ultra); only plain color, named color, gradient/transition and rainbow tags are accepted (no click/hover). `QUIT_MESSAGE` is broadcast like the join message, with a cooldown (`quit-messages.repeat-after-minutes`). Previewing a chat category sends a formatted sample to that player only; physical categories use the Mannequin (`PreviewService`).
+Combat: `CombatEffectsFeature` (kill/death effects, no sound) listens to the vanilla `PlayerDeathEvent` killer; whether the Lobby's fast PvP fires that event was not confirmed here (see the report).
+
+### `fearland.yml` keys
+`economy.currency`, `ultra-permission`, `presets.price.3/4`, per category `enabled`, `auras`, `combat`, `join-messages`, `quit-messages`, `preview`; defaults are shipped in the JAR (`fearland.yml`, `shop.yml`).
+
+### Tests
+`./gradlew test shadowJar` (`--no-configuration-cache` if the build exits silently): purchase flow with fake economy/store (success, funds, owned, double click, refund, no economy), Vitrine, ranking, presets, chat tags/placeholders, catalog reader. The PostgreSQL integration tests need `HMC_TEST_PG_URL`, `HMC_TEST_PG_USER`, `HMC_TEST_PG_PASSWORD` and are skipped without them.
