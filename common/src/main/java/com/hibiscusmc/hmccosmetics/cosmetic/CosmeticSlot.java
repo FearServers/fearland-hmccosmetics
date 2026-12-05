@@ -27,6 +27,9 @@ public class CosmeticSlot {
     public static final CosmeticSlot JUMP = register("JUMP");
     public static final CosmeticSlot EMOTE = register("EMOTE");
     public static final CosmeticSlot JOIN_MESSAGE = register("JOIN_MESSAGE");
+    public static final CosmeticSlot QUIT_MESSAGE = register("QUIT_MESSAGE");
+    public static final CosmeticSlot CHAT_COLOR = register("CHAT_COLOR");
+    public static final CosmeticSlot ULTRA_TAG = register("ULTRA_TAG");
     public static final CosmeticSlot KILL_EFFECT = register("KILL_EFFECT");
     public static final CosmeticSlot DEATH_EFFECT = register("DEATH_EFFECT");
     public static final CosmeticSlot KILL_SOUND = register("KILL_SOUND");
