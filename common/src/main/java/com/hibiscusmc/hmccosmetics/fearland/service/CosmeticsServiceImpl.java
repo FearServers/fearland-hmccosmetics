@@ -68,6 +68,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private final Ownership ownership = new Ownership();
     private final Purchases purchases;
     private final Set<UUID> online = ConcurrentHashMap.newKeySet();
+    private final java.util.concurrent.atomic.AtomicBoolean legacyWarned = new java.util.concurrent.atomic.AtomicBoolean();
 
     private volatile Catalog catalog;
     private volatile Supplier<ShowcaseSchedule> schedule = () -> null;
@@ -447,17 +448,26 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         });
     }
 
-    /** The catalog cosmetics whose old permission node(s) the player holds: they own them from now on. Main thread. */
+    /**
+     * The catalog cosmetics whose old permission node(s) are set explicitly on the player (LuckPerms, exact keys): they
+     * own them from now on. Wildcards and ops never import (they would own the whole catalog for ever); without
+     * LuckPerms nothing is imported. Main thread.
+     */
     private List<String> legacy(Player player) {
-        if (player.isOp()) return List.of(); // an op "has" every registered node; it would own the whole catalog
-        List<String> ids = new ArrayList<>();
+        if (player.isOp()) return List.of();
+        Set<String> nodes = Bukkit.getPluginManager().isPluginEnabled("LuckPerms") ? LuckPermsNodes.explicit(player.getUniqueId()) : null;
+        if (nodes == null) {
+            if (legacyWarned.compareAndSet(false, true)) {
+                log.warning("Legacy permission import is skipped: LuckPerms is not available (or has not loaded the player). Only exact nodes set on a player are imported, never a resolved permission check.");
+            }
+            return List.of();
+        }
+        List<LegacyImport.Requirement> required = new ArrayList<>();
         for (Cosmetic cosmetic : Cosmetics.values()) {
             if (!cosmetic.requiresPermission() || entry(cosmetic.getId()).isEmpty()) continue;
-            boolean category = !cosmetic.requiresCategoryPermission() || player.hasPermission(cosmetic.getCategoryPermission());
-            String node = cosmetic.getPermission();
-            boolean own = node == null || node.isBlank() || player.hasPermission(node);
-            if (category && own) ids.add(cosmetic.getId());
+            String category = cosmetic.requiresCategoryPermission() ? cosmetic.getCategoryPermission() : null;
+            required.add(new LegacyImport.Requirement(cosmetic.getId(), category, cosmetic.getPermission()));
         }
-        return ids;
+        return LegacyImport.select(required, nodes);
     }
 }
