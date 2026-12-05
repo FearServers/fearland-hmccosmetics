@@ -10,34 +10,28 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.fearland.effect.AuraFeature;
 import com.hibiscusmc.hmccosmetics.fearland.effect.EffectCatalog;
-import com.hibiscusmc.hmccosmetics.fearland.effect.EffectSpec;
-import com.hibiscusmc.hmccosmetics.fearland.emote.EmoteScript;
 import com.hibiscusmc.hmccosmetics.fearland.entity.CommandBinding;
 import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandEntities;
-import com.hibiscusmc.hmccosmetics.fearland.message.JoinMessageFeature;
-import com.hibiscusmc.hmccosmetics.fearland.spray.GlyphSpec;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import me.lojosho.shaded.configurate.ConfigurationNode;
+import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.Color;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Chicken;
-import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
-import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
@@ -50,10 +44,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
-import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
-import org.joml.AxisAngle4f;
-import org.joml.Vector3f;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,7 +69,6 @@ public final class PreviewFeature implements FearlandFeature, Listener {
 
     private static final Map<String, String> MESSAGES = Map.of(
         "chat", "<#fcc850>✦ Cosméticos <#848c94>» <#cbd1d7>A demonstrar: <#fcc850><kind> <name>",
-        "join", "<#848c94>Assim fica a tua mensagem de entrada (só tu a vês):",
         "unknown", "<#e22c27>Este cosmético não existe.",
         "space", "<#e22c27>Não há espaço à tua frente para a prévia.",
         "busy", "<#e22c27>Não podes ver uma prévia agora."
@@ -121,12 +111,8 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         ConfigurationNode section = FearlandSettings.get().section("preview");
         player.sendMessage(message("chat", Placeholder.unparsed("kind", kind(cosmetic.getSlot())),
             Placeholder.unparsed("name", name(cosmetic))));
-        if (cosmetic.getSlot() == CosmeticSlot.JOIN_MESSAGE) {
-            String raw = cosmetic instanceof FearlandCosmetic fc ? fc.node("message").getString() : null;
-            if (raw != null && !raw.isBlank()) {
-                player.sendMessage(message("join"));
-                player.sendMessage(JoinMessageFeature.render(player, raw)); // only to the player: no announcement
-            }
+        if (!ChatPreview.physical(cosmetic.getSlot())) {
+            ChatPreview.send(player, cosmetic); // chat categories: the formatted sample, only to the player, no NPC
             return true;
         }
         Location spot = spot(player, section.node("distance").getDouble(3.0));
@@ -160,25 +146,19 @@ public final class PreviewFeature implements FearlandFeature, Listener {
     }
 
     static @NotNull String kind(@NotNull CosmeticSlot slot) {
-        return switch (slot.getName()) {
-            case "HELMET", "BACKPACK", "OFFHAND" -> "Acessório";
-            case "AURA" -> "Aura";
-            case "TRAIL" -> "Rastro";
-            case "JUMP" -> "Efeito de salto";
-            case "TELEPORT_EFFECT" -> "Efeito de teleporte";
-            case "RESPAWN_EFFECT" -> "Efeito de respawn";
-            case "VICTORY_EFFECT" -> "Efeito de vitória";
-            case "KILL_EFFECT" -> "Efeito de kill";
-            case "DEATH_EFFECT" -> "Efeito de morte";
-            case "KILL_SOUND" -> "Kill Sound";
-            case "EMOTE" -> "Emote";
-            case "PET" -> "Pet";
-            case "BALLOON" -> "Balão";
-            case "MOUNT" -> "Montaria";
-            case "SPRAY" -> "Spray";
-            case "EMOJI" -> "Emoji";
-            case "JOIN_MESSAGE" -> "Mensagem de entrada";
-            default -> "Cosmético";
+        Category category = Category.of(slot);
+        return category == null ? "Cosmético" : switch (category) {
+            case ACESSORIOS -> "Acessório";
+            case BALOES -> "Balão";
+            case AURAS -> "Aura";
+            case RASTROS -> "Rastro";
+            case SALTOS -> "Efeito de salto";
+            case CORES_CHAT -> "Cor do chat";
+            case ENTRADA -> "Mensagem de entrada";
+            case SAIDA -> "Mensagem de saída";
+            case TAG_ULTRA -> "Cor da tag Ultra";
+            case KILL -> "Efeito de kill";
+            case MORTE -> "Efeito de morte";
         };
     }
 
@@ -268,12 +248,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         final List<Runnable> cleanups = new ArrayList<>();
         Mannequin npc;
         int tick;
-        // per kind
-        @Nullable EmoteScript emote;
         @Nullable ArmorStand carried;
-        @Nullable TextDisplay glyph;
-        @Nullable GlyphSpec glyphSpec;
-        @Nullable PreviewHooks.Handle companion;
         double walked;
 
         Preview(Player viewer, Cosmetic cosmetic, Location origin, int duration, double maxDistance) {
@@ -320,34 +295,10 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                     npc.addPassenger(carried);
                 }
                 case "BALLOON" -> balloon();
-                case "EMOTE" -> {
-                    if (fc != null) emote = EmoteScript.parse(fc.node("emote"), EffectSpec::parse);
-                    if (emote != null && emote.seat()) {
-                        ArmorStand seat = spawn(origin.clone().add(0, -0.05, 0), ArmorStand.class, stand -> {
-                            stand.setInvisible(true);
-                            stand.setMarker(true);
-                            stand.setSmall(true);
-                            stand.setBasePlate(false);
-                        });
-                        seat.addPassenger(npc);
-                    }
-                    if (emote != null && emote.pose() != null) pose(emote.pose());
-                }
                 case "JUMP" -> npc.setGravity(true);
-                case "SPRAY", "EMOJI" -> glyphs(fc);
-                case "PET", "MOUNT" -> {
-                    if (fc == null) break;
-                    companion = slot == CosmeticSlot.PET ? PreviewHooks.pet(npc, viewer, fc) : PreviewHooks.mount(npc, viewer, fc);
-                    if (companion != null) companion.entities().forEach(this::track);
-                }
                 default -> {
                 }
             }
-        }
-
-        void track(Entity entity) {
-            if (!entities.contains(entity)) entities.add(entity);
-            viewer.showEntity(plugin, entity);
         }
 
         void step() {
@@ -371,26 +322,11 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                         EffectCatalog.sequence(fc).playAt(plugin, npc.getLocation());
                     }
                 }
-                case "TELEPORT_EFFECT" -> {
-                    if (fc != null && tick % 40 == 20) {
-                        Location from = npc.getLocation();
-                        Location to = tick % 80 == 20 ? side(1.5) : origin.clone();
-                        EffectCatalog.sequence(fc).playAt(plugin, from);
-                        npc.teleport(to);
-                        EffectCatalog.sequence(fc).playAt(plugin, to);
-                    }
-                }
-                case "RESPAWN_EFFECT", "VICTORY_EFFECT", "KILL_EFFECT", "DEATH_EFFECT", "KILL_SOUND" -> {
+                case "KILL_EFFECT", "DEATH_EFFECT" -> {
                     if (fc != null && tick % 50 == 15) {
                         if (slot == CosmeticSlot.DEATH_EFFECT || slot == CosmeticSlot.KILL_EFFECT) npc.playHurtAnimation(0);
-                        if (slot == CosmeticSlot.VICTORY_EFFECT) npc.swingMainHand();
                         EffectCatalog.sequence(fc).playAt(plugin, npc.getLocation());
                     }
-                }
-                case "EMOTE" -> emoteFrames();
-                case "SPRAY", "EMOJI" -> glyphStep(fc);
-                case "PET", "MOUNT" -> {
-                    if (companion != null) companion.tick(tick, duration);
                 }
                 default -> {
                 }
@@ -461,82 +397,12 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             if (Mannequin.validPoses().contains(pose)) npc.setPose(pose, true);
         }
 
-        private void emoteFrames() {
-            if (emote == null) return;
-            int t = tick - 1;
-            int length = emote.duration() > 0 ? emote.duration() + 20 : duration;
-            int local = t % Math.max(1, length); // replay the emote while the preview lasts
-            for (EmoteScript.Frame frame : emote.framesAt(local)) {
-                if (frame.swing() != null) {
-                    if (frame.swing() != EmoteScript.Swing.OFF) npc.swingMainHand();
-                    if (frame.swing() != EmoteScript.Swing.MAIN) npc.swingOffHand();
-                }
-                if (frame.sneak() != null && !emote.seat()) pose(frame.sneak() ? Pose.SNEAKING : Pose.STANDING);
-                if (frame.jump() > 0 && !emote.seat()) {
-                    npc.setGravity(true);
-                    if (npc.isOnGround()) npc.setVelocity(new Vector(0, frame.jump(), 0));
-                }
-                if (!frame.effect().isEmpty()) frame.effect().play(npc.getLocation());
-            }
-        }
-
-        private void glyphs(@Nullable FearlandCosmetic fc) {
-            if (fc == null) return;
-            glyphSpec = GlyphSpec.parse(fc);
-            float s = glyphSpec.scale();
-            boolean spray = cosmetic.getSlot() == CosmeticSlot.SPRAY;
-            // spray: on an imaginary wall beside the mannequin, facing the player; emoji: above its head
-            Location at = spray ? side(1.4).add(0, 1.0, 0) : origin.clone().add(0, 2.35, 0);
-            at.setYaw(origin.getYaw());
-            Vector3f shift = new Vector3f(0, -0.5f * glyphSpec.height() * s, 0);
-            glyph = spawn(at, TextDisplay.class, d -> {
-                d.text(glyphSpec.component());
-                d.setBillboard(spray ? Display.Billboard.FIXED : Display.Billboard.CENTER);
-                d.setDefaultBackground(false);
-                d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
-                d.setShadowed(false);
-                d.setBrightness(new Display.Brightness(15, 15));
-                d.setInterpolationDelay(0);
-                d.setInterpolationDuration(6);
-                d.setTransformation(new Transformation(shift, new AxisAngle4f(), new Vector3f(0.01f, 0.01f, 0.01f), new AxisAngle4f()));
-            });
-            if (spray) npc.swingMainHand();
-        }
-
-        private void glyphStep(@Nullable FearlandCosmetic fc) {
-            if (glyph == null || glyphSpec == null || fc == null) return;
-            float s = glyphSpec.scale();
-            Vector3f shift = new Vector3f(0, -0.5f * glyphSpec.height() * s, 0);
-            boolean emoji = cosmetic.getSlot() == CosmeticSlot.EMOJI;
-            int cycle = emoji ? tick % 60 : tick;
-            if (cycle == 1) {
-                glyph.setInterpolationDelay(0);
-                glyph.setTransformation(new Transformation(shift, new AxisAngle4f(), new Vector3f(s, s, s), new AxisAngle4f()));
-                if (emoji) {
-                    ConfigurationNode effect = fc.node("effect");
-                    if (!effect.virtual()) EffectSpec.parse(effect).play(origin);
-                } else {
-                    npc.swingMainHand();
-                }
-            } else if (emoji && cycle == 45) {
-                glyph.setInterpolationDelay(0);
-                glyph.setTransformation(new Transformation(shift, new AxisAngle4f(), new Vector3f(0.01f, 0.01f, 0.01f), new AxisAngle4f()));
-            }
-        }
-
         void cleanup() {
             for (Runnable cleanup : cleanups) {
                 try {
                     cleanup.run();
                 } catch (RuntimeException ignored) {
                     // the entity may already be gone
-                }
-            }
-            if (companion != null) {
-                try {
-                    companion.remove();
-                } catch (RuntimeException | LinkageError e) {
-                    plugin.getLogger().log(Level.WARNING, "Preview companion cleanup failed for " + cosmetic.getId(), e);
                 }
             }
             for (Entity entity : entities) {

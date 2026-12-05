@@ -1,72 +1,46 @@
-# FearLand cosmetics: what THIS server allows. The catalog (cosmetics/*.yml) must be the same on every server
-# with HMCCosmetics, so equipped cosmetics survive a server switch. A category turned off here stays visible in
-# /cosmeticos as "indisponível neste servidor" and does nothing on this server.
+# FearLand Cosmetics: what THIS server allows. The catalog (cosmetics/*.yml) must be the same on every server with
+# HMCCosmetics. A category turned off here stays visible in /cosmeticos as unavailable and does nothing on this server.
 categories:
   acessorios: true
+  baloes: true
   auras: true
   rastros: true
-  emotes: true
-  mensagens: true
-  combate: false
-  especiais: true
-  pets: true
-  baloes: true
-  sprays: true
-  emojis: true
-  montarias: true
-# Each feature reads its own section below (limits, cooldowns, worlds). Defaults live in the feature code.
+  saltos: true
+  cores-chat: true
+  entrada: true
+  saida: true
+  tag-ultra: true
+  kill: true
+  morte: true
 
-# --- Effects (auras, trails, specials, combat, join messages) ---
-# Per-cosmetic keys (every-ticks, pattern, min-distance, stride, effect/effects, message) live in the catalog.
+# Purchases. Ownership is network-wide, so the currency must be NETWORK ("cash"); "coins" is SCOPED (one balance per
+# server) and a cosmetic bought on one server would be paid with a balance the player cannot spend on the others.
+economy:
+  currency: cash
+
+# Permission of VIP Ultra: required to wear a "Cor da tag Ultra" and for %fearlandcosmetics_ultra_color%.
+ultra-permission: group.ultra
+
+# Preset slots 1 and 2 are free; 3 and 4 are bought once.
+presets:
+  price:
+    3: 2500
+    4: 5000
+
+# Per-feature limits (defaults live in the code).
 auras:
-  show-to-owner: true          # false: the wearer does not see their own aura (first-person clutter)
+  show-to-owner: true          # false: the wearer does not see their own aura
 combat:
   cooldown-ms: 500             # at most one kill effect and one death effect per player in this time
-  victim-volume: 0.4           # the victim hears the killer's kill sound at this fraction (0 = silent)
 join-messages:
-  enabled: true                # announce the equipped join message of a player who loads in
+  enabled: true
   repeat-after-minutes: 30     # a player is announced once per window on this server (memory only)
-# ---- entity cosmetics (pets, emotes, sprays, emojis, mounts) -------------------------------------------------
-# Every entity these spawn is non-persistent and tagged (PDC hmccosmetics:fearland_entity); leftovers are removed
-# on enable. Player notices are action-bar only and can be overridden under `messages:` (MiniMessage, <value>).
+quit-messages:
+  enabled: true
+  repeat-after-minutes: 30
 
-emotes:
-  max-duration-ticks: 400   # hard cap; an emote with duration 0 runs until cancelled or this long
-  worlds: []                # allowlist (empty = all worlds)
-  blocked-worlds: []
-  seat-offset: -0.05        # Y of the invisible seat for `seat: true` emotes, relative to the feet
-
-pets: {}                   # pets follow every 2 ticks; look, offset and scale are per cosmetic (pet: {...})
-
-sprays:
-  duration-seconds: 60
-  cooldown-seconds: 30
-  max-per-player: 1         # the oldest of the player is replaced
-  max-total: 40             # across the server; above it /spray is refused
-  max-distance: 5           # blocks the player may look
-  min-spacing: 0.5          # no spray within this distance of another
-  worlds: []                # allowlist (empty = all worlds)
-  blocked-worlds: []
-
-emojis:
-  duration-ticks: 50
-  cooldown-seconds: 4
-  view-range: 0.5           # fraction of the display view distance (~32 blocks at 0.5)
-  head-offset: 0.55         # blocks above the eyes
-  rise: 0.35                # blocks it floats up over the duration
-
-mounts:
-  worlds: []                # allowlist (empty = all worlds)
-  blocked-worlds: []        # e.g. minigame worlds
-  ride-offset: 0.6          # how far below the seat stand a riding player's feet are; tune if the seat looks off
-  step-height: 1.0          # blocks a mount climbs without jumping
-  width: 0.8                # footprint of stand mounts (entity mounts use the mob's own width)
-
-preview:                    # PRÉVIA: a mannequin with the player's skin shows the cosmetic, only to them
-  duration-ticks: 160       # how long it lasts (min 40)
-  distance: 3.0             # blocks in front of the player
-  max-distance: 12          # walking further away ends it
-  # messages: { chat: "...<kind> <name>", join, unknown, space, busy }
-
-# messages:
-#   emote-denied: "<red>Não tens este emote."
+preview:                       # PRÉVIA: a mannequin with the player's skin shows the cosmetic, only to them
+  duration-ticks: 160
+  distance: 3.0
+  max-distance: 12
+  # messages: { chat, chat-intro, unknown, space, busy }

@@ -1,28 +1,27 @@
 package com.hibiscusmc.hmccosmetics.fearland.preview;
 
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
-import com.hibiscusmc.hmccosmetics.fearland.mount.AnimationTracker.State;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PreviewKindTest {
 
     @Test
     void chatLineNamesTheKindOfEveryCatalogSlot() {
-        assertEquals("Montaria", PreviewFeature.kind(CosmeticSlot.MOUNT));
         assertEquals("Aura", PreviewFeature.kind(CosmeticSlot.AURA));
         assertEquals("Acessório", PreviewFeature.kind(CosmeticSlot.BACKPACK));
-        assertEquals("Mensagem de entrada", PreviewFeature.kind(CosmeticSlot.JOIN_MESSAGE));
-        assertEquals("Kill Sound", PreviewFeature.kind(CosmeticSlot.KILL_SOUND));
+        assertEquals("Mensagem de saída", PreviewFeature.kind(CosmeticSlot.QUIT_MESSAGE));
+        assertEquals("Cor da tag Ultra", PreviewFeature.kind(CosmeticSlot.ULTRA_TAG));
     }
 
     @Test
-    void companionsStandStillThenWalkThenRunThenStop() {
-        assertEquals(State.IDLE, PreviewHooks.phase(0, 160));
-        assertEquals(State.IDLE, PreviewHooks.phase(39, 160));
-        assertEquals(State.WALK, PreviewHooks.phase(40, 160));
-        assertEquals(State.RUN, PreviewHooks.phase(100, 160));
-        assertEquals(State.IDLE, PreviewHooks.phase(150, 160));
+    void chatCategoriesHaveNoNpc() {
+        assertFalse(ChatPreview.physical(CosmeticSlot.CHAT_COLOR));
+        assertFalse(ChatPreview.physical(CosmeticSlot.JOIN_MESSAGE));
+        assertTrue(ChatPreview.physical(CosmeticSlot.HELMET));
+        assertTrue(ChatPreview.physical(CosmeticSlot.KILL_EFFECT));
     }
 }

@@ -66,12 +66,6 @@ public record EffectSpec(@Nullable Particle particle, int count, double ox, doub
         return new EffectSpec(particle, count, ox, oy, oz, speed, y, color, size, sound, volume, pitch, newRadius);
     }
 
-    /** Plays only the sound, only to { listener}, at { volumeScale} of the configured volume. */
-    public void playSoundTo(@NotNull Player listener, @NotNull Location at, float volumeScale) {
-        if (sound == null) return;
-        listener.playSound(Sound.sound(sound, Sound.Source.PLAYER, volume * volumeScale, pitch), at.getX(), at.getY(), at.getZ());
-    }
-
     public boolean isEmpty() {
         return particle == null && sound == null;
     }
