@@ -305,8 +305,20 @@ class GuiLayoutTest {
                 long cards = Pages.pageCards(snap, st).stream().filter(card -> card.entry().rarity() == r).count();
                 int found = text.split(java.util.regex.Pattern.quote(r.title()), -1).length - 1;
                 assertTrue(found >= cards, c + ": " + r.title() + " on " + cards + " cards, seen " + found + " times");
+                long pills = draw(fake, st).placed().stream().filter(p -> p.id().startsWith("selo_" + r.id() + "_")).count();
+                assertTrue(pills >= cards, c + ": " + r.title() + " pill on " + cards + " cards, seen " + pills);
             }
         }
+    }
+
+    /** v5: every shop card carries its rarity pill, also with a two-line name, and every pill is in the charmap. */
+    @Test
+    void everyShopCardCarriesARarityPill() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        Sheet shop = draw(fake, GuiState.of(Tab.LOJA));
+        long pills = shop.placed().stream().filter(p -> p.id().startsWith("selo_")).count();
+        assertTrue(pills >= fake.showcase.products().size(), "pills " + pills + " for " + fake.showcase.products().size() + " items");
+        for (var p : shop.placed()) if (p.id().startsWith("selo_") || p.id().startsWith("gl_")) assertTrue(ART.has(p.id()), p.id());
     }
 
     /** The categories column had a large empty area under the groups: its foot holds the collection total. */

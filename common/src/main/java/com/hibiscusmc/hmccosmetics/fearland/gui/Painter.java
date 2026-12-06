@@ -121,6 +121,34 @@ final class Painter {
         return COIN_W + 3 + TextWidth.visible(Format.number(amount), bold);
     }
 
+    /** The width of a rarity pill: the rarity is written centered on it. */
+    static final int BADGE_W = 50;
+
+    /**
+     * The rarity of {@code e} on its pill, the text's top at {@code y} and the pill's left edge at {@code x}. Returns
+     * the pill's width.
+     */
+    int badge(int y, int x, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {
+        sheet.plateAt(y - 2, x, "selo_" + rarity.id() + "_" + Math.floorMod(y - 2, 9));
+        sheet.centerAt(y, x + 1, x + BADGE_W - 1, rarity.title(), F_TEXT);
+        return BADGE_W;
+    }
+
+    /** The glyph a button label carries, or null: the action reads before the word, like the /vip buttons. */
+    static @Nullable String glyph(@NotNull String label) {
+        return switch (label) {
+            case "COMPRAR" -> "gl_comprar";
+            case "EQUIPAR" -> "gl_equipar";
+            case "REMOVER" -> "gl_remover";
+            case "PRÉVIA" -> "gl_previa";
+            case "GUARDAR ATUAL" -> "gl_guardar";
+            case "DESBLOQUEAR" -> "gl_desbloquear";
+            default -> null;
+        };
+    }
+
+    static final int GLYPH_W = 10;
+
     /**
      * A button {@code w} px wide (130, 114 or 104) with its top at {@code y} (a multiple of 9). {@code style} is
      * verde (the action that takes: buy, equip, unlock), escuro (the one that looks or keeps: preview, remove, save) or
@@ -135,11 +163,17 @@ final class Painter {
             default -> DIM.asBold();
         };
         int room = w - 8 - (price >= 0 ? 4 + priceWidth(price, false) : 0);
-        label = TextWidth.fit(label, room, true);
+        String glyph = style.equals("off") ? null : glyph(label);
+        if (glyph != null && TextWidth.visible(label, true) + GLYPH_W > room) glyph = null;
+        label = TextWidth.fit(label, room - (glyph != null ? GLYPH_W : 0), true);
         int labelW = TextWidth.visible(label, true);
-        int total = labelW + (price >= 0 ? 4 + priceWidth(price, false) : 0);
+        int total = labelW + (price >= 0 ? 4 + priceWidth(price, false) : 0) + (glyph != null ? GLYPH_W : 0);
         int at = x + (w - total) / 2;
         int ty = y + 4;
+        if (glyph != null) {
+            sheet.artAt(y + sheet.art().dy(glyph), at, glyph);
+            at += GLYPH_W;
+        }
         text(ty, at, label, look);
         if (price >= 0) price(ty, at + labelW + 4, price, style.equals("off") ? DIM : F_TEXT);
         if (click != null) sheet.hit(y, x, w, 15, click, hover);

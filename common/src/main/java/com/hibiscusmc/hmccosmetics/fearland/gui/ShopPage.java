@@ -49,7 +49,7 @@ final class ShopPage {
 
         s.base(BANNER_X, "loja_banner");
         s.base(RIGHT_X, "loja_dir");
-        s.base(RIGHT_X + 12, "amo_loj_" + (sel == null ? "comum" : sel.entry().rarity().id()));
+        s.base(RIGHT_X + 10, "amo_loj_" + (sel == null ? "comum" : sel.entry().rarity().id()));
 
         banner(p, show);
 
@@ -67,16 +67,16 @@ final class ShopPage {
         Sheet s = p.sheet;
         int x = BANNER_X;
         int y = BANNER_Y;
-        p.text(y + 4, x + 8, "VITRINE ATUAL", GOLD_B);
+        p.text(y + 4, x + 8, "VITRINE ATUAL", F_GOLD_B);
         if (show == null) {
-            p.text(y + 13, x + 8, "Sem seleção ativa", DIM);
+            p.text(y + 13, x + 8, "Sem seleção ativa", F_DIM);
             return;
         }
         String left = "Termina em " + Format.hoursMinutes(Duration.between(p.snap.now(), show.end()));
-        s.rightAt(y + 4, x + 120, x + 264, left, TEXT2);
+        s.rightAt(y + 4, x + 120, x + 264, left, F_TEXT2);
         String number = show.number() < 10 ? "0" + show.number() : Long.toString(show.number());
         int n = show.products().size();
-        p.text(y + 13, x + 8, "Seleção " + number + " · " + n + (n == 1 ? " cosmético disponível" : " cosméticos disponíveis"), DIM);
+        p.text(y + 13, x + 8, "Seleção " + number + " · " + n + (n == 1 ? " cosmético disponível" : " cosméticos disponíveis"), F_DIM);
 
         // the bar: 64 segments of 4 px, filled left to right with pieces of 32, 16, ..., 1 segments
         int lit = litSegments(show, p.snap.now());
@@ -100,8 +100,8 @@ final class ShopPage {
         }
     }
 
-    // A product card: the mini sample (or its chat line) on the left; the name on up to two lines, the rarity when the
-    // name fits on one, and the price or the state on the right.
+    // A product card: the mini sample (or its chat line) on the left; the name on up to two lines, the rarity pill under
+    // it, and the price or the state on the right.
     private static void card(Painter p, Card card, int i, boolean selected) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
@@ -116,12 +116,13 @@ final class ShopPage {
         }
         int tx = x + 66;
         List<String> name = TextWidth.lines(e.name(), 64, false, 2);
-        for (int k = 0; k < name.size(); k++) p.text(y + 6 + k * 9, tx, name.get(k), TEXT);
-        if (name.size() == 1) p.text(y + 15, tx, e.rarity().title(), Pages.rarityStyle(e));
+        // on the dark case: light text, the rarity on its pill under the name
+        for (int k = 0; k < name.size(); k++) p.text(y + 6 + k * 9, tx, name.get(k), F_TEXT);
+        p.badge(y + 8 + name.size() * 9, tx - 1, e.rarity());
         switch (card.state()) {
-            case LOCKED -> p.price(y + 38, tx, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
-            case OWNED -> p.text(y + 38, tx, "Adquirido", GREEN);
-            case EQUIPPED -> p.text(y + 38, tx, "Equipado", GREEN);
+            case LOCKED -> p.price(y + 38, tx, e.price(), p.snap.balance() >= e.price() ? F_CASH : F_RED);
+            case OWNED -> p.text(y + 38, tx, "Adquirido", F_GREEN);
+            case EQUIPPED -> p.text(y + 38, tx, "Equipado", F_GREEN);
         }
         s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(i)), p.tips.entry(e, card.state(), p.snap.symbol()));
     }

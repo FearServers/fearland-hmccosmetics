@@ -36,7 +36,7 @@ final class TopPage {
         Sheet s = p.sheet;
         Ranking ranking = p.snap.ranking();
 
-        s.artAt(48, 11, "top_coroa");
+        s.artAt(47, 10, "top_coroa");
         p.text(48, 29, "HALL DA FAMA", F_GOLD_B);
 
         if (ranking == null || ranking.top().isEmpty()) {

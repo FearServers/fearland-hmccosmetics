@@ -154,7 +154,7 @@ final class Pages {
         int fx = CEN_X + CEN_W - 98;
         s.base(fx, "bt_filtro_" + (st.onlyOwned() ? 1 : 0));
         String rarity = sel == null ? "comum" : sel.entry().rarity().id();
-        s.base(DIR_X + 6, "amo_col_" + rarity);
+        s.base(DIR_X + 4, "amo_col_" + rarity);
 
         // ---- left panel: four groups, only the active one open, its subcategories under a guide line
         p.text(49, 11, "CATEGORIAS", F_DIM);
@@ -261,10 +261,12 @@ final class Pages {
             chatLine(p, e, y + 13, x + 3 + 8, x + 3 + 74, 2);
         }
         s.artAt(y + 30, x + 3 + 70, stateMark(card.state()));
+        // on the dark case: the name in light text, the rarity on its pill
         List<String> name = TextWidth.lines(e.name(), CARD_W - 6, false, 2);
-        Sheet.Style look = card.state() == OwnState.LOCKED ? TEXT2 : TEXT;
+        Sheet.Style look = card.state() == OwnState.LOCKED ? F_TEXT2 : F_TEXT;
         for (int i = 0; i < name.size(); i++) p.text(y + 41 + i * 9, x + 4, name.get(i), look);
-        p.text(y + 41 + name.size() * 9, x + 4, e.rarity().title(), rarityStyle(e));
+        // one name line leaves room to breathe under it; two fill the case down to the pill
+        p.badge(y + 41 + name.size() * 9 + (name.size() == 1 ? 2 : 0), x + 3, e.rarity());
         // 66 px: the click stops a line above the next row of cards, which starts on the line where this one ends
         s.hit(y, x, CARD_W, 66, p.go(p.state.withSelected(e.id())), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
@@ -324,11 +326,10 @@ final class Pages {
             p.text(y, x, line, rarityStyle(e).asBold());
             y += 9;
         }
-        y += 1;
-        int w = p.sheet.textAt(y, x, e.rarity().title(), rarityStyle(e));
-        int dot = p.sheet.textAt(y, x + w, " · ", DIM);
-        p.text(y, x + w + dot, stateTitle(sel.state()), stateStyle(sel.state()));
-        y += 10;
+        y += 3;
+        int w = p.badge(y, x - 1, e.rarity()) - 1;
+        p.text(y, x + w + 4, stateTitle(sel.state()), stateStyle(sel.state()));
+        y += 12;
         int rows = Math.max(0, (lastY - y) / 9 + 1);
         if (rows == 0) return;
         List<String> desc = TextWidth.lines(e.description().isBlank() ? "Sem descrição." : e.description(), DETAIL_W, false, rows);

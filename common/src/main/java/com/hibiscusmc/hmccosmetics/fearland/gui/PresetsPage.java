@@ -31,7 +31,7 @@ final class PresetsPage {
         PresetView current = sel < 0 ? null : presets.get(sel);
 
         s.base(RIGHT_X, "pre_dir");
-        s.base(RIGHT_X + 12, "amo_pre");
+        s.base(RIGHT_X + 10, "amo_pre");
 
         int unlocked = 0;
         for (PresetView v : presets) if (v.unlocked()) unlocked++;
