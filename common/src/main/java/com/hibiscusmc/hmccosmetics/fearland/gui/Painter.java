@@ -21,26 +21,39 @@ import java.util.function.Consumer;
 /** What a page draws with: the sheet, the art, the data, and the factories of clicks and common widgets. */
 final class Painter {
 
-    static final TextColor C_TEXT = TextColor.color(0xF2F5FA);
-    static final TextColor C_TEXT2 = TextColor.color(0xAFC3DA);
-    static final TextColor C_DIM = TextColor.color(0x7F93AE);
-    static final TextColor C_GOLD = TextColor.color(0xE7B858);
-    static final TextColor C_GREEN = TextColor.color(0x6ED08C);
-    static final TextColor C_RED = TextColor.color(0xFF7A7A);
-    static final TextColor C_BLUE = TextColor.color(0x74B9FA);
-    /** Cash, the currency of the cosmetics: the orange of the lobby's ✦. */
-    static final TextColor C_CASH = TextColor.color(0xFF9A3D);
+    // Text on the light panels and cards: dark ink without a shadow, like the /vip window.
+    static final TextColor C_TEXT = TextColor.color(0x2E2E2E);
+    static final TextColor C_TEXT2 = TextColor.color(0x4A4A4A);
+    static final TextColor C_DIM = TextColor.color(0x6E6E6E);
+    static final TextColor C_GOLD = TextColor.color(0x93630A);
+    static final TextColor C_GREEN = TextColor.color(0x1B7F28);
+    static final TextColor C_RED = TextColor.color(0xC0322B);
+    /** The cosmetics' accent: what is yours or chosen. */
+    static final TextColor C_PURPLE = TextColor.color(0x7A2FC8);
+    /** Cash, the currency of the cosmetics: the lobby's ✦ orange, deepened to read on a light panel. */
+    static final TextColor C_CASH = TextColor.color(0xC2540A);
 
-    static final Sheet.Style TEXT = Sheet.Style.of(C_TEXT, true);
+    static final Sheet.Style TEXT = Sheet.Style.of(C_TEXT, false);
     static final Sheet.Style TEXT_B = TEXT.asBold();
-    static final Sheet.Style TEXT2 = Sheet.Style.of(C_TEXT2, true);
-    static final Sheet.Style DIM = Sheet.Style.of(C_DIM, true);
-    static final Sheet.Style GOLD = Sheet.Style.of(C_GOLD, true);
+    static final Sheet.Style TEXT2 = Sheet.Style.of(C_TEXT2, false);
+    static final Sheet.Style DIM = Sheet.Style.of(C_DIM, false);
+    static final Sheet.Style GOLD = Sheet.Style.of(C_GOLD, false);
     static final Sheet.Style GOLD_B = GOLD.asBold();
-    static final Sheet.Style GREEN = Sheet.Style.of(C_GREEN, true);
-    static final Sheet.Style RED = Sheet.Style.of(C_RED, true);
-    static final Sheet.Style BLUE = Sheet.Style.of(C_BLUE, true);
-    static final Sheet.Style CASH = Sheet.Style.of(C_CASH, true);
+    static final Sheet.Style GREEN = Sheet.Style.of(C_GREEN, false);
+    static final Sheet.Style RED = Sheet.Style.of(C_RED, false);
+    static final Sheet.Style PURPLE = Sheet.Style.of(C_PURPLE, false);
+    static final Sheet.Style CASH = Sheet.Style.of(C_CASH, false);
+
+    // Text on the dark frame, on the tabs and buttons and on the dark stages: light, with the game's shadow.
+    static final Sheet.Style F_TEXT = Sheet.Style.of(TextColor.color(0xFFFFFF), true);
+    static final Sheet.Style F_TEXT_B = F_TEXT.asBold();
+    static final Sheet.Style F_TEXT2 = Sheet.Style.of(TextColor.color(0xE2DCEA), true);
+    static final Sheet.Style F_DIM = Sheet.Style.of(TextColor.color(0xA99FB6), true);
+    static final Sheet.Style F_GOLD = Sheet.Style.of(TextColor.color(0xFFD23D), true);
+    static final Sheet.Style F_GOLD_B = F_GOLD.asBold();
+    static final Sheet.Style F_GREEN = Sheet.Style.of(TextColor.color(0x6EE07A), true);
+    static final Sheet.Style F_RED = Sheet.Style.of(TextColor.color(0xFF7A7A), true);
+    static final Sheet.Style F_CASH = Sheet.Style.of(TextColor.color(0xFF9A3D), true);
 
     // A click works once and for a while: every redraw gives new ones.
     private static final ClickCallback.Options ONCE = ClickCallback.Options.builder()
@@ -110,16 +123,16 @@ final class Painter {
 
     /**
      * A button {@code w} px wide (130, 114 or 104) with its top at {@code y} (a multiple of 9). {@code style} is
-     * azul, borda or off; {@code price} below 0 shows no price. A label too long for the button is cut. {@code click} may be null (a button that cannot be
+     * verde (the action that takes: buy, equip, unlock), escuro (the one that looks or keeps: preview, remove, save) or
+     * off (a flat plate, nothing to press); {@code price} below 0 shows no price. A label too long for the button is cut. {@code click} may be null (a button that cannot be
      * pressed).
      */
     void button(int y, int x, int w, @NotNull String style, @NotNull String label, long price,
                 @Nullable ClickEvent<?> click, @Nullable HoverEvent<?> hover) {
         sheet.plateAt(y, x, "bt_" + style + "_" + w);
         Sheet.Style look = switch (style) {
-            case "azul" -> TEXT_B;
-            case "borda" -> TEXT_B;
-            default -> Sheet.Style.of(C_DIM, false).asBold();
+            case "verde", "escuro" -> F_TEXT_B;
+            default -> DIM.asBold();
         };
         int room = w - 8 - (price >= 0 ? 4 + priceWidth(price, false) : 0);
         label = TextWidth.fit(label, room, true);
@@ -128,7 +141,7 @@ final class Painter {
         int at = x + (w - total) / 2;
         int ty = y + 4;
         text(ty, at, label, look);
-        if (price >= 0) price(ty, at + labelW + 4, price, style.equals("off") ? DIM : CASH);
+        if (price >= 0) price(ty, at + labelW + 4, price, style.equals("off") ? DIM : F_TEXT);
         if (click != null) sheet.hit(y, x, w, 15, click, hover);
     }
 
@@ -138,7 +151,7 @@ final class Painter {
 
     static @NotNull List<Seg> flatten(@NotNull Component component) {
         List<Seg> out = new ArrayList<>();
-        walk(component, C_TEXT, false, out);
+        walk(component, NamedTextColor.WHITE, false, out);
         return out;
     }
 

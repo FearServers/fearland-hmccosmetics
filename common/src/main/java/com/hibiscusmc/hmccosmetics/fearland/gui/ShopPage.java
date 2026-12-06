@@ -58,7 +58,7 @@ final class ShopPage {
             card(p, products.get(i), i, i == Math.min(Math.max(p.state.shopIndex(), 0), products.size() - 1));
         }
         if (products.isEmpty()) {
-            s.centerAt(150, BANNER_X + 4, BANNER_X + 268, "A vitrine está vazia de momento.", DIM);
+            s.centerAt(150, BANNER_X + 4, BANNER_X + 268, "A vitrine está vazia de momento.", F_DIM);
         }
         detail(p, sel);
     }
@@ -95,7 +95,7 @@ final class ShopPage {
         for (int i = 0; i < 3; i++) {
             int cx = x + NODES[i];
             s.centerAt(y + 42, cx - 42, cx + 42, titles[i], i == 0 ? TEXT_B : TEXT2);
-            s.centerAt(y + 51, cx - 42, cx + 42, subs[i], i == 0 ? GOLD : DIM);
+            s.centerAt(y + 51, cx - 42, cx + 42, subs[i], i == 0 ? PURPLE : DIM);
             if (i > 0) s.hit(y + 42, cx - 40, 80, 17, p.go(p.state), p.tip("As próximas seleções são segredo até chegarem."));
         }
     }
@@ -144,13 +144,13 @@ final class ShopPage {
         }
         String id = e.id();
         if (sel.state() == OwnState.LOCKED && e.sold()) {
-            p.button(189, bx, 114, p.snap.balance() >= e.price() ? "azul" : "off", "COMPRAR", -1,
+            p.button(189, bx, 114, p.snap.balance() >= e.price() ? "verde" : "off", "COMPRAR", -1,
                     p.click(player -> p.actions.buy(player, p.state, id)), null);
         } else {
             p.button(189, bx, 114, "off", sel.state() == OwnState.LOCKED ? "INDISPONÍVEL" : "ADQUIRIDO", -1, null, null);
         }
         if (e.physical()) {
-            p.button(207, bx, 114, "borda", "PRÉVIA", -1,
+            p.button(207, bx, 114, "escuro", "PRÉVIA", -1,
                     p.click(player -> p.actions.preview(player, p.state, id)), p.tip("Pré-visualizar no mundo"));
         }
     }

@@ -75,17 +75,17 @@ final class Pages {
     static void chrome(Painter p) {
         Sheet s = p.sheet;
         s.base(0, "janela");
-        p.text(7, 12, "FEARLAND COSMETICS", GOLD_B);
+        p.text(7, 12, "FEARLAND COSMETICS", F_GOLD_B);
         // a notice (the answer to the last action) takes the place of the subtitle
         GuiState.Notice notice = p.state.notice();
-        if (notice != null) p.text(17, 12, TextWidth.fit(notice.text(), 300, false), notice.good() ? GREEN : RED);
-        else p.text(17, 12, subtitle(p.state.tab()), DIM);
+        if (notice != null) p.text(17, 12, TextWidth.fit(notice.text(), 300, false), notice.good() ? F_GREEN : F_RED);
+        else p.text(17, 12, subtitle(p.state.tab()), F_DIM);
 
         // the balance, short ("12,4 mi") so it never pushes the header; the exact value is in its hover
         String amount = Format.compact(p.snap.balance());
         int width = TextWidth.visible(amount, true);
         int tx = 408 - width;
-        p.text(9, tx, amount, CASH.asBold());
+        p.text(9, tx, amount, F_CASH.asBold());
         p.coin(9, tx - COIN_W - 3);
         s.hit(9, tx - COIN_W - 3, width + COIN_W + 4, 9, p.go(p.state),
                 p.tip("Saldo: " + Format.number(p.snap.balance()) + " " + p.snap.symbol() + " cash"));
@@ -94,7 +94,7 @@ final class Pages {
         for (Tab tab : Tab.values()) {
             int x = TAB_X + tab.ordinal() * TAB_STEP;
             boolean on = tab == p.state.tab();
-            p.text(TAB_Y + 5, x + 25, tab.title().toUpperCase(java.util.Locale.ROOT), on ? TEXT_B : TEXT2);
+            p.text(TAB_Y + 5, x + 25, tab.title().toUpperCase(java.util.Locale.ROOT), on ? F_TEXT_B : F_TEXT2);
             if (!on) s.hit(TAB_Y, x, TAB_W, 17, p.go(p.state.withTab(tab)), p.tip(tab.title()));
         }
     }
@@ -157,14 +157,14 @@ final class Pages {
         s.base(DIR_X + 6, "amo_col_" + rarity);
 
         // ---- left panel: four groups, only the active one open, its subcategories under a guide line
-        p.text(49, 11, "CATEGORIAS", DIM);
+        p.text(49, 11, "CATEGORIAS", F_DIM);
         int y = 72;
         for (Group g : Group.values()) {
             boolean open = g == st.category().group();
             Category first = Category.of(g).get(0);
             GuiState target = open ? st : st.withCategory(first);
             s.hit(y, ESQ_X + 4, 88, 17, p.go(target), p.tip(g.title()));
-            p.text(y + 5, ESQ_X + 21, g.title(), open ? TEXT : TEXT2);
+            p.text(y + 5, ESQ_X + 21, g.title(), open ? F_TEXT : TEXT);
             y += 18;
             if (!open) continue;
             for (Category c : Category.of(g)) {
@@ -173,7 +173,7 @@ final class Pages {
                 String hover = count == null ? c.title() : c.title() + " · " + count.owned() + "/" + count.total()
                         + (here ? "" : " · indisponível neste servidor");
                 s.hit(y + 1, ESQ_X + 12, 80, 15, p.go(st.withCategory(c)), p.tip(hover));
-                p.text(y + 5, ESQ_X + 28, shortName(c), c == st.category() ? TEXT : here ? TEXT2 : DIM);
+                p.text(y + 5, ESQ_X + 28, shortName(c), c == st.category() ? PURPLE : here ? TEXT2 : DIM);
                 y += 18;
             }
         }
@@ -189,8 +189,8 @@ final class Pages {
 
         // ---- center: count, filter, cards, pager
         Snapshot.Count count = snap.counts().get(st.category());
-        if (count != null) p.text(49, CEN_X + 4, count.owned() + "/" + count.total(), GOLD);
-        p.text(50, fx + 19, "Só adquiridos", st.onlyOwned() ? TEXT : TEXT2);
+        if (count != null) p.text(49, CEN_X + 4, count.owned() + "/" + count.total(), F_GOLD);
+        p.text(50, fx + 19, "Só adquiridos", st.onlyOwned() ? F_TEXT : F_TEXT2);
         s.hit(47, fx, 98, 13, p.go(st.withOnlyOwned(!st.onlyOwned())), p.tip("Mostrar só os cosméticos adquiridos"));
 
         List<Card> cards = pageCards(snap, st);
@@ -211,8 +211,20 @@ final class Pages {
         return c.name().toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** The rarity in a dark ink of its color, to read on the light panels (the tooltip keeps the light color). */
     static Sheet.Style rarityStyle(CatalogEntry e) {
-        return Sheet.Style.of(TextColor.color(e.rarity().color()), true);
+        return Sheet.Style.of(TextColor.color(rarityInk(e.rarity())), false);
+    }
+
+    static int rarityInk(com.hibiscusmc.hmccosmetics.fearland.model.Rarity r) {
+        return switch (r) {
+            case COMUM -> 0x5A6778;
+            case RARA -> 0x1F62C4;
+            case EPICA -> 0x7E2FC0;
+            case LENDARIA -> 0x9A6200;
+            case DIVINA -> 0x0F8079;
+            case EXCLUSIVA -> 0xC2302C;
+        };
     }
 
     static String stateMark(OwnState state) {
@@ -264,7 +276,7 @@ final class Pages {
             p.chat(y, left, right, flatten(sample), rows);
         } else {
             List<String> lines = TextWidth.lines(e.description().isBlank() ? e.name() : e.description(), right - left, false, rows);
-            for (int i = 0; i < lines.size(); i++) p.sheet.centerAt(y + i * 9, left, right, lines.get(i), TEXT2);
+            for (int i = 0; i < lines.size(); i++) p.sheet.centerAt(y + i * 9, left, right, lines.get(i), F_TEXT2);
         }
     }
 
@@ -286,18 +298,18 @@ final class Pages {
         int x = DIR_X + 7;
         if (sel == null) {
             s.sampleAt(72, x, p.samples, "sample_base");
-            p.text(49, DIR_X + 4, "DETALHES", DIM);
+            p.text(49, DIR_X + 4, "DETALHES", F_DIM);
             s.centerAt(160, DIR_X + 4, DIR_X + DIR_W - 4, "Nada selecionado", DIM);
             return;
         }
         CatalogEntry e = sel.entry();
         p.text(49, DIR_X + 4, TextWidth.fit(e.category().title().toUpperCase(java.util.Locale.ROOT), DIR_W - 6, true),
-                Sheet.Style.of(Painter.C_TEXT2, true).asBold());
+                F_TEXT2.asBold());
         sampleOrChat(p, e, x, 72);
         info(p, sel, x, 148, 177);
         detailButton(p, sel, x, 189);
         if (e.physical()) {
-            p.button(207, x, DETAIL_W, "borda", "PRÉVIA", -1,
+            p.button(207, x, DETAIL_W, "escuro", "PRÉVIA", -1,
                     p.click(player -> p.actions.preview(player, p.state, e.id())), p.tip("Pré-visualizar no mundo"));
         }
     }
@@ -331,9 +343,9 @@ final class Pages {
             return;
         }
         s.artAt(y, x, "chat_g_" + e.rarity().id());
-        p.text(y + 12, x + 9, CHAT_BEFORE, DIM);
+        p.text(y + 12, x + 9, CHAT_BEFORE, F_DIM);
         chatLine(p, e, y + 27, x + 9, x + SampleArt.SAMPLE_W - 7, 3);
-        p.text(y + 57, x + 9, CHAT_AFTER, DIM);
+        p.text(y + 57, x + 9, CHAT_AFTER, F_DIM);
     }
 
     /** The lines around the example in the chat panel: the cosmetic is read as one line among others in a chat. */
@@ -352,15 +364,15 @@ final class Pages {
         int w = DETAIL_W;
         boolean ultraBlocked = e.category() == Category.TAG_ULTRA && !p.snap.ultra();
         switch (sel.state()) {
-            case EQUIPPED -> p.button(y, x, w, "borda", "REMOVER", -1,
+            case EQUIPPED -> p.button(y, x, w, "escuro", "REMOVER", -1,
                     p.click(player -> p.actions.toggle(player, p.state, id)), null);
-            case OWNED -> p.button(y, x, w, ultraBlocked ? "off" : "azul", ultraBlocked ? "REQUER ULTRA" : "EQUIPAR", -1,
+            case OWNED -> p.button(y, x, w, ultraBlocked ? "off" : "verde", ultraBlocked ? "REQUER ULTRA" : "EQUIPAR", -1,
                     p.click(player -> p.actions.toggle(player, p.state, id)), ultraBlocked ? p.tip("Requer VIP Ultra") : null);
             case LOCKED -> {
                 if (vitrineOnly(p.snap, e)) {
                     p.button(y, x, w, "off", "SÓ NA VITRINE", -1, null, null);
                 } else if (e.sold()) {
-                    p.button(y, x, w, p.snap.balance() >= e.price() ? "azul" : "off", "COMPRAR", e.price(),
+                    p.button(y, x, w, p.snap.balance() >= e.price() ? "verde" : "off", "COMPRAR", e.price(),
                             p.click(player -> p.actions.buy(player, p.state, id)), null);
                 } else {
                     p.button(y, x, w, "off", e.origin().title().toUpperCase(java.util.Locale.ROOT), -1, null, null);
