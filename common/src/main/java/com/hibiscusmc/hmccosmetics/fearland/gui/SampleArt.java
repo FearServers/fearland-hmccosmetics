@@ -25,7 +25,7 @@ public final class SampleArt {
     public static final int SAMPLE_W = 104;
     public static final int SAMPLE_H = 72;
     public static final int CARD_W = 80;
-    public static final int CARD_H = 44;
+    public static final int CARD_H = 36;
     public static final int MINI_W = 56;
     public static final int MINI_H = 44;
 

@@ -177,6 +177,15 @@ final class Pages {
                 y += 18;
             }
         }
+        // the foot of the column: the whole collection (under the kit's rule, or one line under the open CHAT group)
+        int owned = 0, total = 0;
+        for (Snapshot.Count n : snap.counts().values()) { owned += n.owned(); total += n.total(); }
+        if (st.category().group() == Group.CHAT) {
+            s.centerAt(219, ESQ_X + 4, ESQ_X + 92, "Total " + owned + " / " + total, GOLD);
+        } else {
+            s.centerAt(208, ESQ_X + 4, ESQ_X + 92, "A TUA COLEÇÃO", DIM);
+            s.centerAt(218, ESQ_X + 4, ESQ_X + 92, owned + " / " + total, GOLD_B);
+        }
 
         // ---- center: count, filter, cards, pager
         Snapshot.Count count = snap.counts().get(st.category());
@@ -227,7 +236,7 @@ final class Pages {
     }
 
     // A card: the thumbnail (the cosmetic in its own framing, or its chat line), the state in the thumbnail's corner,
-    // the name on up to two lines and, when it fits on one, the rarity under it.
+    // the name on up to two lines and the rarity always under it.
     private static void card(Painter p, Card card, int x, int y, @Nullable Card sel) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
@@ -237,13 +246,13 @@ final class Pages {
             s.sampleAt(y + 3, x + 3, p.samples, p.samples.cardId(e.id()));
         } else {
             s.artAt(y + 3, x + 3, "chat_c_" + e.rarity().id());
-            chatLine(p, e, y + 15, x + 3 + 8, x + 3 + 74, 3);
+            chatLine(p, e, y + 13, x + 3 + 8, x + 3 + 74, 2);
         }
-        s.artAt(y + 39, x + 3 + 70, stateMark(card.state()));
+        s.artAt(y + 30, x + 3 + 70, stateMark(card.state()));
         List<String> name = TextWidth.lines(e.name(), CARD_W - 6, false, 2);
         Sheet.Style look = card.state() == OwnState.LOCKED ? TEXT2 : TEXT;
-        for (int i = 0; i < name.size(); i++) p.text(y + 49 + i * 9, x + 4, name.get(i), look);
-        if (name.size() == 1) p.text(y + 58, x + 4, e.rarity().title(), rarityStyle(e));
+        for (int i = 0; i < name.size(); i++) p.text(y + 41 + i * 9, x + 4, name.get(i), look);
+        p.text(y + 41 + name.size() * 9, x + 4, e.rarity().title(), rarityStyle(e));
         // 66 px: the click stops a line above the next row of cards, which starts on the line where this one ends
         s.hit(y, x, CARD_W, 66, p.go(p.state.withSelected(e.id())), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
@@ -322,9 +331,14 @@ final class Pages {
             return;
         }
         s.artAt(y, x, "chat_g_" + e.rarity().id());
-        s.centerAt(y + 12, x + 6, x + SampleArt.SAMPLE_W - 6, "NO CHAT", DIM);
-        chatLine(p, e, y + 30, x + 9, x + SampleArt.SAMPLE_W - 7, 3);
+        p.text(y + 12, x + 9, CHAT_BEFORE, DIM);
+        chatLine(p, e, y + 27, x + 9, x + SampleArt.SAMPLE_W - 7, 3);
+        p.text(y + 57, x + 9, CHAT_AFTER, DIM);
     }
+
+    /** The lines around the example in the chat panel: the cosmetic is read as one line among others in a chat. */
+    static final String CHAT_BEFORE = "Kaio: bora x1?";
+    static final String CHAT_AFTER = "Luna: gg";
 
     /** A vitrine item outside the current selection cannot be bought: the backend answers NOT_FOR_SALE, so the button says so. */
     static boolean vitrineOnly(@NotNull Snapshot snap, @NotNull CatalogEntry e) {

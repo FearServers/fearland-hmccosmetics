@@ -59,13 +59,15 @@ final class TopPage {
             else emptyPodium(p, PLACE_X[i], place);
         }
 
-        // list
-        if (!view.rows().isEmpty()) {
-            s.base(LIST_X, "top_lista_" + view.rows().size());
+        // list: a short ranking keeps the whole list, its empty places marked
+        int free = view.canUp() || view.canDown() ? 0 : view.rowCount() - view.rows().size();
+        if (!view.rows().isEmpty() || free > 0) {
+            s.base(LIST_X, "top_lista_" + (view.rows().size() + free));
             if (view.highlight() >= 0) s.base(ROWS_X, "rk_eu_" + view.highlight());
             for (int i = 0; i < view.rows().size(); i++) row(p, view.rows().get(i), i, i == view.highlight(), ranking);
+            for (int i = 0; i < free; i++) freeRow(p, 4 + view.listSize() + i, view.rows().size() + i);
         }
-        arrows(p, view, ranking);
+        if (view.canUp() || view.canDown()) arrows(p, view, ranking);
 
         if (view.bar()) bar(p, ranking);
     }
@@ -84,9 +86,9 @@ final class TopPage {
         boolean mine = ranking.viewer() != null && ranking.viewer().player().equals(e.player());
         // the first stands 9 px higher: its head and texts go one line up
         int up = place == 1 ? 9 : 0;
-        s.component(9 - up / 9, x + 14, HEAD_ADVANCE, head(e.player()));
-        p.text(79 - up, x + 34, TextWidth.fit(e.name(), 90, true), mine ? Sheet.Style.of(C_BLUE, true).asBold() : TEXT_B);
-        p.text(88 - up, x + 34, e.total() + (e.total() == 1 ? " cosmético" : " cosméticos"), place == 1 ? GOLD : TEXT2);
+        s.component(8 - up / 9, x + 15, HEAD_ADVANCE, head(e.player()));
+        p.text(72 - up, x + 34, TextWidth.fit(e.name(), 90, true), mine ? Sheet.Style.of(C_BLUE, true).asBold() : TEXT_B);
+        p.text(82 - up, x + 34, e.total() + (e.total() == 1 ? " cosmético" : " cosméticos"), place == 1 ? GOLD : TEXT2);
         s.centerAt(103, x + 4, x + 126, ordinal(place), place == 1 ? GOLD_B : TEXT2);
     }
 
@@ -101,6 +103,12 @@ final class TopPage {
         p.text(y, 14, "#" + e.rank(), mine ? GOLD_B : DIM);
         p.text(y, ROWS_X + 45, TextWidth.fit(e.name(), 170, mine), style);
         s.rightAt(y, 260, ROWS_X + 398 - 8, e.total() + (e.total() == 1 ? " cosmético" : " cosméticos"), mine ? TEXT : TEXT2);
+    }
+
+    private static void freeRow(Painter p, int rank, int i) {
+        int y = ROWS_TOP + 3 + i * ROW_H;
+        p.text(y, 14, "#" + rank, DIM);
+        p.text(y, ROWS_X + 45, "Lugar livre", DIM);
     }
 
     private static void arrows(Painter p, TopView view, Ranking ranking) {
