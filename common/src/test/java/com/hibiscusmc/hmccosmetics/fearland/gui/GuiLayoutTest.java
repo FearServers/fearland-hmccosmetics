@@ -277,7 +277,7 @@ class GuiLayoutTest {
     void everyPieceTheCodeAsksForIsInTheCharmap() {
         List<String> missing = new ArrayList<>();
         for (String id : List.of("r_alvo_1", "r_alvo_128", "janela", "col_cen", "col_dir", "top_barra", "top_coroa", "pod_vazio",
-                "pre_n_livre", "pre_s_bloq", "loja_banner", "loja_dir", "pre_dir", "amo_pre", "bt_azul_130", "bt_off_114", "bt_azul_104", "bt_borda_104", "bt_off_104",
+                "pre_n_livre", "pre_s_bloq", "loja_banner", "loja_dir", "pre_dir", "amo_pre", "bt_verde_130", "bt_off_114", "bt_verde_104", "bt_escuro_104", "bt_off_104",
                 "est_bloq", "est_adq", "est_equip", "fl_cima2_on", "fl_baixo2_off", "seg_32", "seg_1", "moeda_0", "moeda_8")) {
             if (!ART.has(id)) missing.add(id);
         }

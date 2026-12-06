@@ -37,18 +37,18 @@ final class TopPage {
         Ranking ranking = p.snap.ranking();
 
         s.artAt(48, 11, "top_coroa");
-        p.text(48, 29, "HALL DA FAMA", GOLD_B);
+        p.text(48, 29, "HALL DA FAMA", F_GOLD_B);
 
         if (ranking == null || ranking.top().isEmpty()) {
             for (int i = 0; i < 3; i++) s.base(PLACE_X[i], "pod_vazio");
             for (int i = 0; i < 3; i++) emptyPodium(p, PLACE_X[i], PLACES[i]);
-            s.centerAt(170, 11, 409, ranking == null ? "O ranking não está disponível de momento." : "Ainda ninguém desbloqueou cosméticos.", TEXT2);
-            s.centerAt(182, 11, 409, ranking == null ? "Tenta outra vez dentro de instantes." : "Equipa-te na Coleção e volta cá.", DIM);
+            s.centerAt(170, 11, 409, ranking == null ? "O ranking não está disponível de momento." : "Ainda ninguém desbloqueou cosméticos.", F_TEXT2);
+            s.centerAt(182, 11, 409, ranking == null ? "Tenta outra vez dentro de instantes." : "Equipa-te na Coleção e volta cá.", F_DIM);
             return;
         }
 
         TopView view = TopView.of(ranking, p.state.topStart());
-        s.rightAt(48, 200, 409, "Top " + Ranking.SIZE + " · " + ranking.ranked() + (ranking.ranked() == 1 ? " jogador" : " jogadores"), DIM);
+        s.rightAt(48, 200, 409, "Top " + Ranking.SIZE + " · " + ranking.ranked() + (ranking.ranked() == 1 ? " jogador" : " jogadores"), F_DIM);
 
         // podium
         for (int i = 0; i < 3; i++) {
@@ -87,7 +87,7 @@ final class TopPage {
         // the first stands 9 px higher: its head and texts go one line up
         int up = place == 1 ? 9 : 0;
         s.component(8 - up / 9, x + 15, HEAD_ADVANCE, head(e.player()));
-        p.text(72 - up, x + 34, TextWidth.fit(e.name(), 90, true), mine ? Sheet.Style.of(C_BLUE, true).asBold() : TEXT_B);
+        p.text(72 - up, x + 34, TextWidth.fit(e.name(), 90, true), mine ? PURPLE.asBold() : TEXT_B);
         p.text(82 - up, x + 34, e.total() + (e.total() == 1 ? " cosmético" : " cosméticos"), place == 1 ? GOLD : TEXT2);
         s.centerAt(103, x + 4, x + 126, ordinal(place), place == 1 ? GOLD_B : TEXT2);
     }
@@ -115,7 +115,7 @@ final class TopPage {
         Sheet s = p.sheet;
         int first = view.rows().isEmpty() ? 0 : view.rows().get(0).rank();
         int last = view.rows().isEmpty() ? 0 : view.rows().get(view.rows().size() - 1).rank();
-        if (first > 0) p.text(119, ROWS_X, "Posições " + first + " a " + last + " de " + Math.min(Ranking.SIZE, ranking.top().size()), DIM);
+        if (first > 0) p.text(119, ROWS_X, "Posições " + first + " a " + last + " de " + Math.min(Ranking.SIZE, ranking.top().size()), F_DIM);
         int[] xs = {351, 366, 381, 396};
         String[] ids = {"cima2", "cima", "baixo", "baixo2"};
         int rows = view.rowCount();

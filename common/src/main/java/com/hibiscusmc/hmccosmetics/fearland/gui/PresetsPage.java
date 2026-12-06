@@ -35,11 +35,11 @@ final class PresetsPage {
 
         int unlocked = 0;
         for (PresetView v : presets) if (v.unlocked()) unlocked++;
-        p.text(47, 11, "OS TEUS PRESETS", DIM);
-        s.rightAt(47, 200, 275, unlocked + " / 4", GOLD);
+        p.text(47, 11, "OS TEUS PRESETS", F_DIM);
+        s.rightAt(47, 200, 275, unlocked + " / 4", F_GOLD);
 
         for (int i = 0; i < shown; i++) card(p, presets.get(i), i, i == sel);
-        if (shown == 0) s.centerAt(120, CARD_X + 4, CARD_X + 268, "Os presets não estão disponíveis.", DIM);
+        if (shown == 0) s.centerAt(120, CARD_X + 4, CARD_X + 268, "Os presets não estão disponíveis.", F_DIM);
 
         detail(p, current);
     }
@@ -48,7 +48,7 @@ final class PresetsPage {
         Sheet s = p.sheet;
         int y = CARD_Y0 + i * CARD_STEP;
         s.plateAt(y, CARD_X, "pre_" + (selected ? "s" : "n") + "_" + (v.unlocked() ? "livre" : "bloq"));
-        int tx = CARD_X + 34;
+        int tx = CARD_X + 40;
         p.text(y + 6, tx, TextWidth.fit(v.name(), 200, true), v.unlocked() ? TEXT_B : TEXT2);
         if (!v.unlocked()) {
             p.text(y + 16, tx, "Desbloqueia por", DIM);
@@ -60,7 +60,7 @@ final class PresetsPage {
         } else {
             int n = v.cosmetics().size();
             p.text(y + 16, tx, n + (n == 1 ? " cosmético" : " cosméticos"), TEXT2);
-            p.text(y + 26, tx, TextWidth.fit(names(p, v), 230, false), DIM);
+            p.text(y + 26, tx, TextWidth.fit(names(p, v), 214, false), DIM);
         }
 
         s.hit(y, CARD_X, 272, CARD_H, p.go(p.state.withPresetSlot(i)), p.tip(v.name()));
@@ -92,7 +92,7 @@ final class PresetsPage {
             // The price has its own line, as in the shop: with it the label would not fit in the button.
             int w = s.textAt(203, x, "Preço ", TEXT2);
             p.price(203, x + w, v.price(), p.snap.balance() >= v.price() ? CASH : RED);
-            p.button(216, x, 114, p.snap.balance() >= v.price() ? "azul" : "off", "DESBLOQUEAR", -1,
+            p.button(216, x, 114, p.snap.balance() >= v.price() ? "verde" : "off", "DESBLOQUEAR", -1,
                     p.click(player -> p.actions.unlockPreset(player, p.state, v.slot())), null);
             return;
         }
@@ -109,9 +109,9 @@ final class PresetsPage {
             String line = i == 3 && lines.size() > 4 ? "+" + (lines.size() - 3) + " cosméticos" : lines.get(i);
             p.text(163 + i * 9, x, line, DIM);
         }
-        p.button(198, x, 114, v.empty() ? "off" : "azul", "EQUIPAR", -1,
+        p.button(198, x, 114, v.empty() ? "off" : "verde", "EQUIPAR", -1,
                 v.empty() ? null : p.click(player -> p.actions.applyPreset(player, p.state, v.slot())), null);
-        p.button(216, x, 114, "borda", "GUARDAR ATUAL", -1,
+        p.button(216, x, 114, "escuro", "GUARDAR ATUAL", -1,
                 p.click(player -> p.actions.savePreset(player, p.state, v.slot())), p.tip("Guarda o que tens equipado neste preset"));
     }
 }
