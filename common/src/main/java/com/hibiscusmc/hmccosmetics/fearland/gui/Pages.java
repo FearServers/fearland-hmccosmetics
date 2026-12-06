@@ -6,6 +6,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.Group;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -13,12 +14,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
-import com.hibiscusmc.hmccosmetics.fearland.gui.Painter.Seg;
 
 /**
  * The frame of the dialog (window, header, tabs) and the Coleção page. Coordinates are in pixels from the top-left of
  * the body (420 x 234); where a number looks odd it is because the baked art fixes it: pieces with a {@code dy} sit
- * at {@code y = 9 L + dy}, so cards and buttons go to multiples of 9 plus their dy.
+ * at {@code y = 9 L + dy}, so cards and buttons go to multiples of 9 plus their dy. Two drawings never share pixels
+ * of one text line, which is why a card's state mark sits on a line below its thumbnail's top.
  */
 final class Pages {
 
@@ -33,8 +34,19 @@ final class Pages {
     // Coleção: three panels from y 63
     static final int ESQ_X = 7;
     static final int CEN_X = 107;
-    static final int DIR_X = 267;
+    static final int CEN_W = 184;
+    static final int DIR_X = 295;
+    static final int DIR_W = 118;
     static final int PER_PAGE = 4;
+
+    static final int CARD_W = 86;
+    static final int CARD_H = 70;
+    static final int CARD_STEP_X = 90;
+    static final int CARD_STEP_Y = 72;
+    static final int CARD_Y0 = 69;
+
+    /** The width of a right panel's sample, text and buttons. */
+    static final int DETAIL_W = 104;
 
     private Pages() {}
 
@@ -64,14 +76,19 @@ final class Pages {
         Sheet s = p.sheet;
         s.base(0, "janela");
         p.text(7, 12, "FEARLAND COSMETICS", GOLD_B);
-        p.text(17, 12, subtitle(p.state.tab()), DIM);
-
-        String amount = Format.number(p.snap.balance());
-        int tx = 408 - TextWidth.visible(amount, false);
-        p.text(7, tx, amount, GOLD);
-        p.coin(7, tx - COIN_W - 3);
+        // a notice (the answer to the last action) takes the place of the subtitle
         GuiState.Notice notice = p.state.notice();
-        if (notice != null) s.rightAt(17, 190, 408, notice.text(), notice.good() ? GREEN : RED);
+        if (notice != null) p.text(17, 12, TextWidth.fit(notice.text(), 300, false), notice.good() ? GREEN : RED);
+        else p.text(17, 12, subtitle(p.state.tab()), DIM);
+
+        // the balance, short ("12,4 mi") so it never pushes the header; the exact value is in its hover
+        String amount = Format.compact(p.snap.balance());
+        int width = TextWidth.visible(amount, true);
+        int tx = 408 - width;
+        p.text(9, tx, amount, CASH.asBold());
+        p.coin(9, tx - COIN_W - 3);
+        s.hit(9, tx - COIN_W - 3, width + COIN_W + 4, 9, p.go(p.state),
+                p.tip("Saldo: " + Format.number(p.snap.balance()) + " " + p.snap.symbol() + " cash"));
 
         s.base(TAB_X, "abas_" + p.state.tab().id());
         for (Tab tab : Tab.values()) {
@@ -134,11 +151,12 @@ final class Pages {
         s.base(ESQ_X, "col_esq_" + categoryPiece(st.category()));
         s.base(CEN_X, "col_cen");
         s.base(DIR_X, "col_dir");
-        s.base(CEN_X + 156 - 98, "bt_filtro_" + (st.onlyOwned() ? 1 : 0));
+        int fx = CEN_X + CEN_W - 98;
+        s.base(fx, "bt_filtro_" + (st.onlyOwned() ? 1 : 0));
         String rarity = sel == null ? "comum" : sel.entry().rarity().id();
-        s.base(DIR_X + 11, "amo_col_" + rarity);
+        s.base(DIR_X + 6, "amo_col_" + rarity);
 
-        // ---- left panel: four groups, only the active one open
+        // ---- left panel: four groups, only the active one open, its subcategories under a guide line
         p.text(49, 11, "CATEGORIAS", DIM);
         int y = 72;
         for (Group g : Group.values()) {
@@ -146,7 +164,7 @@ final class Pages {
             Category first = Category.of(g).get(0);
             GuiState target = open ? st : st.withCategory(first);
             s.hit(y, ESQ_X + 4, 88, 17, p.go(target), p.tip(g.title()));
-            p.text(y + 5, ESQ_X + 23, g.title(), open ? TEXT : TEXT2);
+            p.text(y + 5, ESQ_X + 21, g.title(), open ? TEXT : TEXT2);
             y += 18;
             if (!open) continue;
             for (Category c : Category.of(g)) {
@@ -154,8 +172,8 @@ final class Pages {
                 boolean here = count == null || count.enabled();
                 String hover = count == null ? c.title() : c.title() + " · " + count.owned() + "/" + count.total()
                         + (here ? "" : " · indisponível neste servidor");
-                s.hit(y + 1, ESQ_X + 8, 80, 15, p.go(st.withCategory(c)), p.tip(hover));
-                p.text(y + 5, ESQ_X + 24, shortName(c), c == st.category() ? TEXT : here ? TEXT2 : DIM);
+                s.hit(y + 1, ESQ_X + 12, 80, 15, p.go(st.withCategory(c)), p.tip(hover));
+                p.text(y + 5, ESQ_X + 28, shortName(c), c == st.category() ? TEXT : here ? TEXT2 : DIM);
                 y += 18;
             }
         }
@@ -163,15 +181,16 @@ final class Pages {
         // ---- center: count, filter, cards, pager
         Snapshot.Count count = snap.counts().get(st.category());
         if (count != null) p.text(49, CEN_X + 4, count.owned() + "/" + count.total(), GOLD);
-        int fx = CEN_X + 156 - 98;
         p.text(50, fx + 19, "Só adquiridos", st.onlyOwned() ? TEXT : TEXT2);
         s.hit(47, fx, 98, 13, p.go(st.withOnlyOwned(!st.onlyOwned())), p.tip("Mostrar só os cosméticos adquiridos"));
 
         List<Card> cards = pageCards(snap, st);
-        for (int i = 0; i < cards.size(); i++) card(p, cards.get(i), CEN_X + 4 + (i % 2) * 76, 69 + (i / 2) * 72, sel);
+        for (int i = 0; i < cards.size(); i++) {
+            card(p, cards.get(i), CEN_X + 4 + (i % 2) * CARD_STEP_X, CARD_Y0 + (i / 2) * CARD_STEP_Y, sel);
+        }
         if (cards.isEmpty()) {
-            s.centerAt(120, CEN_X + 4, CEN_X + 152, st.onlyOwned() ? "Nada adquirido aqui" : "Sem cosméticos", DIM);
-            if (st.onlyOwned()) s.centerAt(131, CEN_X + 4, CEN_X + 152, "nesta categoria", DIM);
+            s.centerAt(120, CEN_X + 4, CEN_X + CEN_W - 4, st.onlyOwned() ? "Nada adquirido aqui" : "Sem cosméticos", DIM);
+            if (st.onlyOwned()) s.centerAt(131, CEN_X + 4, CEN_X + CEN_W - 4, "nesta categoria", DIM);
         }
         pager(p, pageCount(snap), Math.min(st.page(), pageCount(snap) - 1));
 
@@ -183,82 +202,128 @@ final class Pages {
         return c.name().toLowerCase(java.util.Locale.ROOT);
     }
 
+    static Sheet.Style rarityStyle(CatalogEntry e) {
+        return Sheet.Style.of(TextColor.color(e.rarity().color()), true);
+    }
+
+    static String stateMark(OwnState state) {
+        return switch (state) {
+            case LOCKED -> "est_bloq";
+            case OWNED -> "est_adq";
+            case EQUIPPED -> "est_equip";
+        };
+    }
+
+    static String stateTitle(OwnState state) {
+        return switch (state) {
+            case LOCKED -> "Bloqueado";
+            case OWNED -> "Adquirido";
+            case EQUIPPED -> "Equipado";
+        };
+    }
+
+    static Sheet.Style stateStyle(OwnState state) {
+        return state == OwnState.LOCKED ? DIM : GREEN;
+    }
+
+    // A card: the thumbnail (the cosmetic in its own framing, or its chat line), the state in the thumbnail's corner,
+    // the name on up to two lines and, when it fits on one, the rarity under it.
     private static void card(Painter p, Card card, int x, int y, @Nullable Card sel) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
         boolean on = sel != null && sel.entry().id().equals(e.id());
         s.artAt(y, x, "card_" + e.rarity().id() + (on ? "_s" : ""));
-        s.sampleAt(y + 3, x + 8, p.samples, p.samples.cardId(e.id()));
-        p.text(y + 48, x + 6, TextWidth.fit(e.name(), 50, false), card.state() == OwnState.LOCKED ? TEXT2 : TEXT);
-        p.text(y + 57, x + 6, e.rarity().title(), Sheet.Style.of(TextColor.color(e.rarity().color()), true));
-        s.artAt(y + 48, x + 58, switch (card.state()) {
-            case LOCKED -> "est_bloq";
-            case OWNED -> "est_adq";
-            case EQUIPPED -> "est_equip";
-        });
-        s.hit(y, x, 72, 66, p.go(p.state.withSelected(e.id())), p.tips.entry(e, card.state(), p.snap.symbol()));
+        if (e.physical()) {
+            s.sampleAt(y + 3, x + 3, p.samples, p.samples.cardId(e.id()));
+        } else {
+            s.artAt(y + 3, x + 3, "chat_c_" + e.rarity().id());
+            chatLine(p, e, y + 15, x + 3 + 8, x + 3 + 74, 3);
+        }
+        s.artAt(y + 39, x + 3 + 70, stateMark(card.state()));
+        List<String> name = TextWidth.lines(e.name(), CARD_W - 6, false, 2);
+        Sheet.Style look = card.state() == OwnState.LOCKED ? TEXT2 : TEXT;
+        for (int i = 0; i < name.size(); i++) p.text(y + 49 + i * 9, x + 4, name.get(i), look);
+        if (name.size() == 1) p.text(y + 58, x + 4, e.rarity().title(), rarityStyle(e));
+        // 66 px: the click stops a line above the next row of cards, which starts on the line where this one ends
+        s.hit(y, x, CARD_W, 66, p.go(p.state.withSelected(e.id())), p.tips.entry(e, card.state(), p.snap.symbol()));
+    }
+
+    /** The example line of a chat cosmetic, wrapped and centered, from {@code y}; its description when there is none. */
+    static void chatLine(Painter p, CatalogEntry e, int y, int left, int right, int rows) {
+        Component sample = p.snap.chat(e.id());
+        if (sample != null) {
+            p.chat(y, left, right, flatten(sample), rows);
+        } else {
+            List<String> lines = TextWidth.lines(e.description().isBlank() ? e.name() : e.description(), right - left, false, rows);
+            for (int i = 0; i < lines.size(); i++) p.sheet.centerAt(y + i * 9, left, right, lines.get(i), TEXT2);
+        }
     }
 
     private static void pager(Painter p, int pages, int page) {
         Sheet s = p.sheet;
         int left = CEN_X + 10;
-        int right = CEN_X + 156 - 21;
+        int right = CEN_X + CEN_W - 21;
         boolean canPrev = page > 0;
         boolean canNext = page < pages - 1;
-        s.artAt(208, left, canPrev ? "fl_esq_on" : "fl_esq_off");
-        s.artAt(208, right, canNext ? "fl_dir_on" : "fl_dir_off");
-        if (canPrev) s.hit(208, left, 11, 9, p.go(p.state.withPage(page - 1)), p.tip("Página anterior"));
-        if (canNext) s.hit(208, right, 11, 9, p.go(p.state.withPage(page + 1)), p.tip("Página seguinte"));
-        s.centerAt(209, left + 12, right - 1, (page + 1) + " / " + pages, TEXT2);
+        s.artAt(217, left, canPrev ? "fl_esq_on" : "fl_esq_off");
+        s.artAt(217, right, canNext ? "fl_dir_on" : "fl_dir_off");
+        if (canPrev) s.hit(217, left, 11, 9, p.go(p.state.withPage(page - 1)), p.tip("Página anterior"));
+        if (canNext) s.hit(217, right, 11, 9, p.go(p.state.withPage(page + 1)), p.tip("Página seguinte"));
+        s.centerAt(218, left + 12, right - 1, (page + 1) + " / " + pages, TEXT2);
     }
 
     private static void detail(Painter p, @Nullable Card sel) {
         Sheet s = p.sheet;
-        int x = DIR_X + 8;
+        int x = DIR_X + 7;
         if (sel == null) {
-            s.sampleAt(72, DIR_X + 13, p.samples, "sample_base");
-            p.text(48, DIR_X + 4, "DETALHES", DIM);
-            s.centerAt(170, DIR_X + 4, DIR_X + 142, "Nada selecionado", DIM);
+            s.sampleAt(72, x, p.samples, "sample_base");
+            p.text(49, DIR_X + 4, "DETALHES", DIM);
+            s.centerAt(160, DIR_X + 4, DIR_X + DIR_W - 4, "Nada selecionado", DIM);
             return;
         }
         CatalogEntry e = sel.entry();
-        p.text(48, DIR_X + 4, TextWidth.fit(e.category().title().toUpperCase(java.util.Locale.ROOT), 138, true), Sheet.Style.of(Painter.C_TEXT2, true).asBold());
-        sampleOrChat(p, e, DIR_X + 13, 72, 70);
-        p.text(166, x, TextWidth.fit(e.name(), 130, true), Sheet.Style.of(TextColor.color(e.rarity().color()), true).asBold());
-        p.text(176, x, e.rarity().title(), Sheet.Style.of(TextColor.color(e.rarity().color()), true));
+        p.text(49, DIR_X + 4, TextWidth.fit(e.category().title().toUpperCase(java.util.Locale.ROOT), DIR_W - 6, true),
+                Sheet.Style.of(Painter.C_TEXT2, true).asBold());
+        sampleOrChat(p, e, x, 72);
+        info(p, sel, x, 148, 177);
+        detailButton(p, sel, x, 189);
         if (e.physical()) {
-            String link = "Prévia ▸";
-            int lw = TextWidth.visible(link, false);
-            p.text(176, x + 130 - lw, link, BLUE);
-            s.hit(176, x + 130 - lw, lw, 8, p.click(player -> p.actions.preview(player, p.state, e.id())), p.tip("Pré-visualizar no mundo"));
+            p.button(207, x, DETAIL_W, "borda", "PRÉVIA", -1,
+                    p.click(player -> p.actions.preview(player, p.state, e.id())), p.tip("Pré-visualizar no mundo"));
         }
-        List<String> desc = TextWidth.wrap(e.description().isBlank() ? "Sem descrição." : e.description(), 130);
-        for (int i = 0; i < Math.min(2, desc.size()); i++) {
-            String line = desc.get(i);
-            if (i == 1 && desc.size() > 2) line = TextWidth.fit(line + " ...", 130, false);
-            p.text(186 + i * 9, x, line, DIM);
-        }
-        detailButton(p, sel, x);
     }
 
-    /** The big sample, or for a chat cosmetic the example text inside the same frame ({@code frameY} is the frame's top). */
-    static void sampleOrChat(Painter p, CatalogEntry e, int x, int y, int frameY) {
+    /**
+     * The text of a right panel from {@code y}: the name in the rarity color (up to two lines), "rarity · state", and
+     * as much of the description as fits up to {@code lastY} (the top of its last line).
+     */
+    static void info(Painter p, Card sel, int x, int y, int lastY) {
+        CatalogEntry e = sel.entry();
+        for (String line : TextWidth.lines(e.name(), DETAIL_W, true, 2)) {
+            p.text(y, x, line, rarityStyle(e).asBold());
+            y += 9;
+        }
+        y += 1;
+        int w = p.sheet.textAt(y, x, e.rarity().title(), rarityStyle(e));
+        int dot = p.sheet.textAt(y, x + w, " · ", DIM);
+        p.text(y, x + w + dot, stateTitle(sel.state()), stateStyle(sel.state()));
+        y += 10;
+        int rows = Math.max(0, (lastY - y) / 9 + 1);
+        if (rows == 0) return;
+        List<String> desc = TextWidth.lines(e.description().isBlank() ? "Sem descrição." : e.description(), DETAIL_W, false, rows);
+        for (int i = 0; i < desc.size(); i++) p.text(y + i * 9, x, desc.get(i), DIM);
+    }
+
+    /** The big sample, or for a chat cosmetic its chat stage with the example line, top-left at {@code x, y}. */
+    static void sampleOrChat(Painter p, CatalogEntry e, int x, int y) {
         Sheet s = p.sheet;
         if (e.physical()) {
             s.sampleAt(y, x, p.samples, p.samples.sampleId(e.id()));
             return;
         }
-        int left = x + 2;
-        int right = x + SampleArt.SAMPLE_W - 2;
-        s.centerAt(frameY + 12, left, right, "NO CHAT", DIM);
-        if (p.snap.chatSample() != null) {
-            List<Seg> segs = flatten(p.snap.chatSample());
-            int w = Math.min(width(segs), right - left);
-            p.flow(frameY + 40, left + (right - left - w) / 2, right - left, segs);
-        } else {
-            List<String> lines = TextWidth.wrap(e.description().isBlank() ? e.name() : e.description(), right - left);
-            for (int i = 0; i < Math.min(3, lines.size()); i++) s.centerAt(frameY + 34 + i * 10, left, right, lines.get(i), TEXT2);
-        }
+        s.artAt(y, x, "chat_g_" + e.rarity().id());
+        s.centerAt(y + 12, x + 6, x + SampleArt.SAMPLE_W - 6, "NO CHAT", DIM);
+        chatLine(p, e, y + 30, x + 9, x + SampleArt.SAMPLE_W - 7, 3);
     }
 
     /** A vitrine item outside the current selection cannot be bought: the backend answers NOT_FOR_SALE, so the button says so. */
@@ -267,24 +332,24 @@ final class Pages {
         return snap.showcase() == null || !snap.showcase().products().contains(e.id());
     }
 
-    private static void detailButton(Painter p, Card sel, int x) {
+    private static void detailButton(Painter p, Card sel, int x, int y) {
         CatalogEntry e = sel.entry();
         String id = e.id();
-        int y = 207;
+        int w = DETAIL_W;
         boolean ultraBlocked = e.category() == Category.TAG_ULTRA && !p.snap.ultra();
         switch (sel.state()) {
-            case EQUIPPED -> p.button(y, x, 130, "borda", "REMOVER", -1,
+            case EQUIPPED -> p.button(y, x, w, "borda", "REMOVER", -1,
                     p.click(player -> p.actions.toggle(player, p.state, id)), null);
-            case OWNED -> p.button(y, x, 130, ultraBlocked ? "off" : "azul", ultraBlocked ? "REQUER VIP ULTRA" : "EQUIPAR", -1,
-                    p.click(player -> p.actions.toggle(player, p.state, id)), null);
+            case OWNED -> p.button(y, x, w, ultraBlocked ? "off" : "azul", ultraBlocked ? "REQUER ULTRA" : "EQUIPAR", -1,
+                    p.click(player -> p.actions.toggle(player, p.state, id)), ultraBlocked ? p.tip("Requer VIP Ultra") : null);
             case LOCKED -> {
                 if (vitrineOnly(p.snap, e)) {
-                    p.button(y, x, 130, "off", "SÓ NA VITRINE", -1, null, null);
+                    p.button(y, x, w, "off", "SÓ NA VITRINE", -1, null, null);
                 } else if (e.sold()) {
-                    p.button(y, x, 130, p.snap.balance() >= e.price() ? "azul" : "off", "COMPRAR", e.price(),
+                    p.button(y, x, w, p.snap.balance() >= e.price() ? "azul" : "off", "COMPRAR", e.price(),
                             p.click(player -> p.actions.buy(player, p.state, id)), null);
                 } else {
-                    p.button(y, x, 130, "off", "BLOQUEADO · " + e.origin().title().toUpperCase(java.util.Locale.ROOT), -1, null, null);
+                    p.button(y, x, w, "off", e.origin().title().toUpperCase(java.util.Locale.ROOT), -1, null, null);
                 }
             }
         }

@@ -4,7 +4,6 @@ import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
-import net.kyori.adventure.text.format.TextColor;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.Duration;
@@ -15,20 +14,25 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
  * The Loja: the current showcase. A banner on the left (VITRINE ATUAL, the selection number, the time left, the
- * progress bar, AGORA / A SEGUIR / EM BREVE and the notice that the next selections are secret), two by two
- * product cards below it, and a single right panel for the product clicked.
+ * progress bar and the timeline AGORA / A SEGUIR / EM BREVE, whose next selections stay secret), two by two product
+ * cards below it, and a single right panel for the product clicked.
  */
 final class ShopPage {
 
     static final int BANNER_X = 7;
     static final int BANNER_Y = 45;
     static final int RIGHT_X = 283;
+    static final int RIGHT_W = 130;
     static final int CARD_X0 = 7;
     static final int CARD_STEP_X = 138;
     static final int CARD_Y0 = 113;
     static final int CARD_STEP_Y = 63; // 7 lines: two rows never share a click line
+    static final int CARD_W = 134;
+    static final int CARD_H = 52;
     /** The track of the bar holds this many segments of 4 px. */
     static final int SEGMENTS = 64;
+    /** The x of the three timeline nodes, from the banner's left. */
+    private static final int[] NODES = {51, 138, 225};
 
     private ShopPage() {}
 
@@ -45,7 +49,7 @@ final class ShopPage {
 
         s.base(BANNER_X, "loja_banner");
         s.base(RIGHT_X, "loja_dir");
-        s.base(RIGHT_X + 3, "amo_loj_" + (sel == null ? "comum" : sel.entry().rarity().id()));
+        s.base(RIGHT_X + 12, "amo_loj_" + (sel == null ? "comum" : sel.entry().rarity().id()));
 
         banner(p, show);
 
@@ -85,69 +89,69 @@ final class ShopPage {
             }
         }
 
-        // AGORA / A SEGUIR / EM BREVE: the next selections are never shown
+        // the timeline AGORA / A SEGUIR / EM BREVE: the labels under the nodes; the next selections are never shown
         String[] titles = {"AGORA", "A SEGUIR", "EM BREVE"};
         String[] subs = {"Seleção " + number, "Surpresa", "Surpresa"};
         for (int i = 0; i < 3; i++) {
-            int bx = x + 8 + i * 87;
-            p.text(y + 35, bx + 17, titles[i], i == 0 ? TEXT_B : TEXT2);
-            p.text(y + 44, bx + 17, subs[i], i == 0 ? GOLD : DIM);
+            int cx = x + NODES[i];
+            s.centerAt(y + 42, cx - 42, cx + 42, titles[i], i == 0 ? TEXT_B : TEXT2);
+            s.centerAt(y + 51, cx - 42, cx + 42, subs[i], i == 0 ? GOLD : DIM);
+            if (i > 0) s.hit(y + 42, cx - 40, 80, 17, p.go(p.state), p.tip("As próximas seleções são segredo até chegarem."));
         }
-        s.centerAt(y + 54, x + 8, x + 264, "As próximas seleções são segredo até chegarem.", DIM);
     }
 
+    // A product card: the mini sample (or its chat line) on the left; the name on up to two lines, the rarity when the
+    // name fits on one, and the price or the state on the right.
     private static void card(Painter p, Card card, int i, boolean selected) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
         int x = CARD_X0 + (i % 2) * CARD_STEP_X;
         int y = CARD_Y0 + (i / 2) * CARD_STEP_Y;
         s.artAt(y, x, "loja_card_" + e.rarity().id() + (selected ? "_s" : ""));
-        s.sampleAt(y + 4, x + 5, p.samples, p.samples.cardId(e.id()));
-        p.text(y + 6, x + 68, TextWidth.fit(e.name(), 62, false), TEXT);
-        p.text(y + 16, x + 68, e.rarity().title(), Sheet.Style.of(TextColor.color(e.rarity().color()), true));
-        switch (card.state()) {
-            case LOCKED -> p.price(y + 31, x + 68, e.price(), p.snap.balance() >= e.price() ? GOLD : RED);
-            case OWNED -> p.text(y + 31, x + 68, "Adquirido", GREEN);
-            case EQUIPPED -> p.text(y + 31, x + 68, "Equipado", GREEN);
+        if (e.physical()) {
+            s.sampleAt(y + 4, x + 4, p.samples, p.samples.miniId(e.id()));
+        } else {
+            s.artAt(y + 4, x + 4, "chat_m_" + e.rarity().id());
+            Pages.chatLine(p, e, y + 15, x + 4 + 7, x + 4 + 52, 3);
         }
-        s.hit(y, x, 134, 50, p.go(p.state.withShopIndex(i)), p.tips.entry(e, card.state(), p.snap.symbol()));
+        int tx = x + 66;
+        List<String> name = TextWidth.lines(e.name(), 64, false, 2);
+        for (int k = 0; k < name.size(); k++) p.text(y + 6 + k * 9, tx, name.get(k), TEXT);
+        if (name.size() == 1) p.text(y + 15, tx, e.rarity().title(), Pages.rarityStyle(e));
+        switch (card.state()) {
+            case LOCKED -> p.price(y + 38, tx, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
+            case OWNED -> p.text(y + 38, tx, "Adquirido", GREEN);
+            case EQUIPPED -> p.text(y + 38, tx, "Equipado", GREEN);
+        }
+        s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(i)), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
     private static void detail(Painter p, Card sel) {
         Sheet s = p.sheet;
-        int x = RIGHT_X + 8;
+        int x = RIGHT_X + 13;
+        int bx = RIGHT_X + 8;
         if (sel == null) {
-            s.sampleAt(54, RIGHT_X + 5, p.samples, "sample_base");
-            s.centerAt(160, RIGHT_X + 4, RIGHT_X + 126, "Nada selecionado", DIM);
+            s.sampleAt(54, x, p.samples, "sample_base");
+            s.centerAt(160, RIGHT_X + 4, RIGHT_X + RIGHT_W - 4, "Nada selecionado", DIM);
             return;
         }
         CatalogEntry e = sel.entry();
-        Pages.sampleOrChat(p, e, RIGHT_X + 5, 54, 52);
-        p.text(150, x, TextWidth.fit(e.name(), 114, true), Sheet.Style.of(TextColor.color(e.rarity().color()), true).asBold());
-        p.text(160, x, e.rarity().title(), Sheet.Style.of(TextColor.color(e.rarity().color()), true));
-        List<String> desc = TextWidth.wrap(e.description().isBlank() ? "Sem descrição." : e.description(), 114);
-        for (int i = 0; i < Math.min(2, desc.size()); i++) {
-            String line = desc.get(i);
-            if (i == 1 && desc.size() > 2) line = TextWidth.fit(line + " ...", 114, false);
-            p.text(170 + i * 9, x, line, DIM);
-        }
+        Pages.sampleOrChat(p, e, x, 54);
+        Pages.info(p, sel, x, 131, 169);
         if (e.sold()) {
-            p.text(189, x, "Preço", TEXT2);
-            p.price(189, x + 40, e.price(), p.snap.balance() >= e.price() ? GOLD : RED);
+            int w = p.sheet.textAt(179, x, "Preço ", TEXT2);
+            p.price(179, x + w, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
         }
         String id = e.id();
         if (sel.state() == OwnState.LOCKED && e.sold()) {
-            p.button(198, x, 114, p.snap.balance() >= e.price() ? "azul" : "off", "COMPRAR", -1,
+            p.button(189, bx, 114, p.snap.balance() >= e.price() ? "azul" : "off", "COMPRAR", -1,
                     p.click(player -> p.actions.buy(player, p.state, id)), null);
         } else {
-            p.button(198, x, 114, "off", sel.state() == OwnState.LOCKED ? "INDISPONÍVEL" : "ADQUIRIDO", -1, null, null);
+            p.button(189, bx, 114, "off", sel.state() == OwnState.LOCKED ? "INDISPONÍVEL" : "ADQUIRIDO", -1, null, null);
         }
         if (e.physical()) {
-            String link = "Pré-visualizar ▸";
-            int lw = TextWidth.visible(link, false);
-            int lx = RIGHT_X + (130 - lw) / 2;
-            p.text(217, lx, link, BLUE);
-            s.hit(216, lx, lw, 10, p.click(player -> p.actions.preview(player, p.state, id)), p.tip("Pré-visualizar no mundo"));
+            p.button(207, bx, 114, "borda", "PRÉVIA", -1,
+                    p.click(player -> p.actions.preview(player, p.state, id)), p.tip("Pré-visualizar no mundo"));
         }
     }
 }

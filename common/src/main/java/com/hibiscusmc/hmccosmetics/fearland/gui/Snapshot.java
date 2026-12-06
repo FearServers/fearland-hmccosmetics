@@ -26,7 +26,7 @@ import java.util.Optional;
  * with a fake service.
  */
 public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @NotNull Instant now,
-                       @NotNull Map<Category, Count> counts, @NotNull List<Card> cards, @Nullable Component chatSample,
+                       @NotNull Map<Category, Count> counts, @NotNull List<Card> cards, @NotNull Map<String, Component> chats,
                        @Nullable Showcase showcase, @NotNull List<Card> products,
                        @NotNull List<PresetView> presets, @NotNull Map<String, CatalogEntry> known,
                        @Nullable Ranking ranking) {
@@ -35,7 +35,12 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
 
     public record Card(@NotNull CatalogEntry entry, @NotNull OwnState state) {}
 
-    /** Reads what {@code state.tab()} shows. {@code selectedChat} is filled later by {@link #withChat}. */
+    /** The example line of a chat cosmetic of the page (its card and the right panel), or null. */
+    public @Nullable Component chat(@NotNull String id) {
+        return chats.get(id);
+    }
+
+    /** Reads what {@code state.tab()} shows, with the example line of every chat cosmetic in it. */
     public static @NotNull Snapshot collect(@NotNull CosmeticsService svc, @NotNull Player player, @NotNull GuiState state,
                                             @NotNull Instant now) {
         Map<Category, Count> counts = new EnumMap<>(Category.class);
@@ -70,23 +75,14 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
             case TOP -> {
             }
         }
-        Snapshot base = new Snapshot(svc.balance(player), svc.currencySymbol(), svc.ultra(player), now, counts, cards,
-                null, showcase, products, presets, known, state.ranking());
-        return base.withChat(chatFor(svc, player, state, base));
-    }
-
-    private static @Nullable Component chatFor(CosmeticsService svc, Player player, GuiState state, Snapshot base) {
-        Card sel = switch (state.tab()) {
-            case COLECAO -> Pages.selectedCard(base, state);
-            case LOJA -> Pages.selectedProduct(base, state);
-            default -> null;
-        };
-        if (sel == null || sel.entry().physical()) return null;
-        Optional<Component> sample = svc.chatSample(player, sel.entry().id());
-        return sample.orElse(null);
-    }
-
-    @NotNull Snapshot withChat(@Nullable Component sample) {
-        return new Snapshot(balance, symbol, ultra, now, counts, cards, sample, showcase, products, presets, known, ranking);
+        Map<String, Component> chats = new LinkedHashMap<>();
+        for (List<Card> list : List.of(cards, products)) {
+            for (Card c : list) {
+                if (c.entry().physical()) continue;
+                svc.chatSample(player, c.entry().id()).ifPresent(sample -> chats.put(c.entry().id(), sample));
+            }
+        }
+        return new Snapshot(svc.balance(player), svc.currencySymbol(), svc.ultra(player), now, counts, cards,
+                Map.copyOf(chats), showcase, products, presets, known, state.ranking());
     }
 }
