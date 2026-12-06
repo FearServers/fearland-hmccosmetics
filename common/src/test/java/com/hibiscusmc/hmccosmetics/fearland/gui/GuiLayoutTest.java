@@ -290,4 +290,76 @@ class GuiLayoutTest {
         for (Category c : Category.values()) if (!ART.has("col_esq_" + c.name().toLowerCase())) missing.add("col_esq_" + c);
         assertEquals(List.of(), missing);
     }
+
+    // ---- v3: the faults of the owner's captures of 2.9.3-fearland.6
+
+    /** "Capa de Poseidon" wrapped to two lines and its rarity vanished: every card shows its rarity, whatever the name. */
+    @Test
+    void everyCardShowsItsRarityEvenWithATwoLineName() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        for (Category c : Category.values()) {
+            GuiState st = GuiState.of(Tab.COLECAO).withCategory(c);
+            Snapshot snap = Snapshot.collect(fake, null, st, NOW);
+            String text = plain(draw(fake, st));
+            for (var r : com.hibiscusmc.hmccosmetics.fearland.model.Rarity.values()) {
+                long cards = Pages.pageCards(snap, st).stream().filter(card -> card.entry().rarity() == r).count();
+                int found = text.split(java.util.regex.Pattern.quote(r.title()), -1).length - 1;
+                assertTrue(found >= cards, c + ": " + r.title() + " on " + cards + " cards, seen " + found + " times");
+            }
+        }
+    }
+
+    /** The categories column had a large empty area under the groups: its foot holds the collection total. */
+    @Test
+    void theFootOfTheCategoriesHoldsTheCollectionTotal() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        for (Category c : Category.values()) {
+            GuiState st = GuiState.of(Tab.COLECAO).withCategory(c);
+            Snapshot snap = Snapshot.collect(fake, null, st, NOW);
+            int owned = 0, total = 0;
+            for (Snapshot.Count n : snap.counts().values()) { owned += n.owned(); total += n.total(); }
+            String text = plain(draw(fake, st));
+            assertTrue(text.contains(owned + " / " + total), c + ": " + text);
+            if (c.group() != Group.CHAT) assertTrue(text.contains("A TUA COLEÇÃO"), c.toString());
+        }
+    }
+
+    /** The chat panel was the card's stage made bigger: it shows the line in a chat, between two other lines. */
+    @Test
+    void theChatPanelShowsTheLineInAChat() {
+        FakeCosmetics fake = new FakeCosmetics(6);
+        String text = plain(draw(fake, GuiState.of(Tab.COLECAO).withCategory(Category.CORES_CHAT)));
+        assertTrue(text.contains(Pages.CHAT_BEFORE) && text.contains(Pages.CHAT_AFTER), text);
+        assertFalse(text.contains("NO CHAT"), text);
+    }
+
+    /** Presets: the lower half was empty and the figure tiny. The four cards fill the height and the panel shows a big sample. */
+    @Test
+    void thePresetsFillThePageWithABigSample() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        Sheet first = draw(fake, GuiState.of(Tab.PRESETS).withPresetSlot(0));
+        int lastCard = first.placed().stream().filter(p -> p.id().startsWith("pre_") && !p.id().equals("pre_dir"))
+                .mapToInt(Sheet.Placed::y).max().orElseThrow();
+        assertTrue(lastCard + PresetsPage.CARD_H >= 228, "the last card ends at " + (lastCard + PresetsPage.CARD_H));
+        assertTrue(ids(first).contains("sample_coroa_rei"), "the first cosmetic of the preset, big");
+        assertTrue(ids(draw(fake, GuiState.of(Tab.PRESETS).withPresetSlot(1))).contains("sample_base"), "an empty preset shows the figure, big");
+        String text = plain(first);
+        assertTrue(text.contains("Coroa do Rei"), "the panel lists the preset's cosmetics: " + text);
+    }
+
+    /** Top with two players: the list was absent (an empty body) and the arrows hung under the podium. */
+    @Test
+    void aShortRankingShowsFreePlacesAndNoArrows() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        for (int size : new int[]{2, 3, 6}) {
+            Sheet sheet = drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(size, 1));
+            assertSound(sheet, size + " players");
+            assertTrue(ids(sheet).contains("top_lista_7"), size + " players: the list");
+            String text = plain(sheet);
+            assertTrue(text.contains("#10") && text.contains("Lugar livre"), size + " players: " + text);
+            assertTrue(ids(sheet).stream().noneMatch(id -> id.startsWith("fl_")), size + " players: no arrows");
+        }
+        // a full list keeps its arrows
+        assertTrue(ids(drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, 8))).contains("fl_baixo_on"));
+    }
 }

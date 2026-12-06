@@ -16,8 +16,9 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 final class PresetsPage {
 
     static final int CARD_X = 7;
-    static final int CARD_Y0 = 63;
-    static final int CARD_STEP = 36;
+    static final int CARD_Y0 = 57;
+    static final int CARD_STEP = 45;
+    static final int CARD_H = 39;
     static final int RIGHT_X = 283;
 
     private PresetsPage() {}
@@ -30,12 +31,12 @@ final class PresetsPage {
         PresetView current = sel < 0 ? null : presets.get(sel);
 
         s.base(RIGHT_X, "pre_dir");
-        s.base(RIGHT_X + 36, "amo_pre");
+        s.base(RIGHT_X + 12, "amo_pre");
 
         int unlocked = 0;
         for (PresetView v : presets) if (v.unlocked()) unlocked++;
-        p.text(49, 11, "OS TEUS PRESETS", DIM);
-        s.rightAt(49, 200, 275, unlocked + " / 4", GOLD);
+        p.text(47, 11, "OS TEUS PRESETS", DIM);
+        s.rightAt(47, 200, 275, unlocked + " / 4", GOLD);
 
         for (int i = 0; i < shown; i++) card(p, presets.get(i), i, i == sel);
         if (shown == 0) s.centerAt(120, CARD_X + 4, CARD_X + 268, "Os presets não estão disponíveis.", DIM);
@@ -47,51 +48,70 @@ final class PresetsPage {
         Sheet s = p.sheet;
         int y = CARD_Y0 + i * CARD_STEP;
         s.plateAt(y, CARD_X, "pre_" + (selected ? "s" : "n") + "_" + (v.unlocked() ? "livre" : "bloq"));
-        p.text(y + 7, CARD_X + 34, TextWidth.fit(v.name(), 200, true), v.unlocked() ? TEXT_B : TEXT2);
+        int tx = CARD_X + 34;
+        p.text(y + 6, tx, TextWidth.fit(v.name(), 200, true), v.unlocked() ? TEXT_B : TEXT2);
         if (!v.unlocked()) {
-            p.text(y + 19, CARD_X + 34, "Desbloqueia por", DIM);
-            p.price(y + 19, CARD_X + 34 + TextWidth.of("Desbloqueia por ", false), v.price(), p.snap.balance() >= v.price() ? CASH : RED);
+            p.text(y + 16, tx, "Desbloqueia por", DIM);
+            p.price(y + 16, tx + TextWidth.of("Desbloqueia por ", false), v.price(), p.snap.balance() >= v.price() ? CASH : RED);
+            p.text(y + 26, tx, "Pagamento único, fica teu", DIM);
         } else if (v.empty()) {
-            p.text(y + 19, CARD_X + 34, "Vazio · guarda o que tens equipado", DIM);
+            p.text(y + 16, tx, "Vazio", TEXT2);
+            p.text(y + 26, tx, "Guarda o que tens equipado", DIM);
         } else {
-            p.text(y + 19, CARD_X + 34, TextWidth.fit(summary(p, v), 200, false), TEXT2);
+            int n = v.cosmetics().size();
+            p.text(y + 16, tx, n + (n == 1 ? " cosmético" : " cosméticos"), TEXT2);
+            p.text(y + 26, tx, TextWidth.fit(names(p, v), 230, false), DIM);
         }
-        s.hit(y, CARD_X, 272, 34, p.go(p.state.withPresetSlot(i)), p.tip(v.name()));
+
+        s.hit(y, CARD_X, 272, CARD_H, p.go(p.state.withPresetSlot(i)), p.tip(v.name()));
     }
 
-    /** "3 cosméticos: Coroa do Rei, Aura Solar +1". */
-    static @NotNull String summary(@NotNull Painter p, @NotNull PresetView v) {
+    /** The names of the preset's cosmetics, comma separated. */
+    private static @NotNull String names(@NotNull Painter p, @NotNull PresetView v) {
         List<String> names = new ArrayList<>();
         for (String id : v.cosmetics()) {
             CatalogEntry e = p.snap.known().get(id);
             names.add(e == null ? id : e.name());
         }
-        int n = names.size();
-        String head = n + (n == 1 ? " cosmético: " : " cosméticos: ");
-        return head + String.join(", ", names.subList(0, Math.min(2, n))) + (n > 2 ? " +" + (n - 2) : "");
+        return String.join(", ", names);
     }
 
+    // The right panel: the preset worn, big (the figure when it is empty or locked), its name, state and contents, and
+    // its actions at the foot.
     private static void detail(Painter p, PresetView v) {
         Sheet s = p.sheet;
         int x = RIGHT_X + 8;
-        String first = v == null || v.cosmetics().isEmpty() ? "" : v.cosmetics().get(0);
-        s.sampleAt(72, RIGHT_X + 37, p.samples, p.samples.miniId(first));
+        boolean worn = v != null && v.unlocked() && !v.cosmetics().isEmpty();
+        s.sampleAt(63, RIGHT_X + 13, p.samples, worn ? p.samples.sampleId(v.cosmetics().get(0)) : "sample_base");
         if (v == null) return;
-        p.text(121, x, TextWidth.fit(v.name(), 114, true), TEXT_B);
+        p.text(142, x, TextWidth.fit(v.name(), 114, true), TEXT_B);
         if (!v.unlocked()) {
-            p.text(131, x, "Bloqueado", DIM);
+            p.text(152, x, "Bloqueado", DIM);
+            List<String> about = TextWidth.lines("Mais um visual guardado, para trocar com um clique.", 114, false, 3);
+            for (int i = 0; i < about.size(); i++) p.text(163 + i * 9, x, about.get(i), DIM);
             // The price has its own line, as in the shop: with it the label would not fit in the button.
-            int w = s.textAt(141, x, "Preço ", TEXT2);
-            p.price(141, x + w, v.price(), p.snap.balance() >= v.price() ? CASH : RED);
-            p.button(153, x, 114, p.snap.balance() >= v.price() ? "azul" : "off", "DESBLOQUEAR", -1,
+            int w = s.textAt(203, x, "Preço ", TEXT2);
+            p.price(203, x + w, v.price(), p.snap.balance() >= v.price() ? CASH : RED);
+            p.button(216, x, 114, p.snap.balance() >= v.price() ? "azul" : "off", "DESBLOQUEAR", -1,
                     p.click(player -> p.actions.unlockPreset(player, p.state, v.slot())), null);
             return;
         }
         int n = v.cosmetics().size();
-        p.text(131, x, v.empty() ? "Preset vazio" : n + (n == 1 ? " cosmético" : " cosméticos"), TEXT2);
-        p.button(153, x, 114, v.empty() ? "off" : "azul", "EQUIPAR", -1,
+        p.text(152, x, v.empty() ? "Preset vazio" : n + (n == 1 ? " cosmético" : " cosméticos"), TEXT2);
+        List<String> lines = new ArrayList<>();
+        for (String id : v.cosmetics()) {
+            CatalogEntry e = p.snap.known().get(id);
+            lines.add(TextWidth.fit(e == null ? id : e.name(), 114, false));
+        }
+        if (lines.isEmpty()) lines.addAll(TextWidth.lines("Equipa cosméticos e guarda-os aqui.", 114, false, 2));
+        int rows = Math.min(lines.size(), 4);
+        for (int i = 0; i < rows; i++) {
+            String line = i == 3 && lines.size() > 4 ? "+" + (lines.size() - 3) + " cosméticos" : lines.get(i);
+            p.text(163 + i * 9, x, line, DIM);
+        }
+        p.button(198, x, 114, v.empty() ? "off" : "azul", "EQUIPAR", -1,
                 v.empty() ? null : p.click(player -> p.actions.applyPreset(player, p.state, v.slot())), null);
-        p.button(171, x, 114, "borda", "GUARDAR ATUAL", -1,
+        p.button(216, x, 114, "borda", "GUARDAR ATUAL", -1,
                 p.click(player -> p.actions.savePreset(player, p.state, v.slot())), p.tip("Guarda o que tens equipado neste preset"));
     }
 }
