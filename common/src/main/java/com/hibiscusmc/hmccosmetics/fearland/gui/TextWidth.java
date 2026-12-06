@@ -65,6 +65,38 @@ public final class TextWidth {
         return cut.stripTrailing() + "...";
     }
 
+    /**
+     * Word wrap to at most {@code maxLines} lines of {@code max} pixels: a name is shown whole on two lines instead of
+     * cut on one. What does not fit ends the last line with "...".
+     */
+    public static @NotNull List<String> lines(@NotNull String text, int max, boolean bold, int maxLines) {
+        List<String> out = new ArrayList<>();
+        String[] words = text.trim().split("\\s+");
+        StringBuilder line = new StringBuilder();
+        for (int i = 0; i < words.length; i++) {
+            String next = line.isEmpty() ? words[i] : line + " " + words[i];
+            if (of(next, bold) <= max) {
+                line.setLength(0);
+                line.append(next);
+                continue;
+            }
+            // the last line, or a word wider than a line: what remains is cut on this line
+            boolean last = line.isEmpty() || out.size() == maxLines - 1 || of(words[i], bold) > max;
+            if (last) {
+                StringBuilder rest = new StringBuilder(line.isEmpty() || out.size() == maxLines - 1 ? next : words[i]);
+                if (!(line.isEmpty() || out.size() == maxLines - 1)) out.add(line.toString());
+                for (int j = i + 1; j < words.length; j++) rest.append(' ').append(words[j]);
+                out.add(fit(rest.toString(), max, bold));
+                return out;
+            }
+            out.add(line.toString());
+            line.setLength(0);
+            line.append(words[i]);
+        }
+        if (!line.isEmpty()) out.add(line.toString());
+        return out;
+    }
+
     /** Word wrap to lines of at most {@code max} pixels. */
     public static @NotNull List<String> wrap(@NotNull String text, int max) {
         List<String> lines = new ArrayList<>();

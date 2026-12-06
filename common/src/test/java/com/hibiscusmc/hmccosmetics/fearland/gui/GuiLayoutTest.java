@@ -148,6 +148,20 @@ class GuiLayoutTest {
         assertSound(draw(fake, GuiState.of(Tab.PRESETS).withPresetSlot(2)), "locked, no money");
     }
 
+    /** The unlock price has its own line: the button label used to be cut to "DESBLOQU...". */
+    @Test
+    void aLockedPresetShowsTheWholeUnlockLabel() {
+        String text = plain(draw(new FakeCosmetics(14), GuiState.of(Tab.PRESETS).withPresetSlot(2)));
+        assertTrue(text.contains("DESBLOQUEAR"), text);
+        assertTrue(text.contains("Preço"), text);
+    }
+
+    private static String plain(Sheet sheet) {
+        StringBuilder b = new StringBuilder();
+        for (Painter.Seg s : Painter.flatten(sheet.build())) b.append(s.text());
+        return b.toString();
+    }
+
     // ---- Top
 
     @Test
@@ -263,14 +277,14 @@ class GuiLayoutTest {
     void everyPieceTheCodeAsksForIsInTheCharmap() {
         List<String> missing = new ArrayList<>();
         for (String id : List.of("r_alvo_1", "r_alvo_128", "janela", "col_cen", "col_dir", "top_barra", "top_coroa", "pod_vazio",
-                "pre_n_livre", "pre_s_bloq", "loja_banner", "loja_dir", "pre_dir", "amo_pre", "bt_azul_130", "bt_off_114",
+                "pre_n_livre", "pre_s_bloq", "loja_banner", "loja_dir", "pre_dir", "amo_pre", "bt_azul_130", "bt_off_114", "bt_azul_104", "bt_borda_104", "bt_off_104",
                 "est_bloq", "est_adq", "est_equip", "fl_cima2_on", "fl_baixo2_off", "seg_32", "seg_1", "moeda_0", "moeda_8")) {
             if (!ART.has(id)) missing.add(id);
         }
         for (int rows = 1; rows <= 7; rows++) if (!ART.has("top_lista_" + rows)) missing.add("top_lista_" + rows);
         for (int i = 0; i < 7; i++) if (!ART.has("rk_eu_" + i)) missing.add("rk_eu_" + i);
         for (var r : com.hibiscusmc.hmccosmetics.fearland.model.Rarity.values()) {
-            for (String p : List.of("card_", "card_", "amo_col_", "amo_loj_", "loja_card_")) if (!ART.has(p + r.id())) missing.add(p + r.id());
+            for (String p : List.of("card_", "chat_c_", "chat_g_", "chat_m_", "amo_col_", "amo_loj_", "loja_card_")) if (!ART.has(p + r.id())) missing.add(p + r.id());
             if (!ART.has("card_" + r.id() + "_s") || !ART.has("loja_card_" + r.id() + "_s")) missing.add(r.id() + "_s");
         }
         for (Category c : Category.values()) if (!ART.has("col_esq_" + c.name().toLowerCase())) missing.add("col_esq_" + c);

@@ -75,16 +75,18 @@ final class TopPage {
     }
 
     private static void emptyPodium(Painter p, int x, int place) {
-        p.sheet.centerAt(78, x + 32, x + 126, "—", DIM);
+        p.sheet.centerAt(80, x + 32, x + 126, "—", DIM);
         p.sheet.centerAt(103, x + 4, x + 126, ordinal(place), DIM);
     }
 
     private static void podium(Painter p, int x, int place, RankEntry e, Ranking ranking) {
         Sheet s = p.sheet;
         boolean mine = ranking.viewer() != null && ranking.viewer().player().equals(e.player());
-        s.component(9, x + 14, HEAD_ADVANCE, head(e.player()));
-        p.text(77, x + 34, TextWidth.fit(e.name(), 90, true), mine ? Sheet.Style.of(C_BLUE, true).asBold() : TEXT_B);
-        p.text(88, x + 34, e.total() + (e.total() == 1 ? " cosmético" : " cosméticos"), place == 1 ? GOLD : TEXT2);
+        // the first stands 9 px higher: its head and texts go one line up
+        int up = place == 1 ? 9 : 0;
+        s.component(9 - up / 9, x + 14, HEAD_ADVANCE, head(e.player()));
+        p.text(79 - up, x + 34, TextWidth.fit(e.name(), 90, true), mine ? Sheet.Style.of(C_BLUE, true).asBold() : TEXT_B);
+        p.text(88 - up, x + 34, e.total() + (e.total() == 1 ? " cosmético" : " cosméticos"), place == 1 ? GOLD : TEXT2);
         s.centerAt(103, x + 4, x + 126, ordinal(place), place == 1 ? GOLD_B : TEXT2);
     }
 
@@ -98,7 +100,7 @@ final class TopPage {
         Sheet.Style style = mine ? TEXT_B : TEXT;
         p.text(y, 14, "#" + e.rank(), mine ? GOLD_B : DIM);
         p.text(y, ROWS_X + 45, TextWidth.fit(e.name(), 170, mine), style);
-        s.rightAt(y, 260, ROWS_X + 378 - 8, e.total() + (e.total() == 1 ? " cosmético" : " cosméticos"), mine ? TEXT : TEXT2);
+        s.rightAt(y, 260, ROWS_X + 398 - 8, e.total() + (e.total() == 1 ? " cosmético" : " cosméticos"), mine ? TEXT : TEXT2);
     }
 
     private static void arrows(Painter p, TopView view, Ranking ranking) {
@@ -123,6 +125,7 @@ final class TopPage {
         RankEntry me = ranking.viewer();
         s.base(LIST_X, "top_barra");
         int y = BAR_Y + 5;
+        s.component(BAR_Y / 9 + 1, LIST_X + 8, HEAD_ADVANCE, head(me.player()));
         p.text(y, 28, "A TUA POSIÇÃO", DIM);
         String total = me.total() + (me.total() == 1 ? " cosmético" : " cosméticos");
         if (me.rank() <= Ranking.SIZE) {

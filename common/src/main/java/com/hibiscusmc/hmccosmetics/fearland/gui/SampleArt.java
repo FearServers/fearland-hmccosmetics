@@ -15,17 +15,19 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The cosmetic samples: {@code sample_<id>} (120 x 90, right panels) and {@code card_<id>} (56 x 42, cards) of the
- * font {@code fearland:cosmetics_samples}, read from {@code cosmetics-samples-charmap.json}. A cosmetic without a
- * sample draws {@code sample_base} / {@code card_base}. Every sample sits at dy 0, so it must be anchored where the
- * y of its top is a multiple of 9.
+ * The cosmetic samples: {@code sample_<id>} (104 x 72, right panels), {@code card_<id>} (80 x 44, Colecao cards)
+ * and {@code mini_<id>} (56 x 44, shop and presets) of the font {@code fearland:cosmetics_samples}, read from
+ * {@code cosmetics-samples-charmap.json}. A cosmetic without a sample draws the {@code _base} piece of its size.
+ * Every sample sits at dy 0, so it must be anchored where the y of its top is a multiple of 9.
  */
 public final class SampleArt {
 
-    public static final int SAMPLE_W = 120;
-    public static final int SAMPLE_H = 90;
-    public static final int CARD_W = 56;
-    public static final int CARD_H = 42;
+    public static final int SAMPLE_W = 104;
+    public static final int SAMPLE_H = 72;
+    public static final int CARD_W = 80;
+    public static final int CARD_H = 44;
+    public static final int MINI_W = 56;
+    public static final int MINI_H = 44;
 
     private record Glyph(String chars, int advance) {}
 
@@ -62,6 +64,10 @@ public final class SampleArt {
 
     public @NotNull String cardId(@NotNull String cosmeticId) {
         return glyphs.containsKey("card_" + cosmeticId) ? "card_" + cosmeticId : "card_base";
+    }
+
+    public @NotNull String miniId(@NotNull String cosmeticId) {
+        return glyphs.containsKey("mini_" + cosmeticId) ? "mini_" + cosmeticId : "mini_base";
     }
 
     public boolean has(@NotNull String pieceId) {

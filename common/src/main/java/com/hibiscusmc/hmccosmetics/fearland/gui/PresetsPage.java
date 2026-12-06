@@ -50,7 +50,7 @@ final class PresetsPage {
         p.text(y + 7, CARD_X + 34, TextWidth.fit(v.name(), 200, true), v.unlocked() ? TEXT_B : TEXT2);
         if (!v.unlocked()) {
             p.text(y + 19, CARD_X + 34, "Desbloqueia por", DIM);
-            p.price(y + 19, CARD_X + 34 + TextWidth.of("Desbloqueia por ", false), v.price(), p.snap.balance() >= v.price() ? GOLD : RED);
+            p.price(y + 19, CARD_X + 34 + TextWidth.of("Desbloqueia por ", false), v.price(), p.snap.balance() >= v.price() ? CASH : RED);
         } else if (v.empty()) {
             p.text(y + 19, CARD_X + 34, "Vazio · guarda o que tens equipado", DIM);
         } else {
@@ -75,17 +75,20 @@ final class PresetsPage {
         Sheet s = p.sheet;
         int x = RIGHT_X + 8;
         String first = v == null || v.cosmetics().isEmpty() ? "" : v.cosmetics().get(0);
-        s.sampleAt(72, RIGHT_X + 37, p.samples, p.samples.cardId(first));
+        s.sampleAt(72, RIGHT_X + 37, p.samples, p.samples.miniId(first));
         if (v == null) return;
-        p.text(117, x, TextWidth.fit(v.name(), 114, true), TEXT_B);
+        p.text(121, x, TextWidth.fit(v.name(), 114, true), TEXT_B);
         if (!v.unlocked()) {
-            p.text(127, x, "Bloqueado", DIM);
-            p.button(153, x, 114, p.snap.balance() >= v.price() ? "azul" : "off", "DESBLOQUEAR", v.price(),
+            p.text(131, x, "Bloqueado", DIM);
+            // The price has its own line, as in the shop: with it the label would not fit in the button.
+            int w = s.textAt(141, x, "Preço ", TEXT2);
+            p.price(141, x + w, v.price(), p.snap.balance() >= v.price() ? CASH : RED);
+            p.button(153, x, 114, p.snap.balance() >= v.price() ? "azul" : "off", "DESBLOQUEAR", -1,
                     p.click(player -> p.actions.unlockPreset(player, p.state, v.slot())), null);
             return;
         }
         int n = v.cosmetics().size();
-        p.text(127, x, v.empty() ? "Preset vazio" : n + (n == 1 ? " cosmético" : " cosméticos"), TEXT2);
+        p.text(131, x, v.empty() ? "Preset vazio" : n + (n == 1 ? " cosmético" : " cosméticos"), TEXT2);
         p.button(153, x, 114, v.empty() ? "off" : "azul", "EQUIPAR", -1,
                 v.empty() ? null : p.click(player -> p.actions.applyPreset(player, p.state, v.slot())), null);
         p.button(171, x, 114, "borda", "GUARDAR ATUAL", -1,

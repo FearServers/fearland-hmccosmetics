@@ -24,7 +24,7 @@ public final class ItemTips implements Tips {
 
     private static final TextColor GRAY = TextColor.color(0xAFC3DA);
     private static final TextColor DIM = TextColor.color(0x7F93AE);
-    private static final TextColor GOLD = TextColor.color(0xE7B858);
+    private static final TextColor CASH = TextColor.color(0xFF9A3D);
     private static final int WRAP = 190;
 
     @Override
@@ -43,7 +43,7 @@ public final class ItemTips implements Tips {
             case EQUIPPED -> "Equipado";
         }, state == OwnState.LOCKED ? DIM : NamedTextColor.GREEN));
         lore.add(line("Como obter: " + entry.origin().title(), GRAY));
-        if (entry.sold()) lore.add(line("Preço: " + symbol + " " + Format.number(entry.price()), GOLD));
+        if (entry.sold()) lore.add(line("Preço: " + symbol + " " + Format.number(entry.price()), CASH));
 
         ItemStack stack = ItemStack.of(Material.PAPER);
         stack.editMeta(meta -> {

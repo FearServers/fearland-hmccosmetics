@@ -28,6 +28,8 @@ final class Painter {
     static final TextColor C_GREEN = TextColor.color(0x6ED08C);
     static final TextColor C_RED = TextColor.color(0xFF7A7A);
     static final TextColor C_BLUE = TextColor.color(0x74B9FA);
+    /** Cash, the currency of the cosmetics: the orange of the lobby's ✦. */
+    static final TextColor C_CASH = TextColor.color(0xFF9A3D);
 
     static final Sheet.Style TEXT = Sheet.Style.of(C_TEXT, true);
     static final Sheet.Style TEXT_B = TEXT.asBold();
@@ -38,6 +40,7 @@ final class Painter {
     static final Sheet.Style GREEN = Sheet.Style.of(C_GREEN, true);
     static final Sheet.Style RED = Sheet.Style.of(C_RED, true);
     static final Sheet.Style BLUE = Sheet.Style.of(C_BLUE, true);
+    static final Sheet.Style CASH = Sheet.Style.of(C_CASH, true);
 
     // A click works once and for a while: every redraw gives new ones.
     private static final ClickCallback.Options ONCE = ClickCallback.Options.builder()
@@ -87,12 +90,12 @@ final class Painter {
         sheet.textAt(y, x, text, style);
     }
 
-    /** The coin beside text whose top is at {@code y}. */
+    /** The cash star beside text whose top is at {@code y}. */
     void coin(int y, int x) {
         sheet.artAt(y, x, "moeda_" + (y % 9));
     }
 
-    /** A price: the coin and the number, left edge at {@code x}. Returns its width. */
+    /** A price: the cash star and the number, left edge at {@code x}. Returns its width. */
     int price(int y, int x, long amount, @NotNull Sheet.Style style) {
         String n = Format.number(amount);
         coin(y, x);
@@ -106,8 +109,8 @@ final class Painter {
     }
 
     /**
-     * A button {@code w} px wide (130 or 114) with its top at {@code y} (a multiple of 9). {@code style} is
-     * azul, borda or off; {@code price} below 0 shows no coin. {@code click} may be null (a button that cannot be
+     * A button {@code w} px wide (130, 114 or 104) with its top at {@code y} (a multiple of 9). {@code style} is
+     * azul, borda or off; {@code price} below 0 shows no price. A label too long for the button is cut. {@code click} may be null (a button that cannot be
      * pressed).
      */
     void button(int y, int x, int w, @NotNull String style, @NotNull String label, long price,
@@ -118,12 +121,14 @@ final class Painter {
             case "borda" -> TEXT_B;
             default -> Sheet.Style.of(C_DIM, false).asBold();
         };
+        int room = w - 8 - (price >= 0 ? 4 + priceWidth(price, false) : 0);
+        label = TextWidth.fit(label, room, true);
         int labelW = TextWidth.visible(label, true);
         int total = labelW + (price >= 0 ? 4 + priceWidth(price, false) : 0);
         int at = x + (w - total) / 2;
         int ty = y + 4;
         text(ty, at, label, look);
-        if (price >= 0) price(ty, at + labelW + 4, price, style.equals("off") ? DIM : GOLD);
+        if (price >= 0) price(ty, at + labelW + 4, price, style.equals("off") ? DIM : CASH);
         if (click != null) sheet.hit(y, x, w, 15, click, hover);
     }
 
@@ -150,6 +155,97 @@ final class Painter {
         int total = 0;
         for (Seg s : segs) total += TextWidth.of(s.text(), s.bold());
         return total;
+    }
+
+    /**
+     * Segments word-wrapped to rows of {@code max} px, at most {@code maxRows}. A word may span several segments (a
+     * gradient colors every character apart) and is never broken between them, and no row ends in a space; a word wider than a row is cut and
+     * what does not fit is dropped. The colors and bold of every character are kept.
+     */
+    static @NotNull List<List<Seg>> rows(@NotNull List<Seg> segs, int max, int maxRows) {
+        List<List<Seg>> words = new ArrayList<>();
+        List<Seg> word = new ArrayList<>();
+        for (Seg s : segs) {
+            for (String part : s.text().split("(?<= )")) {
+                if (part.isEmpty()) continue;
+                word.add(new Seg(part, s.color(), s.bold()));
+                if (part.endsWith(" ")) {
+                    words.add(word);
+                    word = new ArrayList<>();
+                }
+            }
+        }
+        if (!word.isEmpty()) words.add(word);
+
+        List<List<Seg>> out = new ArrayList<>();
+        List<Seg> row = new ArrayList<>();
+        int used = 0;
+        for (List<Seg> w : words) {
+            if (used > 0 && used + width(stripTrailing(w)) > max) {
+                out.add(stripTrailing(row));
+                if (out.size() == maxRows) return out;
+                row = new ArrayList<>();
+                used = 0;
+            }
+            if (used == 0) w = stripLeading(w);
+            if (w.isEmpty()) continue;
+            if (width(w) > max) w = cut(w, max);
+            row.addAll(w);
+            used += width(w);
+        }
+        if (!row.isEmpty()) out.add(stripTrailing(row));
+        return out;
+    }
+
+    private static List<Seg> stripLeading(List<Seg> word) {
+        List<Seg> out = new ArrayList<>();
+        for (Seg s : word) {
+            String t = out.isEmpty() ? s.text().stripLeading() : s.text();
+            if (!t.isEmpty()) out.add(new Seg(t, s.color(), s.bold()));
+        }
+        return out;
+    }
+
+    private static List<Seg> stripTrailing(List<Seg> word) {
+        List<Seg> out = new ArrayList<>(word);
+        while (!out.isEmpty()) {
+            Seg last = out.remove(out.size() - 1);
+            String t = last.text().stripTrailing();
+            if (!t.isEmpty()) {
+                out.add(new Seg(t, last.color(), last.bold()));
+                break;
+            }
+        }
+        return out;
+    }
+
+    /** A word cut to {@code max} px and ended with "...", keeping the color of every piece. */
+    private static List<Seg> cut(List<Seg> word, int max) {
+        StringBuilder all = new StringBuilder();
+        for (Seg s : word) all.append(s.text());
+        Seg first = word.get(0);
+        int keep = TextWidth.fit(all.toString(), max, first.bold()).length() - 3;
+        List<Seg> out = new ArrayList<>();
+        for (Seg s : word) {
+            if (keep <= 0) break;
+            String t = s.text().substring(0, Math.min(keep, s.text().length()));
+            out.add(new Seg(t, s.color(), s.bold()));
+            keep -= t.length();
+        }
+        Seg tail = out.isEmpty() ? first : out.get(out.size() - 1);
+        out.add(new Seg("...", tail.color(), tail.bold()));
+        return out;
+    }
+
+    /** Wrapped segments centered between {@code left} and {@code right}, one row every 9 px from {@code y}. */
+    void chat(int y, int left, int right, @NotNull List<Seg> segs, int maxRows) {
+        int max = right - left;
+        List<List<Seg>> rows = rows(segs, max, maxRows);
+        for (int i = 0; i < rows.size(); i++) {
+            List<Seg> r = rows.get(i);
+            int w = Math.min(width(r), max);
+            flow(y + i * 9, left + (max - w) / 2, max, r);
+        }
     }
 
     /** Segments in a row from {@code x}, cut at {@code max} px. */
