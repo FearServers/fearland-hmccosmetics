@@ -40,6 +40,8 @@ import java.util.logging.Level;
 public final class CosmeticsFeature implements FearlandFeature, Listener {
 
     private static final long MIGRATION_RETRY_TICKS = 20L * 30;
+    private static final long SWEEP_TICKS = 20L * 30;
+    private static final long ADMIN_POLL_TICKS = 20L * 5;
 
     private final AtomicReference<CosmeticStore> store = new AtomicReference<>(new NoStore("not started"));
     private Plugin plugin;
@@ -47,6 +49,8 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
     private ExecutorService purchaseExecutor;
     private CosmeticsServiceImpl service;
     private BukkitTask retry;
+    private BukkitTask sweep;
+    private BukkitTask adminPoll;
     private ChatPlaceholders placeholders;
 
     @Override
@@ -70,6 +74,10 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
         OwnershipGate.set(service);
         CosmeticsService.Holder.set(service);
         Bukkit.getPluginManager().registerEvents(this, owner);
+        // fearland.cosmetics.all lost: worn cosmetics that are not owned come off (main thread, cheap checks)
+        sweep = Bukkit.getScheduler().runTaskTimer(owner, service::sweepAccess, SWEEP_TICKS, SWEEP_TICKS);
+        // the shared Vitrine admin row: read at start and every few seconds, off the main thread
+        adminPoll = Bukkit.getScheduler().runTaskTimerAsynchronously(owner, service.admin()::refresh, 1L, ADMIN_POLL_TICKS);
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             placeholders = new ChatPlaceholders();
             placeholders.register();
@@ -131,6 +139,10 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
         HandlerList.unregisterAll(this);
         if (retry != null) retry.cancel();
         retry = null;
+        if (sweep != null) sweep.cancel();
+        sweep = null;
+        if (adminPoll != null) adminPoll.cancel();
+        adminPoll = null;
         if (placeholders != null) {
             try {
                 placeholders.unregister();

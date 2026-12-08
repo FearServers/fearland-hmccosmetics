@@ -3,6 +3,8 @@ package com.hibiscusmc.hmccosmetics.fearland.store;
 import org.jetbrains.annotations.NotNull;
 
 import javax.sql.DataSource;
+import com.hibiscusmc.hmccosmetics.fearland.model.ShowcaseAdminState;
+import com.hibiscusmc.hmccosmetics.fearland.model.ShowcaseMode;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -160,6 +162,43 @@ public final class JdbcCosmeticStore implements CosmeticStore {
             }
             return rows;
         });
+    }
+
+    @Override
+    public @NotNull java.util.Optional<ShowcaseAdminState> showcaseAdmin() {
+        return query("showcase admin", c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT mode, products, salt, changed_by, changed_at, version"
+                + " FROM fearland_cosmetics_showcase_admin WHERE id = 1");
+                 ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? java.util.Optional.of(adminRow(rs)) : java.util.Optional.<ShowcaseAdminState>empty();
+            }
+        });
+    }
+
+    @Override
+    public @NotNull ShowcaseAdminState saveShowcaseAdmin(@NotNull ShowcaseMode mode, @NotNull List<String> products, int saltDelta, @NotNull String changedBy) {
+        return query("save showcase admin", c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_showcase_admin AS t (id, mode, products, salt, changed_by, changed_at, version)"
+                + " VALUES (1, ?, ?, ?, ?, now(), 1)"
+                + " ON CONFLICT (id) DO UPDATE SET mode = EXCLUDED.mode, products = EXCLUDED.products, salt = t.salt + ?,"
+                + " changed_by = EXCLUDED.changed_by, changed_at = now(), version = t.version + 1"
+                + " RETURNING mode, products, salt, changed_by, changed_at, version")) {
+                ps.setString(1, mode.id());
+                ps.setString(2, String.join(",", products));
+                ps.setInt(3, saltDelta);
+                ps.setString(4, changedBy);
+                ps.setInt(5, saltDelta);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) throw new SQLException("no row returned");
+                    return adminRow(rs);
+                }
+            }
+        });
+    }
+
+    private static ShowcaseAdminState adminRow(ResultSet rs) throws SQLException {
+        return new ShowcaseAdminState(ShowcaseMode.parse(rs.getString(1)), split(rs.getString(2)), rs.getInt(3),
+            rs.getString(4), rs.getTimestamp(5).toInstant(), rs.getLong(6));
     }
 
     static List<String> split(String stored) {

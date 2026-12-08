@@ -26,7 +26,10 @@ public final class Schema {
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_preset_slots (uuid uuid NOT NULL, slot integer NOT NULL,"
             + " unlocked_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (uuid, slot))",
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_players (uuid uuid PRIMARY KEY, name text NOT NULL,"
-            + " seen_at timestamptz NOT NULL DEFAULT now())"
+            + " seen_at timestamptz NOT NULL DEFAULT now())",
+        "CREATE TABLE IF NOT EXISTS fearland_cosmetics_showcase_admin (id smallint PRIMARY KEY CHECK (id = 1),"
+            + " mode text NOT NULL DEFAULT 'auto', products text NOT NULL DEFAULT '', salt integer NOT NULL DEFAULT 0,"
+            + " changed_by text NOT NULL DEFAULT '', changed_at timestamptz NOT NULL DEFAULT now(), version bigint NOT NULL DEFAULT 0)"
     );
 
     private Schema() {

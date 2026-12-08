@@ -122,6 +122,7 @@ final class ShopPage {
         switch (card.state()) {
             case LOCKED -> p.price(y + 38, tx, e.price(), p.snap.balance() >= e.price() ? F_CASH : F_RED);
             case OWNED -> p.text(y + 38, tx, "Adquirido", F_GREEN);
+            case ACCESS -> p.text(y + 38, tx, "Acesso total", F_GREEN);
             case EQUIPPED -> p.text(y + 38, tx, "Equipado", F_GREEN);
         }
         s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(i)), p.tips.entry(e, card.state(), p.snap.symbol()));
@@ -148,7 +149,7 @@ final class ShopPage {
             p.button(189, bx, 114, p.snap.balance() >= e.price() ? "verde" : "off", "COMPRAR", -1,
                     p.click(player -> p.actions.buy(player, p.state, id)), null);
         } else {
-            p.button(189, bx, 114, "off", sel.state() == OwnState.LOCKED ? "INDISPONÍVEL" : "ADQUIRIDO", -1, null, null);
+            p.button(189, bx, 114, "off", sel.state() == OwnState.LOCKED ? "INDISPONÍVEL" : sel.state() == OwnState.ACCESS ? "ACESSO TOTAL" : "ADQUIRIDO", -1, null, null);
         }
         if (e.physical()) {
             p.button(207, bx, 114, "escuro", "PRÉVIA", -1,

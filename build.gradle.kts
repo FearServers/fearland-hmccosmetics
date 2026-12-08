@@ -125,6 +125,16 @@ bukkit {
             "cmd.hiddenreasons.other", "cmd.clearhiddenreasons.other"
         )
 
+        // FearLand Cosmetics: exact nodes, neither implies the other and neither has children
+        register("fearland.cosmetics.all") {
+            description = "Use any catalog cosmetic without buying it (no Cash, no ownership row)"
+            default = Default.FALSE
+        }
+        register("fearland.cosmetics.admin") {
+            description = "Administer the rotating Vitrine (/cosmeticos admin)"
+            default = Default.OP
+        }
+
         for (node in everyone) register("hmccosmetics.$node") { default = Default.TRUE }
         for (node in operators) register("hmccosmetics.$node") { default = Default.OP }
     }

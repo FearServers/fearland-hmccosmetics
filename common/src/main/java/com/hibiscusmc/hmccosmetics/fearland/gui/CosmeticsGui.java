@@ -1,6 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
+import com.hibiscusmc.hmccosmetics.fearland.Permissions;
+import com.hibiscusmc.hmccosmetics.fearland.service.AdminCommands;
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Notice;
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
@@ -273,6 +275,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     private final class Executor implements TabExecutor {
         @Override
         public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+            if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
+                AdminCommands.run(plugin, sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+                return true;
+            }
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("Só um jogador pode abrir os cosméticos.");
                 return true;
@@ -293,8 +299,12 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         @Override
         public @NotNull List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
             List<String> out = new ArrayList<>();
+            if (args.length >= 1 && args[0].equalsIgnoreCase("admin")) {
+                return AdminCommands.complete(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+            }
             if (args.length == 1) {
                 for (Tab t : Tab.values()) if (t.id().startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(t.id());
+                if ("admin".startsWith(args[0].toLowerCase(Locale.ROOT)) && sender.hasPermission(Permissions.ADMIN)) out.add("admin");
             }
             return out;
         }

@@ -89,6 +89,11 @@ public interface CosmeticsService {
         return Optional.empty();
     }
 
+    /** The shared admin of the rotating Vitrine ({@code /cosmeticos admin}); null when the backend has none. */
+    default @org.jetbrains.annotations.Nullable ShowcaseAdminService showcaseAdmin() {
+        return null;
+    }
+
     final class Holder {
         static volatile CosmeticsService instance;
 

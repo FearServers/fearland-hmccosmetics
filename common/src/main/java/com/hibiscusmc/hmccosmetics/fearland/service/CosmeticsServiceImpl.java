@@ -4,6 +4,7 @@ import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetics;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
+import com.hibiscusmc.hmccosmetics.fearland.Permissions;
 import com.hibiscusmc.hmccosmetics.fearland.catalog.Catalog;
 import com.hibiscusmc.hmccosmetics.fearland.catalog.CatalogReader;
 import com.hibiscusmc.hmccosmetics.fearland.economy.EconomyGateway;
@@ -68,6 +69,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private final Supplier<Instant> clock;
     private final Ownership ownership = new Ownership();
     private final Purchases purchases;
+    private final ShowcaseAdminService admin;
     private final Set<UUID> online = ConcurrentHashMap.newKeySet();
     private final java.util.concurrent.atomic.AtomicBoolean legacyWarned = new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -91,6 +93,18 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         this.purchaseExecutor = purchaseExecutor;
         this.clock = clock;
         this.purchases = new Purchases(store, economy, ownership, log, this::invalidateRanking);
+        this.admin = new ShowcaseAdminService(store, executor, clock, this::scheduleNow,
+            id -> entry(id).map(CatalogEntry::sold).orElse(false), log);
+    }
+
+    /** The admin of the rotating Vitrine (shared state in PostgreSQL); {@link #showcase} already uses it. */
+    public @NotNull ShowcaseAdminService admin() {
+        return admin;
+    }
+
+    @Override
+    public @NotNull ShowcaseAdminService showcaseAdmin() {
+        return admin;
     }
 
     /** Installs the supplier that rebuilds the Vitrine schedule from {@code shop.yml}; called on start and on reload. */
@@ -172,7 +186,13 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         Optional<CatalogEntry> entry = entry(cosmeticId);
         if (entry.isEmpty()) return OwnState.LOCKED;
         if (equipped(player, entry.get())) return OwnState.EQUIPPED;
-        return ownership.owns(player.getUniqueId(), entry.get()) ? OwnState.OWNED : OwnState.LOCKED;
+        if (ownership.owns(player.getUniqueId(), entry.get())) return OwnState.OWNED;
+        return allAccess(player) ? OwnState.ACCESS : OwnState.LOCKED;
+    }
+
+    /** {@code fearland.cosmetics.all}, the exact node: use any catalog cosmetic without owning it (no row, no Cash). */
+    private static boolean allAccess(@Nullable Player player) {
+        return player != null && player.hasPermission(Permissions.ALL);
     }
 
     private boolean equipped(Player player, CatalogEntry entry) {
@@ -213,7 +233,8 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     /** Why the player cannot wear the cosmetic right now, or null when they can. */
     private @Nullable EquipResult refusal(UUID player, CatalogEntry entry) {
         boolean ultra = entry.category() == Category.TAG_ULTRA && ultra(player);
-        return EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), entry.category(), ultra);
+        Player online = Bukkit.getPlayer(player);
+        return EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), allAccess(online), entry.category(), ultra);
     }
 
     /** One per category: the other slots of the category (the three accessory slots) are cleared first. */
@@ -261,8 +282,13 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
 
     // ---- shop
 
+    /** The effective selection: the schedule combined with the shared admin state (reroll, manual list). */
     @Override
     public @NotNull Showcase showcase(@NotNull Instant now) {
+        return admin.showcase(now);
+    }
+
+    private @NotNull ShowcaseSchedule scheduleNow() {
         ShowcaseSchedule active = showcaseSchedule;
         if (active == null) {
             try {
@@ -273,7 +299,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             if (active == null) active = new ShowcaseSchedule(java.time.Duration.ofHours(24), Instant.EPOCH, 0, 0, List.of());
             showcaseSchedule = active;
         }
-        return active.at(now);
+        return active;
     }
 
     // ---- presets
@@ -361,7 +387,48 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             equip(user, entry, cosmetic);
             equipped++;
         }
+        sweep(player);
         return equipped;
+    }
+
+    // ---- fearland.cosmetics.all
+
+    /** Every online player, main thread: the periodic check that removes what is no longer owned nor covered by {@code .all}. */
+    public void sweepAccess() {
+        for (UUID uuid : online) {
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null) sweep(player);
+        }
+    }
+
+    /**
+     * Takes off the worn catalog cosmetics that are not truly owned (a row, or origin gratis) once the player has no
+     * {@code fearland.cosmetics.all}; owned ones stay. A player whose ownership is not loaded is skipped (see
+     * {@link EquipRules#mustRemove}). Main thread.
+     */
+    void sweep(Player player) {
+        UUID uuid = player.getUniqueId();
+        CosmeticUser user = CosmeticUsers.getUser(uuid);
+        if (user == null) return;
+        boolean loaded = ownership.loaded(uuid);
+        boolean all = allAccess(player);
+        if (!loaded || all) return;
+        List<String> removed = new ArrayList<>();
+        for (Category category : Category.values()) {
+            for (CosmeticSlot slot : category.slots()) {
+                Cosmetic worn = user.getCosmetic(slot);
+                if (worn == null) continue;
+                Optional<CatalogEntry> entry = entry(worn.getId());
+                if (entry.isEmpty() || !EquipRules.mustRemove(true, ownership.owns(uuid, entry.get()), false)) continue;
+                user.removeCosmeticSlot(slot);
+                removed.add(entry.get().name());
+            }
+        }
+        if (!removed.isEmpty()) {
+            player.sendMessage(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(
+                "<#e22c27>Perdeste o acesso total.</#e22c27> <#cbd1d7>Foi removido: " + String.join(", ",
+                    removed.stream().map(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()::escapeTags).toList()) + "</#cbd1d7>"));
+        }
     }
 
     // ---- ranking
@@ -477,7 +544,17 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             Set<Integer> slots = db.unlockedSlots(uuid);
             ownership.put(uuid, new Ownership.Player(owned, presets, slots));
             if (!online.contains(uuid)) ownership.forget(uuid); // left while the load was running
-        }, executor).exceptionally(error -> {
+        }, executor).thenRun(() -> {
+            try {
+                // loaded: anything worn that is neither owned nor covered by .all comes off (stored equipment, lost permission)
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    Player current = Bukkit.getPlayer(uuid);
+                    if (current != null && online.contains(uuid)) sweep(current);
+                });
+            } catch (RuntimeException e) { // plugin disabling
+                log.warning("Access check of " + name + " not scheduled: " + e.getMessage());
+            }
+        }).exceptionally(error -> {
             boolean again = attempt < LOAD_ATTEMPTS;
             log.log(Level.WARNING, "Could not load the cosmetics of " + name + " (attempt " + attempt + "/" + LOAD_ATTEMPTS
                 + "; until it works the player owns only free cosmetics" + (again ? ", retrying" : ", giving up") + "): " + error.getMessage());
