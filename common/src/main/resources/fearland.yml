@@ -31,7 +31,9 @@ presets:
 auras:
   show-to-owner: true          # false: the wearer does not see their own aura
 combat:
-  cooldown-ms: 500             # at most one kill effect and one death effect per player in this time
+  cooldown-ms: 500             # each victim plays its kill/death effects at most once in this time (vanilla death + duel elimination)
+effects:
+  max-displays: 160            # temporary Display entities of effects alive at once on this server (24 per playback)
 join-messages:
   enabled: true
   repeat-after-minutes: 30     # a player is announced once per window on this server (memory only)

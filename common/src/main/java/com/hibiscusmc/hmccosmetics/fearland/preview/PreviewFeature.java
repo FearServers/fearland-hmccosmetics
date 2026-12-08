@@ -9,7 +9,11 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.fearland.effect.AuraFeature;
+import com.hibiscusmc.hmccosmetics.fearland.combat.CombatEffects;
 import com.hibiscusmc.hmccosmetics.fearland.effect.EffectCatalog;
+import com.hibiscusmc.hmccosmetics.fearland.effect.Orbit;
+import com.hibiscusmc.hmccosmetics.fearland.effect.OrbitSpec;
+import com.hibiscusmc.hmccosmetics.fearland.effect.TrailFeature;
 import com.hibiscusmc.hmccosmetics.fearland.entity.CommandBinding;
 import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandEntities;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
@@ -21,6 +25,9 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.EntityEffect;
+import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -73,6 +80,9 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         "space", "<#e22c27>Não há espaço à tua frente para a prévia.",
         "busy", "<#e22c27>Não podes ver uma prévia agora."
     );
+
+    /** Ticks of one kill/death demonstration round. */
+    static final int COMBAT_CYCLE = 60;
 
     private final Map<UUID, Preview> previews = new HashMap<>();
     private Plugin plugin;
@@ -249,6 +259,9 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         Mannequin npc;
         int tick;
         @Nullable ArmorStand carried;
+        @Nullable Mannequin victim;
+        @Nullable Orbit orbit;
+        boolean airborne;
         double walked;
 
         Preview(Player viewer, Cosmetic cosmetic, Location origin, int duration, double maxDistance) {
@@ -271,13 +284,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         }
 
         void begin() {
-            PlayerProfile profile = viewer.getPlayerProfile();
-            npc = spawn(origin, Mannequin.class, m -> {
-                m.setProfile(ResolvableProfile.resolvableProfile(profile));
-                m.setImmovable(true);
-                m.setDescription(Component.text("Prévia", TextColor.color(0x848c94)));
-                m.setRotation(origin.getYaw(), 0);
-            });
+            npc = mannequin(origin, true);
             CosmeticSlot slot = cosmetic.getSlot();
             FearlandCosmetic fc = cosmetic instanceof FearlandCosmetic f ? f : null;
             switch (slot.getName()) {
@@ -296,16 +303,42 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                 }
                 case "BALLOON" -> balloon();
                 case "JUMP" -> npc.setGravity(true);
+                case "AURA" -> {
+                    OrbitSpec spec = fc == null ? null : AuraFeature.orbitOf(fc);
+                    if (spec != null) {
+                        orbit = Orbit.spawn(plugin, fc.getId(), spec, npc.getLocation(), viewer, null);
+                        if (orbit != null) cleanups.add(orbit::remove);
+                    }
+                }
+                case "KILL_EFFECT" -> {
+                    npc.getEquipment().setItemInMainHand(new ItemStack(Material.IRON_SWORD));
+                    face(npc, victimSpot());
+                }
                 default -> {
                 }
             }
         }
 
+        /** A mannequin of the demonstration: the viewer's skin ({@code self}) or the default one (the victim). */
+        private Mannequin mannequin(Location at, boolean self) {
+            PlayerProfile profile = viewer.getPlayerProfile();
+            return spawn(at, Mannequin.class, m -> {
+                if (self) m.setProfile(ResolvableProfile.resolvableProfile(profile));
+                m.setImmovable(true);
+                m.setDescription(Component.text(self ? "Prévia" : "Vítima", TextColor.color(0x848c94)));
+                m.setRotation(at.getYaw(), 0);
+            });
+        }
+
         void step() {
             tick++;
-            if (npc == null || !npc.isValid()) return;
             CosmeticSlot slot = cosmetic.getSlot();
             FearlandCosmetic fc = cosmetic instanceof FearlandCosmetic f ? f : null;
+            if (fc != null && (slot == CosmeticSlot.KILL_EFFECT || slot == CosmeticSlot.DEATH_EFFECT)) {
+                combat(fc, slot == CosmeticSlot.KILL_EFFECT);
+                return;
+            }
+            if (npc == null || !npc.isValid()) return;
             switch (slot.getName()) {
                 case "HELMET", "BACKPACK", "OFFHAND" -> turn(3f); // show it from every side
                 case "BALLOON" -> {
@@ -313,24 +346,91 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                     if (carried != null) bob(carried);
                 }
                 case "AURA" -> {
-                    if (fc != null && tick % 5 == 0) AuraFeature.playRound(fc, npc.getLocation(), tick / 5);
+                    if (fc != null && tick % AuraFeature.PERIOD_TICKS == 0) AuraFeature.playRound(fc, npc.getLocation(), tick / AuraFeature.PERIOD_TICKS, viewer);
+                    if (orbit != null && tick % Orbit.UPDATE_TICKS == 0) orbit.update(npc.getLocation());
                 }
                 case "TRAIL" -> trail(fc);
-                case "JUMP" -> {
-                    if (fc != null && tick % 30 == 10 && npc.isOnGround()) {
-                        npc.setVelocity(new Vector(0, 0.42, 0));
-                        EffectCatalog.sequence(fc).playAt(plugin, npc.getLocation());
+                case "JUMP" -> jump(fc);
+                default -> {
+                }
+            }
+        }
+
+        private void jump(@Nullable FearlandCosmetic fc) {
+            if (fc == null) return;
+            boolean land = TrailFeature.landTrigger(fc);
+            if (tick % 30 == 10 && npc.isOnGround()) {
+                npc.setVelocity(new Vector(0, 0.42, 0));
+                airborne = true;
+                if (!land) EffectCatalog.sequence(fc).playAt(plugin, npc.getLocation(), List.of(viewer));
+            } else if (airborne && tick % 30 > 13 && npc.isOnGround()) {
+                airborne = false;
+                if (land) EffectCatalog.sequence(fc).playAt(plugin, npc.getLocation(), List.of(viewer));
+            }
+        }
+
+        /**
+         * A true demonstration of a kill/death effect, repeated every {@value #COMBAT_CYCLE} ticks: the attacker
+         * (the viewer's mannequin, for a kill) swings, the victim (a second mannequin for a kill, the viewer's own for
+         * a death) is hurt, falls with the client's death animation and the combat playback runs at its spot, only
+         * for the viewer; the victim then disappears and comes back for the next round. Nobody is damaged.
+         */
+        private void combat(FearlandCosmetic fc, boolean kill) {
+            int phase = tick % COMBAT_CYCLE;
+            Mannequin target = kill ? victim : npc;
+            switch (phase) {
+                case 1 -> {
+                    if (kill && (victim == null || !victim.isValid())) {
+                        victim = mannequin(victimSpot(), false);
+                        face(victim, origin);
+                    } else if (!kill && (npc == null || !npc.isValid())) {
+                        npc = mannequin(origin, true);
                     }
                 }
-                case "KILL_EFFECT", "DEATH_EFFECT" -> {
-                    if (fc != null && tick % 50 == 15) {
-                        if (slot == CosmeticSlot.DEATH_EFFECT || slot == CosmeticSlot.KILL_EFFECT) npc.playHurtAnimation(0);
-                        EffectCatalog.sequence(fc).playAt(plugin, npc.getLocation());
-                    }
+                case 12 -> {
+                    if (kill && npc != null && npc.isValid()) npc.swingMainHand();
+                }
+                case 14 -> {
+                    if (target != null && target.isValid()) target.playHurtAnimation(0);
+                }
+                case 18 -> {
+                    if (target == null || !target.isValid()) return;
+                    fall(target);
+                    CombatEffects.play(plugin, kill ? CombatEffects.Kind.KILL : CombatEffects.Kind.DEATH, fc,
+                        target.getLocation(), List.of(viewer));
+                }
+                case 40 -> {
+                    if (target == null || !target.isValid()) return;
+                    Location at = target.getLocation().add(0, 0.6, 0);
+                    viewer.spawnParticle(Particle.POOF, at, 8, 0.25, 0.3, 0.25, 0.02);
+                    entities.remove(target);
+                    FearlandEntities.remove(target);
                 }
                 default -> {
                 }
             }
+        }
+
+        /** The client's death animation (tips over, red), else lying down. */
+        @SuppressWarnings("removal") // DEATH is the only API way to send the death status to a living entity
+        private void fall(Mannequin target) {
+            try {
+                target.playEffect(EntityEffect.DEATH);
+            } catch (IllegalArgumentException | UnsupportedOperationException e) {
+                if (Mannequin.validPoses().contains(Pose.SLEEPING)) target.setPose(Pose.SLEEPING, true);
+            }
+        }
+
+        /** Where the kill demonstration's victim stands: beside the mannequin, both seen from the side by the viewer. */
+        private Location victimSpot() {
+            return side(1.6);
+        }
+
+        private void face(Mannequin entity, Location target) {
+            Location at = entity.getLocation();
+            float yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - at.getX()), target.getZ() - at.getZ()));
+            entity.setRotation(yaw, 0);
+            entity.setBodyYaw(yaw);
         }
 
         private void turn(float degrees) {
@@ -358,7 +458,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             walked += from.distance(to);
             if (fc != null && walked >= Math.max(0.1, fc.node("min-distance").getDouble(0.5))) {
                 walked = 0;
-                EffectCatalog.sequence(fc).playAt(plugin, to);
+                EffectCatalog.sequence(fc).playAt(plugin, to, List.of(viewer));
             }
         }
 

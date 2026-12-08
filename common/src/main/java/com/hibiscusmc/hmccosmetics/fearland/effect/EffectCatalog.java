@@ -18,5 +18,6 @@ public final class EffectCatalog {
 
     public static void clear() {
         SEQUENCES.clear();
+        EffectMaterials.clear();
     }
 }

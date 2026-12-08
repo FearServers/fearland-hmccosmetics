@@ -44,6 +44,19 @@ public final class PlayerGate {
         return cosmetic(user, slot);
     }
 
+    /**
+     * For kill/death effects, which play at a location rather than on the player: only vanish suppresses them. The
+     * victim is often already dead, a spectator or in a world where HMCC hides worn cosmetics (duel arenas); those
+     * must not cancel the effect.
+     */
+    public static @Nullable FearlandCosmetic wornForCombat(@NotNull Player player, @NotNull CosmeticSlot slot) {
+        Category category = Category.of(slot);
+        if (category == null || !FearlandSettings.get().enabled(category)) return null;
+        CosmeticUser user = CosmeticUsers.getUser(player);
+        if (user == null || user.isHidden(CosmeticUser.HiddenReason.VANISH)) return null;
+        return cosmetic(user, slot);
+    }
+
     private static boolean visible(Player player) {
         return player.getGameMode() != GameMode.SPECTATOR && !player.isInvisible();
     }

@@ -4,9 +4,12 @@ import me.lojosho.shaded.configurate.ConfigurationNode;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.logging.Level;
@@ -18,7 +21,7 @@ import java.util.logging.Logger;
  */
 public final class EffectSequence {
 
-    public static final int MAX_STEPS = 20;
+    public static final int MAX_STEPS = 30;
     public static final int MAX_DELAY_TICKS = 1200;
     public static final EffectSequence EMPTY = new EffectSequence(List.of());
 
@@ -81,8 +84,18 @@ public final class EffectSequence {
 
     /** Plays every step at a fixed anchor ({@code anchor} is copied: later delayed steps ignore its movement). */
     public void playAt(@NotNull Plugin plugin, @NotNull Location anchor) {
+        playAt(plugin, anchor, null);
+    }
+
+    /**
+     * Like {@link #playAt(Plugin, Location)}; a non-null {@code viewers} restricts particles, sounds and displays to
+     * those players (previews). Displays share one {@link EffectDisplays.Budget} per playback.
+     */
+    public void playAt(@NotNull Plugin plugin, @NotNull Location anchor, @Nullable Collection<? extends Player> viewers) {
         if (steps.isEmpty()) return;
         Location fixed = anchor.clone();
-        run(plugin, spec -> spec.play(fixed));
+        List<Player> only = viewers == null ? null : List.copyOf(viewers);
+        EffectDisplays.Budget budget = EffectDisplays.Budget.sequence();
+        run(plugin, spec -> spec.play(plugin, fixed, null, only, budget));
     }
 }
