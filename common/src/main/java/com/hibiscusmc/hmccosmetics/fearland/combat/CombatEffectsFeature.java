@@ -40,6 +40,7 @@ public final class CombatEffectsFeature implements FearlandFeature, Listener {
     public void start(@NotNull Plugin owner) {
         plugin = owner;
         Bukkit.getPluginManager().registerEvents(this, owner);
+        EffectCatalog.validate(owner.getLogger());
         if (duelEventsAvailable()) {
             try {
                 duelListener = new DuelEliminationListener(this);
@@ -72,6 +73,7 @@ public final class CombatEffectsFeature implements FearlandFeature, Listener {
     @Override
     public void reload() {
         EffectCatalog.clear();
+        if (plugin != null) EffectCatalog.validate(plugin.getLogger());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
