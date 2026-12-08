@@ -40,6 +40,7 @@ public final class ItemTips implements Tips {
         lore.add(line("Estado: " + switch (state) {
             case LOCKED -> "Bloqueado";
             case OWNED -> "Adquirido";
+            case ACCESS -> "Acesso total";
             case EQUIPPED -> "Equipado";
         }, state == OwnState.LOCKED ? DIM : NamedTextColor.GREEN));
         lore.add(line("Como obter: " + entry.origin().title(), GRAY));
