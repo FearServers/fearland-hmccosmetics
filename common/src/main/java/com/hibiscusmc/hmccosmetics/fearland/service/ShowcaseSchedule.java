@@ -33,6 +33,7 @@ public final class ShowcaseSchedule {
     private final List<String> pool;
 
     private long cachedN = -1;
+    private int cachedSalt;
     private List<String> cached = List.of();
 
     public ShowcaseSchedule(@NotNull Duration period, @NotNull Instant epoch, int size, long seed, @NotNull List<String> pool) {
@@ -45,9 +46,23 @@ public final class ShowcaseSchedule {
     }
 
     public @NotNull Showcase at(@NotNull Instant now) {
+        return at(now, 0);
+    }
+
+    /** The selection with an admin reroll {@code salt} added to the seed ({@code seed + n + salt}); salt 0 is the plain schedule. */
+    public @NotNull Showcase at(@NotNull Instant now, int salt) {
         long n = number(now);
         Instant start = epoch.plus(period.multipliedBy(n));
-        return new Showcase(n, start, start.plus(period), products(n));
+        return new Showcase(n, start, start.plus(period), products(n, salt));
+    }
+
+    public int size() {
+        return size;
+    }
+
+    /** The pool the schedule draws from (sellable catalog ids of {@code shop.yml}). */
+    public @NotNull List<String> pool() {
+        return pool;
     }
 
     long number(Instant now) {
@@ -55,34 +70,39 @@ public final class ShowcaseSchedule {
         return Duration.between(epoch, now).dividedBy(period);
     }
 
-    synchronized List<String> products(long n) {
+    List<String> products(long n) {
+        return products(n, 0);
+    }
+
+    synchronized List<String> products(long n, int salt) {
         if (size == 0 || pool.isEmpty()) return List.of();
         if (pool.size() <= size) return pool;
         long from = n - (n % CHECKPOINT);
         List<String> current;
         long at;
-        if (cachedN >= from && cachedN <= n) {
+        if (cachedSalt == salt && cachedN >= from && cachedN <= n) {
             current = cached;
             at = cachedN;
         } else {
-            current = draw(from, List.of());
+            current = draw(from, List.of(), salt);
             at = from;
         }
-        for (long i = at + 1; i <= n; i++) current = draw(i, current);
+        for (long i = at + 1; i <= n; i++) current = draw(i, current, salt);
         cachedN = n;
+        cachedSalt = salt;
         cached = current;
         return current;
     }
 
-    private List<String> draw(long n, List<String> previous) {
+    private List<String> draw(long n, List<String> previous, int salt) {
         List<String> candidates = new ArrayList<>(pool);
         candidates.removeAll(previous);
         if (candidates.size() < size) { // the pool cannot avoid a repeat: keep the previous ones last
             List<String> rest = new ArrayList<>(previous);
-            Collections.shuffle(rest, new Random(seed + n));
+            Collections.shuffle(rest, new Random(seed + n + salt));
             candidates.addAll(rest);
         } else {
-            Collections.shuffle(candidates, new Random(seed + n));
+            Collections.shuffle(candidates, new Random(seed + n + salt));
         }
         return List.copyOf(candidates.subList(0, size));
     }

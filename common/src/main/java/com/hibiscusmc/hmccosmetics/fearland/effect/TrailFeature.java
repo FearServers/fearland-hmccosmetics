@@ -23,7 +23,8 @@ import java.util.UUID;
 /**
  * TRAIL: emitted from {@link PlayerMoveEvent} only when the position changed and the player travelled at least
  * {@code min-distance} (default 0.5) since the last emission; nothing while standing still. JUMP: Paper's
- * {@link PlayerJumpEvent}. Both accept {@code effect} or {@code effects}.
+ * {@link PlayerJumpEvent} ({@code trigger: jump}, default) or the landing after it ({@code trigger: land},
+ * {@link LandTracker}); visual only. Both accept {@code effect} or {@code effects}.
  */
 public final class TrailFeature implements FearlandFeature, Listener {
 
@@ -33,6 +34,7 @@ public final class TrailFeature implements FearlandFeature, Listener {
     private final CosmeticCache<Trail> trails = new CosmeticCache<>(cosmetic ->
         new Trail(EffectCatalog.sequence(cosmetic), Math.max(0.1, cosmetic.node("min-distance").getDouble(0.5))));
     private final Map<UUID, TrailThrottle> throttles = new HashMap<>();
+    private final LandTracker lands = new LandTracker();
     private Plugin plugin;
 
     @Override
@@ -45,6 +47,7 @@ public final class TrailFeature implements FearlandFeature, Listener {
     public void stop() {
         HandlerList.unregisterAll(this);
         throttles.clear();
+        lands.clear();
     }
 
     @Override
@@ -57,6 +60,7 @@ public final class TrailFeature implements FearlandFeature, Listener {
     public void onMove(PlayerMoveEvent event) {
         if (!event.hasChangedPosition()) return;
         Player player = event.getPlayer();
+        if (lands.airborne(player.getUniqueId())) land(player, event.getTo());
         FearlandCosmetic cosmetic = PlayerGate.worn(player, CosmeticSlot.TRAIL);
         if (cosmetic == null) return;
         Trail trail = trails.get(cosmetic);
@@ -72,11 +76,26 @@ public final class TrailFeature implements FearlandFeature, Listener {
     public void onJump(PlayerJumpEvent event) {
         Player player = event.getPlayer();
         FearlandCosmetic cosmetic = PlayerGate.worn(player, CosmeticSlot.JUMP);
-        if (cosmetic != null) EffectCatalog.sequence(cosmetic).playAt(plugin, event.getFrom());
+        if (cosmetic == null) return;
+        if (landTrigger(cosmetic)) lands.jumped(player.getUniqueId(), System.currentTimeMillis());
+        else EffectCatalog.sequence(cosmetic).playAt(plugin, event.getFrom());
+    }
+
+    private void land(Player player, Location to) {
+        @SuppressWarnings("deprecation") boolean onGround = player.isOnGround(); // client-claimed: enough for a visual
+        if (!lands.landed(player.getUniqueId(), onGround, System.currentTimeMillis())) return;
+        FearlandCosmetic cosmetic = PlayerGate.worn(player, CosmeticSlot.JUMP);
+        if (cosmetic != null && landTrigger(cosmetic)) EffectCatalog.sequence(cosmetic).playAt(plugin, to);
+    }
+
+    /** {@code trigger: land} (else the default {@code jump}). */
+    public static boolean landTrigger(@NotNull FearlandCosmetic cosmetic) {
+        return "land".equalsIgnoreCase(cosmetic.node("trigger").getString("jump"));
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         throttles.remove(event.getPlayer().getUniqueId());
+        lands.forget(event.getPlayer().getUniqueId());
     }
 }

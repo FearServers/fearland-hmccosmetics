@@ -230,7 +230,7 @@ final class Pages {
     static String stateMark(OwnState state) {
         return switch (state) {
             case LOCKED -> "est_bloq";
-            case OWNED -> "est_adq";
+            case OWNED, ACCESS -> "est_adq";
             case EQUIPPED -> "est_equip";
         };
     }
@@ -239,6 +239,7 @@ final class Pages {
         return switch (state) {
             case LOCKED -> "Bloqueado";
             case OWNED -> "Adquirido";
+            case ACCESS -> "Acesso total";
             case EQUIPPED -> "Equipado";
         };
     }
@@ -367,7 +368,7 @@ final class Pages {
         switch (sel.state()) {
             case EQUIPPED -> p.button(y, x, w, "escuro", "REMOVER", -1,
                     p.click(player -> p.actions.toggle(player, p.state, id)), null);
-            case OWNED -> p.button(y, x, w, ultraBlocked ? "off" : "verde", ultraBlocked ? "REQUER ULTRA" : "EQUIPAR", -1,
+            case OWNED, ACCESS -> p.button(y, x, w, ultraBlocked ? "off" : "verde", ultraBlocked ? "REQUER ULTRA" : "EQUIPAR", -1,
                     p.click(player -> p.actions.toggle(player, p.state, id)), ultraBlocked ? p.tip("Requer VIP Ultra") : null);
             case LOCKED -> {
                 if (vitrineOnly(p.snap, e)) {

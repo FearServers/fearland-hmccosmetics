@@ -1,0 +1,94 @@
+package com.hibiscusmc.hmccosmetics.fearland.effect;
+
+import me.lojosho.shaded.configurate.ConfigurationNode;
+import org.bukkit.Color;
+import org.bukkit.entity.Display;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * A temporary Display entity of one effect step ({@code display:}); see {@link EffectDisplays} for the spawning.
+ * <pre>
+ * display:
+ *   type: item                 # item|block|text
+ *   item: "nexo:cosm_crown"    # or minecraft:&lt;item&gt;
+ *   block: "minecraft:black_concrete"
+ *   text: "&lt;#fcc850&gt;✦"        # MiniMessage from the catalog
+ *   scale: [0.6, 0.6, 0.6]     # or a number
+ *   to-scale: [1.2, 1.2, 1.2]  # default: scale
+ *   rise: 0.8                  # blocks risen during the life
+ *   spin: 360                  # degrees around Y during the life
+ *   life: 30                   # ticks, 5..100
+ *   billboard: fixed           # fixed|center|vertical|horizontal
+ *   glow: "#ffd866"
+ *   brightness: 15             # 0..15
+ * </pre>
+ * Only strings are kept; items and blocks are resolved on first use ({@link EffectMaterials}).
+ */
+public record DisplaySpec(@NotNull Type type, @Nullable String item, @Nullable String block, @Nullable String text,
+                          float @NotNull [] scale, float @NotNull [] toScale, double rise, double spin, int life,
+                          @NotNull Display.Billboard billboard, @Nullable Color glow, int brightness) {
+
+    public static final int MIN_LIFE = 5;
+    public static final int MAX_LIFE = 100;
+    public static final double MAX_SPIN = 1440;
+
+    public enum Type { ITEM, BLOCK, TEXT }
+
+    /** Null when absent. Missing content for the type throws (the step is skipped with a warning). */
+    public static @Nullable DisplaySpec parse(@NotNull ConfigurationNode node) {
+        if (node.virtual()) return null;
+        Type type = Type.valueOf(node.node("type").getString("item").toUpperCase(Locale.ROOT));
+        String item = node.node("item").getString();
+        String block = node.node("block").getString();
+        String text = node.node("text").getString();
+        switch (type) {
+            case ITEM -> require(item, "display.item");
+            case BLOCK -> require(block, "display.block");
+            case TEXT -> require(text, "display.text");
+        }
+        float[] scale = vector(node.node("scale"), type == Type.TEXT ? 1f : 0.5f);
+        float[] toScale = node.node("to-scale").virtual() ? scale.clone() : vector(node.node("to-scale"), scale[0]);
+        String glowText = node.node("glow").getString();
+        Color glow = glowText == null ? null : Color.fromRGB(Integer.parseInt(glowText.replace("#", ""), 16));
+        int brightness = node.node("brightness").virtual() ? -1 : Math.max(0, Math.min(15, node.node("brightness").getInt(15)));
+        return new DisplaySpec(type, item, block, text, scale, toScale,
+            Math.max(-8, Math.min(8, node.node("rise").getDouble(0))),
+            Math.max(-MAX_SPIN, Math.min(MAX_SPIN, node.node("spin").getDouble(0))),
+            Math.max(MIN_LIFE, Math.min(MAX_LIFE, node.node("life").getInt(30))),
+            Display.Billboard.valueOf(node.node("billboard").getString(type == Type.TEXT ? "center" : "fixed").toUpperCase(Locale.ROOT)),
+            glow, brightness);
+    }
+
+    private static void require(String value, String key) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException(key + " is required");
+    }
+
+    /** A number (uniform) or a list of 3; each axis clamped to 0..8. */
+    static float[] vector(ConfigurationNode node, float fallback) {
+        List<? extends ConfigurationNode> list = node.childrenList();
+        if (list.isEmpty()) {
+            float v = clampScale((float) node.getDouble(fallback));
+            return new float[] {v, v, v};
+        }
+        float x = clampScale((float) list.get(0).getDouble(fallback));
+        float y = list.size() > 1 ? clampScale((float) list.get(1).getDouble(fallback)) : x;
+        float z = list.size() > 2 ? clampScale((float) list.get(2).getDouble(fallback)) : x;
+        return new float[] {x, y, z};
+    }
+
+    private static float clampScale(float v) {
+        return Math.max(0f, Math.min(8f, v));
+    }
+
+    /**
+     * Client interpolation slerps rotations the short way, so a spin is split into segments of at most 120 degrees,
+     * each one transformation update; without spin there is a single update.
+     */
+    public int segments() {
+        return Math.max(1, (int) Math.ceil(Math.abs(spin) / 120.0));
+    }
+}

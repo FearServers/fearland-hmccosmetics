@@ -56,4 +56,19 @@ public interface CosmeticStore {
      * row and ids no longer in the catalog do not count), unordered.
      */
     @NotNull List<RankRow> totals(@NotNull java.util.Collection<String> catalogIds);
+
+    /** The shared admin state of the Vitrine, or empty when nobody ever changed it (automatic). */
+    default @NotNull java.util.Optional<com.hibiscusmc.hmccosmetics.fearland.model.ShowcaseAdminState> showcaseAdmin() {
+        throw new StoreException("This store has no Vitrine admin state", null);
+    }
+
+    /**
+     * One atomic write of the Vitrine admin row: mode, manual products, {@code salt = salt + saltDelta}, who, when
+     * ({@code now()} of the database) and {@code version = version + 1}; creates the row when absent. Last write wins.
+     * Returns the row as stored.
+     */
+    default @NotNull com.hibiscusmc.hmccosmetics.fearland.model.ShowcaseAdminState saveShowcaseAdmin(
+        @NotNull com.hibiscusmc.hmccosmetics.fearland.model.ShowcaseMode mode, @NotNull List<String> products, int saltDelta, @NotNull String changedBy) {
+        throw new StoreException("This store has no Vitrine admin state", null);
+    }
 }

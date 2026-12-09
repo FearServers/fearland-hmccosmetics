@@ -4,5 +4,7 @@ package com.hibiscusmc.hmccosmetics.fearland.model;
 public enum OwnState {
     LOCKED,
     OWNED,
-    EQUIPPED
+    EQUIPPED,
+    /** Not owned, but usable through {@code fearland.cosmetics.all} ("Acesso total"): no purchase, no ownership row. */
+    ACCESS
 }
