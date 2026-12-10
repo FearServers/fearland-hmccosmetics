@@ -49,6 +49,15 @@ public interface CosmeticsService {
     /** Equips, or removes when already equipped; replaces the other cosmetic of the category (one accessory total). */
     @NotNull EquipResult toggle(@NotNull Player player, @NotNull String cosmeticId);
 
+    /** Everything the player wears now, in catalog order of the categories. Ownership is not touched. */
+    @NotNull List<CatalogEntry> equippedEntries(@NotNull Player player);
+
+    /** Removes the cosmetic only when worn: idempotent, never equips (a stale click cannot re-equip). True when it removed. */
+    boolean unequip(@NotNull Player player, @NotNull String cosmeticId);
+
+    /** Removes everything worn, category by category; ownership, purchases and presets stay. Returns how many were removed. */
+    int unequipAll(@NotNull Player player);
+
     /** True if the player may apply Cor da tag Ultra cosmetics (VIP Ultra). */
     boolean ultra(@NotNull Player player);
 
