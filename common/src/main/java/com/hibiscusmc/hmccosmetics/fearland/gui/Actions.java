@@ -12,12 +12,11 @@ public interface Actions {
     /** Equips or removes a cosmetic. */
     void toggle(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId);
 
-    void buy(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId);
+    /** The click of "Confirmar" on {@code state.confirm()}: re-checks, then buys, unlocks or overwrites. */
+    void confirm(@NotNull Player player, @NotNull GuiState state);
 
     /** Starts the NPC preview (closing the dialog) or reports it is unavailable. */
     void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId);
-
-    void unlockPreset(@NotNull Player player, @NotNull GuiState state, int slot);
 
     void savePreset(@NotNull Player player, @NotNull GuiState state, int slot);
 
@@ -32,13 +31,10 @@ public interface Actions {
         public void toggle(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {}
 
         @Override
-        public void buy(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {}
+        public void confirm(@NotNull Player player, @NotNull GuiState state) {}
 
         @Override
         public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {}
-
-        @Override
-        public void unlockPreset(@NotNull Player player, @NotNull GuiState state, int slot) {}
 
         @Override
         public void savePreset(@NotNull Player player, @NotNull GuiState state, int slot) {}

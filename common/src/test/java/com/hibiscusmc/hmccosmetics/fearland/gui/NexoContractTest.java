@@ -41,6 +41,7 @@ class NexoContractTest {
             assertEquals(List.of(), art.problemsAgainst(font));
         }
         for (int dy = 1; dy <= 8; dy++) {
+            assertTrue(Files.exists(fonts.resolve(name + "_y" + dy + ".json")), "the shifted font _y" + dy + " is missing from the pack");
             Path text = fonts.resolve(name + "_t" + dy + ".json");
             assertTrue(Files.exists(text), "the text font " + text.getFileName() + " is missing from the pack");
         }

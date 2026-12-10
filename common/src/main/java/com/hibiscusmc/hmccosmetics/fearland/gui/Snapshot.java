@@ -29,7 +29,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                        @NotNull Map<Category, Count> counts, @NotNull List<Card> cards, @NotNull Map<String, Component> chats,
                        @Nullable Showcase showcase, @NotNull List<Card> products,
                        @NotNull List<PresetView> presets, @NotNull Map<String, CatalogEntry> known,
-                       @Nullable Ranking ranking) {
+                       @Nullable Ranking ranking, @Nullable String nick) {
 
     public record Count(int owned, int total, boolean enabled) {}
 
@@ -83,6 +83,6 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
             }
         }
         return new Snapshot(svc.balance(player), svc.currencySymbol(), svc.ultra(player), now, counts, cards,
-                Map.copyOf(chats), showcase, products, presets, known, state.ranking());
+                Map.copyOf(chats), showcase, products, presets, known, state.ranking(), player == null ? null : player.getName());
     }
 }
