@@ -234,7 +234,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public @NotNull List<CatalogEntry> equippedEntries(@NotNull Player player) {
         List<CatalogEntry> worn = new ArrayList<>();
         for (Category category : Category.values()) {
-            if (!enabledHere(category)) continue;
+            // a category turned off after it was worn still shows, so the player can take it off
             for (CatalogEntry entry : catalog(category)) if (equipped(player, entry)) worn.add(entry);
         }
         return worn;
@@ -257,7 +257,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         CosmeticUser user = CosmeticUsers.getUser(player.getUniqueId());
         if (user == null) return 0;
         int removed = equippedEntries(player).size();
-        for (Category category : Category.values()) if (enabledHere(category)) clear(user, category);
+        for (Category category : Category.values()) clear(user, category);
         return removed;
     }
 
