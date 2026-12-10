@@ -114,10 +114,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             Snapshot snap = Snapshot.collect(service, player, state, Instant.now());
             Sheet sheet = new Sheet(art, Pages.W, Pages.LINES);
             Pages.draw(new Painter(sheet, samples, tips, this, snap, state, player.getUniqueId()));
-            player.showDialog(DialogScreen.dialog(art, "Cosmeticos", sheet));
+            player.showDialog(DialogScreen.dialog(art, Texts.t("gui.titulo"), sheet));
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "could not draw /cosmeticos for " + player.getName(), e);
-            player.sendMessage(net.kyori.adventure.text.Component.text("Não foi possível abrir os cosméticos. Tenta outra vez.", net.kyori.adventure.text.format.NamedTextColor.RED));
+            player.sendMessage(net.kyori.adventure.text.Component.text(Texts.t("gui.erro.abrir"), net.kyori.adventure.text.format.NamedTextColor.RED));
         }
     }
 
@@ -125,7 +125,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         try {
             return CosmeticsService.get();
         } catch (IllegalStateException e) {
-            player.sendMessage(net.kyori.adventure.text.Component.text("Os cosméticos ainda estão a iniciar.", net.kyori.adventure.text.format.NamedTextColor.RED));
+            player.sendMessage(net.kyori.adventure.text.Component.text(Texts.t("gui.erro.iniciando"), net.kyori.adventure.text.format.NamedTextColor.RED));
             return null;
         }
     }
@@ -152,14 +152,37 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         EquipResult result = service.toggle(player, cosmeticId);
         String name = nameOf(service, cosmeticId);
         GuiState next = switch (result) {
-            case EQUIPPED -> with(state, name + " equipado.", true);
-            case REMOVED -> with(state, name + " removido.", true);
-            case NOT_OWNED -> with(state, "Ainda não tens " + name + ".", false);
-            case REQUIRES_ULTRA -> with(state, "Precisas de VIP Ultra para isto.", false);
-            case UNAVAILABLE_HERE -> with(state, "Indisponível neste servidor.", false);
-            case UNKNOWN -> with(state, "Cosmético desconhecido.", false);
+            case EQUIPPED -> with(state, Texts.t("gui.aviso.equipado", name), true);
+            case REMOVED -> with(state, Texts.t("gui.aviso.removido", name), true);
+            case NOT_OWNED -> with(state, Texts.t("gui.aviso.sem-cosmetico", name), false);
+            case REQUIRES_ULTRA -> with(state, Texts.t("gui.aviso.ultra"), false);
+            case UNAVAILABLE_HERE -> with(state, Texts.t("gui.aviso.indisponivel-aqui"), false);
+            case UNKNOWN -> with(state, Texts.t("gui.aviso.desconhecido"), false);
         };
         open(player, next);
+    }
+
+    /**
+     * The click of "Confirmar" (CDR-16). The question is gone from the state before anything runs, so a second click
+     * on the same redraw cannot ask again; what the player was shown is checked against the backend first, and only
+     * then the existing service call runs (it charges once and refuses a purchase already in flight).
+     */
+    @Override
+    public void confirm(@NotNull Player player, @NotNull GuiState state) {
+        Confirm c = state.confirm();
+        CosmeticsService service = service(player);
+        if (c == null || service == null) return;
+        GuiState page = state.withConfirm(null);
+        String refusal = Confirmations.refusal(service, player, c, Instant.now());
+        if (refusal != null) {
+            open(player, with(page, refusal, false));
+            return;
+        }
+        switch (c.kind()) {
+            case BUY -> buy(player, page, c.id());
+            case UNLOCK -> unlockPreset(player, page, c.slot());
+            case UPDATE -> savePreset(player, page, c.slot(), true);
+        }
     }
 
     @Override
@@ -168,23 +191,22 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         if (service == null) return;
         String name = nameOf(service, cosmeticId);
         finish(player, state, () -> service.buy(player, cosmeticId), result -> switch (result) {
-            case SUCCESS -> with(state, "Compraste " + name + ".", true);
-            case ALREADY_OWNED -> with(state, "Já tens " + name + ".", false);
-            case INSUFFICIENT_FUNDS -> with(state, "Saldo insuficiente.", false);
-            case NOT_FOR_SALE -> with(state, name + " não está à venda.", false);
-            case IN_PROGRESS -> with(state, "Já há uma compra a decorrer.", false);
-            case ECONOMY_UNAVAILABLE -> with(state, "A economia não está disponível.", false);
-            case FAILED -> with(state, "A compra falhou. Não foste cobrado.", false);
+            case SUCCESS -> with(state, Texts.t("gui.aviso.comprou", name), true);
+            case ALREADY_OWNED -> with(state, Texts.t("gui.aviso.ja-tem", name), false);
+            case INSUFFICIENT_FUNDS -> with(state, Texts.t("gui.aviso.saldo"), false);
+            case NOT_FOR_SALE -> with(state, Texts.t("gui.aviso.nao-vende", name), false);
+            case IN_PROGRESS -> with(state, Texts.t("gui.aviso.em-andamento"), false);
+            case ECONOMY_UNAVAILABLE -> with(state, Texts.t("gui.aviso.economia"), false);
+            case FAILED -> with(state, Texts.t("gui.aviso.falhou"), false);
             case UNCERTAIN -> uncertain(player, state, PurchaseResult.reference(player.getUniqueId(), cosmeticId));
         });
     }
 
     /** The header line is one short row (the text is cut to fit), so the full message with the reference goes to the chat too. */
     private @NotNull GuiState uncertain(@NotNull Player player, @NotNull GuiState state, @NotNull String reference) {
-        player.sendMessage(net.kyori.adventure.text.Component.text(
-            "Não foi possível confirmar a compra. Não repitas; contacta a equipa com a referência " + reference + ".",
+        player.sendMessage(net.kyori.adventure.text.Component.text(Texts.t("gui.aviso.incerto-chat", reference),
             net.kyori.adventure.text.format.NamedTextColor.RED));
-        return with(state, "Compra por confirmar. Não repitas.", false);
+        return with(state, Texts.t("gui.aviso.incerto"), false);
     }
 
     @Override
@@ -192,23 +214,29 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         CosmeticsService service = service(player);
         if (service == null) return;
         finish(player, state, () -> service.unlockPreset(player, slot), result -> switch (result) {
-            case SUCCESS -> with(state, "Preset " + slot + " desbloqueado.", true);
-            case ALREADY_OWNED -> with(state, "Esse preset já está desbloqueado.", false);
-            case INSUFFICIENT_FUNDS -> with(state, "Saldo insuficiente.", false);
-            case NOT_FOR_SALE -> with(state, "Esse preset não se compra.", false);
-            case IN_PROGRESS -> with(state, "Já há uma compra a decorrer.", false);
-            case ECONOMY_UNAVAILABLE -> with(state, "A economia não está disponível.", false);
-            case FAILED -> with(state, "Falhou. Não foste cobrado.", false);
+            case SUCCESS -> with(state, Texts.t("gui.aviso.preset-desbloqueado", slot), true);
+            case ALREADY_OWNED -> with(state, Texts.t("gui.aviso.preset-ja"), false);
+            case INSUFFICIENT_FUNDS -> with(state, Texts.t("gui.aviso.saldo"), false);
+            case NOT_FOR_SALE -> with(state, Texts.t("gui.aviso.preset-nao-vende"), false);
+            case IN_PROGRESS -> with(state, Texts.t("gui.aviso.em-andamento"), false);
+            case ECONOMY_UNAVAILABLE -> with(state, Texts.t("gui.aviso.economia"), false);
+            case FAILED -> with(state, Texts.t("gui.aviso.preset-falhou"), false);
             case UNCERTAIN -> uncertain(player, state, PurchaseResult.presetReference(player.getUniqueId(), slot));
         });
     }
 
+    /** Saves in an empty slot at once; overwriting a saved preset goes through {@link #confirm} ({@code updated} true). */
     @Override
     public void savePreset(@NotNull Player player, @NotNull GuiState state, int slot) {
+        savePreset(player, state, slot, false);
+    }
+
+    private void savePreset(@NotNull Player player, @NotNull GuiState state, int slot, boolean updated) {
         CosmeticsService service = service(player);
         if (service == null) return;
-        finish(player, state, () -> service.savePreset(player, slot),
-                ok -> ok ? with(state, "Preset " + slot + " guardado.", true) : with(state, "Não foi possível guardar o preset.", false));
+        finish(player, state, () -> service.savePreset(player, slot), ok -> ok
+                ? with(state, Texts.t(updated ? "gui.aviso.preset-atualizado" : "gui.aviso.preset-salvo", slot), true)
+                : with(state, Texts.t("gui.aviso.preset-nao-salvou"), false));
     }
 
     @Override
@@ -216,8 +244,8 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         CosmeticsService service = service(player);
         if (service == null) return;
         finish(player, state, () -> service.applyPreset(player, slot), count -> count > 0
-                ? with(state, "Preset " + slot + " equipado (" + count + ").", true)
-                : with(state, "Nada para equipar neste preset.", false));
+                ? with(state, Texts.t("gui.aviso.preset-equipado", slot, count), true)
+                : with(state, Texts.t("gui.aviso.preset-vazio"), false));
     }
 
     @Override
@@ -227,7 +255,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         if (service.preview(player, cosmeticId)) {
             player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
         } else {
-            open(player, with(state, "A prévia não está disponível agora.", false));
+            open(player, with(state, Texts.t("gui.erro.previa"), false));
         }
     }
 
@@ -247,14 +275,14 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             future = call.get();
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "cosmetics action failed", e);
-            open(player, with(state, "Algo correu mal. Tenta outra vez.", false));
+            open(player, with(state, Texts.t("gui.erro.generico"), false));
             return;
         }
         future.whenComplete((value, error) -> mainThread(() -> {
             GuiState result;
             if (error != null) {
                 plugin.getLogger().log(Level.WARNING, "cosmetics action failed", error);
-                result = with(state, "Algo correu mal. Tenta outra vez.", false);
+                result = with(state, Texts.t("gui.erro.generico"), false);
             } else {
                 result = next.apply(value);
             }
@@ -284,14 +312,14 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 return true;
             }
             if (!(sender instanceof Player player)) {
-                sender.sendMessage("Só um jogador pode abrir os cosméticos.");
+                sender.sendMessage(Texts.t("gui.erro.so-jogador"));
                 return true;
             }
-            Tab tab = Tab.COLECAO;
+            Tab tab = Tab.LOJA;
             if (args.length > 0) {
                 Tab found = Tab.byId(args[0].toLowerCase(Locale.ROOT));
                 if (found == null) {
-                    player.sendMessage(net.kyori.adventure.text.Component.text("Uso: /" + label + " [colecao|loja|presets|top]", net.kyori.adventure.text.format.NamedTextColor.RED));
+                    player.sendMessage(net.kyori.adventure.text.Component.text(Texts.t("gui.erro.uso", label), net.kyori.adventure.text.format.NamedTextColor.RED));
                     return true;
                 }
                 tab = found;
