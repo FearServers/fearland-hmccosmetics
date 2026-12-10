@@ -41,7 +41,7 @@ final class TopPage {
         s.base(5, "v2_pn_tpod");
         s.base(5, "v2_pn_tlist");
         s.base(5, "v2_pn_tbar");
-        if (!Pages.notice(p, 25, 11, 250)) s.textAt(25, 11, Texts.t("gui.top.titulo"), F_GOLD_B);
+        if (!Pages.notice(p, 25, 11, 195)) s.textAt(25, 11, Texts.t("gui.top.titulo"), F_GOLD_B);
         if (ranking != null && !ranking.top().isEmpty()) {
             s.rightAt(25, 200, 369, Texts.t("gui.top.jogadores", Math.min(Ranking.SIZE, ranking.ranked()), ranking.ranked()), F_DIM);
         }

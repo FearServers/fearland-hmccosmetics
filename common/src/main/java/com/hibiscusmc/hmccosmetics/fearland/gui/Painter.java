@@ -116,13 +116,22 @@ final class Painter {
         return STAR_W + 2 + TextWidth.visible(Widgets.cash(amount), false);
     }
 
-    /** A rarity on its plate ({@code v2_etq_*}, 44 x 9), the plate's top left at {@code x, y}. */
+    /** A rarity on its plate ({@code v2_etq_*}, as wide as its text, 9 tall), the plate's top left at {@code x, y}. */
     void rarity(int y, int x, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {
+        int w = rarityWidth(sheet.art(), rarity);
         sheet.plateAt(y, x, "v2_etq_" + rarity.id());
-        sheet.centerAt(y + 1, x + 1, x + RARITY_W - 1, rarity.title().toUpperCase(java.util.Locale.ROOT), F_TEXT);
+        sheet.centerAt(y + 1, x + 1, x + w - 1, rarity.title().toUpperCase(java.util.Locale.ROOT), F_TEXT);
     }
 
-    static final int RARITY_W = 44;
+    static int rarityWidth(@NotNull DialogArt art, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {
+        return art.width("v2_etq_" + rarity.id());
+    }
+
+    /** A name in at most {@code rows} centered lines from {@code y}, whole words; the last line is cut with "..." only when it still does not fit. */
+    void nameLines(int y, int left, int right, @NotNull String name, @NotNull Sheet.Style style, int rows) {
+        java.util.List<String> lines = TextWidth.lines(name, right - left, false, rows);
+        for (int i = 0; i < lines.size(); i++) sheet.centerAt(y + i * 9, left, right, lines.get(i), style);
+    }
 
     // ---- flattened chat samples
 

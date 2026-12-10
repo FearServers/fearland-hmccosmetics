@@ -81,6 +81,15 @@ final class Pages {
         return true;
     }
 
+    /** Like {@link #notice} in up to two rows of 9 px from {@code y} (whole words): a long cosmetic name is not cut. */
+    static boolean notice2(Painter p, int y, int from, int to) {
+        GuiState.Notice notice = p.state.notice();
+        if (notice == null) return false;
+        List<String> lines = TextWidth.lines(notice.text(), to - from, false, 2);
+        for (int i = 0; i < lines.size(); i++) p.sheet.centerAt(y + i * 9, from, to, lines.get(i), notice.good() ? F_GREEN : F_RED);
+        return true;
+    }
+
     // ---- confirmation (CDR-16): the card of the API in the middle of the page
 
     private static void confirmation(Painter p, Confirm c) {

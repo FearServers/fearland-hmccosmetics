@@ -45,6 +45,8 @@ class GuiLayoutTest {
 
     private static void assertSound(Sheet sheet, String what) {
         assertEquals(List.of(), sheet.problems(), what);
+        // the real client wraps a line whose running width passes the body width (an extra row, and a scrollbar at 1280x720)
+        assertTrue(sheet.lineEnds().stream().allMatch(e -> e <= Pages.W), what + " line ends " + sheet.lineEnds());
         sheet.build(); // the spaces and glyphs all exist
     }
 

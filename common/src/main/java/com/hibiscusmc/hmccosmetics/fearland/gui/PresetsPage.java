@@ -57,10 +57,10 @@ final class PresetsPage {
             int shown = Math.min(2, v.cosmetics().size());
             for (int i = 0; i < shown; i++) {
                 String id = v.cosmetics().get(i);
-                s.pieceAt(ARM_Y + 5 + i * 40, x, p.samples.pieces(), p.samples.cardId(id));
+                s.pieceAt(shown == 1 ? ARM_Y + 25 : ARM_Y + 5 + i * 40, x, p.samples.pieces(), p.samples.cardId(id));
             }
         } else if (state.equals("empty")) {
-            s.centerAt(ARM_Y + 40, x + 4, x + BTN_W - 4, Texts.t("gui.presets.vazio-dica"), F_DIM);
+            p.nameLines(ARM_Y + 36, x + 4, x + BTN_W - 4, Texts.t("gui.presets.vazio-dica"), F_DIM, 3);
         }
         s.centerAt(NAME_Y, x, x + BTN_W, TextWidth.fit(Texts.t("gui.presets.titulo", v.slot()), BTN_W, true), v.unlocked() ? F_TEXT_B : F_TEXT2);
         String info = !v.unlocked() ? Texts.t("gui.presets.bloqueado") : v.empty() ? Texts.t("gui.presets.vazio") : count(v.cosmetics().size());

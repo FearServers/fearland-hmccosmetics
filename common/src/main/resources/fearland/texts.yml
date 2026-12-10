@@ -18,7 +18,7 @@ gui:
   estado:
     bloqueado: "Bloqueado"
     adquirido: "Adquirido"
-    acesso: "Acesso total"
+    acesso: "Acesso"
     equipado: "Equipado"
   acao:
     comprar: "Comprar"
@@ -91,7 +91,7 @@ gui:
     fora: "#{0} · fora do Top {1}"
     fora-curto: "Fora do Top {0}"
     sem-posicao: "Sem posição"
-    sem-posicao-dica: "Equipe um cosmético para entrar no ranking."
+    sem-posicao-dica: "Equipe um cosmético."
     sem-dados: "Ainda ninguém tem cosméticos."
     sem-dados-dica: "Seja o primeiro: visite a Coleção."
     indisponivel: "O ranking não está disponível agora."
