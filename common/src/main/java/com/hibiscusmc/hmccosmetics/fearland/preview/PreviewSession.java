@@ -36,7 +36,7 @@ final class PreviewSession {
     final double startX, startY, startZ;
     private final double radiusSquared;
     private final double clickRangeSquared;
-    private final Set<Integer> clickable = new HashSet<>();
+    private final Set<Integer> clickable = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final Deque<Runnable> cleanups = new ArrayDeque<>();
     private final @Nullable Runnable onNormalEnd;
     private final Logger log;
@@ -66,6 +66,10 @@ final class PreviewSession {
     /** Entity ids (NPC, hologram zone) whose click ends the session. */
     void clickable(int entityId) {
         clickable.add(entityId);
+    }
+
+    boolean isClickable(int entityId) {
+        return clickable.contains(entityId);
     }
 
     /** Runs when the session closes, newest first (the packets that were sent last are undone first). Runs now if already closed. */

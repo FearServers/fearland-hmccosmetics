@@ -95,7 +95,8 @@ public final class PreviewFeature implements FearlandFeature, Listener {
     /** Ticks of one kill/death demonstration round. */
     static final int COMBAT_CYCLE = 60;
 
-    private final Map<UUID, Preview> previews = new HashMap<>();
+    private final Map<UUID, Preview> previews = new java.util.concurrent.ConcurrentHashMap<>(); // read by the packet thread too
+    private Object guard; // PacketListener that stops clicks on other plugins' virtual NPCs during a preview
     private Plugin plugin;
     private BukkitTask task;
 
@@ -105,6 +106,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         owner.getServer().getPluginManager().registerEvents(this, owner);
         task = Bukkit.getScheduler().runTaskTimer(owner, this::tick, 1, 1);
         PreviewService.feature = this;
+        if (PreviewPackets.available()) guard = PreviewGuard.register(previews);
         if (owner instanceof org.bukkit.plugin.java.JavaPlugin java) CommandBinding.bind(java, "previa", new CommandHandler());
     }
 
@@ -114,6 +116,8 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         if (task != null) task.cancel();
         task = null;
         HandlerList.unregisterAll(this);
+        if (guard != null) PreviewGuard.unregister(guard);
+        guard = null;
         closeAll(Reason.DISABLE);
     }
 
@@ -371,7 +375,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
 
     // ---- one preview
 
-    private final class Preview {
+    final class Preview {
         final Player viewer;
         final Cosmetic cosmetic;
         final Location origin;

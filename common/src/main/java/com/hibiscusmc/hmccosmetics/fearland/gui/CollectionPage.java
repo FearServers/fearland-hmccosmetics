@@ -188,7 +188,7 @@ final class CollectionPage {
         if (sel.state() == OwnState.LOCKED && e.sold()) {
             p.priceRight(ry, x + w - 5, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
         } else {
-            s.rightAt(ry, x + 60, x + w - 5, Pages.stateTitle(sel.state()), Pages.stateStyle(sel.state()));
+            s.rightAt(ry, x + 38, x + w - 5, Pages.stateTitle(sel.state()), Pages.stateStyle(sel.state()));
         }
         Pages.moreButton(p, e, ry + 11, x, w, 14);
         Pages.previewButton(p, e, ry + 25, x, w, 14);
