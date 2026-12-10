@@ -115,8 +115,8 @@ final class ShopPage {
             Pages.chatLine(p, e, y + 11, x + 9, x + CARD_W - 9, 2);
         }
         p.rarity(y + 41, x + 2, e.rarity());
-        status(p, card, e, y + 41, x + CARD_W - 2);
-        p.nameLines(y + 50, x + 3, x + CARD_W - 3, e.name(), TEXT, 2);
+        status(p, card, e, y + 41, x + CARD_W - 6);
+        p.nameLines(y + 52, x + 3, x + CARD_W - 3, e.name(), TEXT, 1);
         s.hit(y, x, CARD_W, CARD_H - 1, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
@@ -124,9 +124,9 @@ final class ShopPage {
     private static void status(Painter p, Card card, CatalogEntry e, int y, int right) {
         if (card.state() == OwnState.LOCKED) {
             if (e.sold()) p.priceRight(y, right, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
-            else p.sheet.rightAt(y, right - 50, right, Texts.t("gui.estado.bloqueado"), DIM);
+            else p.sheet.rightAt(y, right - 46, right, Texts.t("gui.estado.bloqueado"), DIM);
         } else {
-            p.sheet.rightAt(y, right - 50, right, Pages.stateTitle(card.state()), GREEN);
+            p.sheet.rightAt(y, right - 46, right, Pages.stateTitle(card.state()), GREEN);
         }
     }
 

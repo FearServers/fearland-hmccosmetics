@@ -163,7 +163,7 @@ final class CollectionPage {
         p.rarity(y + 40, x + 1, e.rarity());
         s.artAt(y + 41, x + CARD_W - 9, Pages.stateDot(card.state()));
         Sheet.Style look = card.state() == OwnState.EQUIPPED ? GREEN : card.state() == OwnState.LOCKED ? TEXT2 : TEXT;
-        p.nameLines(y + 50, x + 1, x + CARD_W - 1, e.name(), look, 2);
+        p.nameLines(y + 52, x + 1, x + CARD_W - 1, e.name(), look, 1);
         s.hit(y, x, CARD_W, CARD_H - 2, p.go(p.state.withSelected(e.id())), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
@@ -186,9 +186,9 @@ final class CollectionPage {
         int ry = top + 99;
         p.rarity(ry, x, e.rarity());
         if (sel.state() == OwnState.LOCKED && e.sold()) {
-            p.priceRight(ry, x + w, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
+            p.priceRight(ry, x + w - 5, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
         } else {
-            s.rightAt(ry, x + 60, x + w, Pages.stateTitle(sel.state()), Pages.stateStyle(sel.state()));
+            s.rightAt(ry, x + 60, x + w - 5, Pages.stateTitle(sel.state()), Pages.stateStyle(sel.state()));
         }
         Pages.moreButton(p, e, ry + 11, x, w, 14);
         Pages.previewButton(p, e, ry + 25, x, w, 14);

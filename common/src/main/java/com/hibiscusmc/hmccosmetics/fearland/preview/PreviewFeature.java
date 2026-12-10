@@ -83,7 +83,7 @@ import java.util.logging.Logger;
 public final class PreviewFeature implements FearlandFeature, Listener {
 
     private static final Map<String, String> MESSAGES = Map.of(
-        "chat", "<#fcc850>✦ Cosméticos <#848c94>» <#cbd1d7>A demonstrar: <#fcc850><kind> <name>",
+        "chat", "<#fcc850>✦ Cosméticos <#848c94>» <#cbd1d7>A demonstrar: <#fcc850><kind><name>",
         "unknown", "<#e22c27>Este cosmético não existe.",
         "space", "<#e22c27>Não há espaço à tua frente para a prévia.",
         "busy", "<#e22c27>Não podes ver uma prévia agora."
@@ -133,7 +133,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         if (cosmetic == null) return notice(player, "unknown");
         end(player.getUniqueId(), Reason.REPLACED);
         if (!ChatPreview.physical(cosmetic.getSlot())) {
-            player.sendMessage(message("chat", Placeholder.unparsed("kind", kind(cosmetic.getSlot())), Placeholder.unparsed("name", name(cosmetic))));
+            player.sendMessage(message("chat", Placeholder.unparsed("kind", kindPrefix(cosmetic)), Placeholder.unparsed("name", name(cosmetic))));
             ChatPreview.send(player, cosmetic); // chat categories: the formatted sample, only to the player; no NPC, no session
             return true;
         }
@@ -145,7 +145,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         ConfigurationNode section = FearlandSettings.get().section("preview");
         Location spot = spot(player, section.node("distance").getDouble(3.0));
         if (spot == null) return notice(player, "space");
-        player.sendMessage(message("chat", Placeholder.unparsed("kind", kind(cosmetic.getSlot())), Placeholder.unparsed("name", name(cosmetic))));
+        player.sendMessage(message("chat", Placeholder.unparsed("kind", kindPrefix(cosmetic)), Placeholder.unparsed("name", name(cosmetic))));
         Location here = player.getLocation();
         double radius = Math.max(2, section.node("zone-radius").getDouble(4.0));
         PreviewSession session = new PreviewSession(player.getUniqueId(), here.getWorld().getUID(), here.getX(), here.getY(), here.getZ(),
@@ -192,6 +192,12 @@ public final class PreviewFeature implements FearlandFeature, Listener {
     private static Component message(String key, TagResolver... resolvers) {
         String raw = FearlandSettings.get().section("preview").node("messages", key).getString(MESSAGES.get(key));
         return MiniMessage.miniMessage().deserialize(raw, resolvers);
+    }
+
+    /** The category word and a space, or nothing when the name already starts with it («Balão Azul»). */
+    private static String kindPrefix(Cosmetic cosmetic) {
+        String kind = kind(cosmetic.getSlot());
+        return name(cosmetic).toLowerCase(java.util.Locale.ROOT).startsWith(kind.toLowerCase(java.util.Locale.ROOT)) ? "" : kind + " ";
     }
 
     static @NotNull String kind(@NotNull CosmeticSlot slot) {
