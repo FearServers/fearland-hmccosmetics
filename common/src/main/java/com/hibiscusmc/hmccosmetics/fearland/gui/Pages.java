@@ -217,7 +217,8 @@ final class Pages {
 
     static void previewButton(Painter p, CatalogEntry e, int y, int x, int w, int h) {
         var click = e.physical() ? p.click(player -> p.actions.preview(player, p.state, e.id())) : null;
-        Widgets.button(p.sheet, y, x, w, Widgets.Button.of(Widgets.Tone.NEUTRO, h), Texts.t("gui.acao.previa"), click, p.tip(Texts.t("gui.acao.previa-dica")));
+        Widgets.button(p.sheet, y, x, w, Widgets.Button.of(e.physical() ? Widgets.Tone.NEUTRO : Widgets.Tone.OFF, h), Texts.t("gui.acao.previa"), click,
+                e.physical() ? p.tip(Texts.t("gui.acao.previa-dica")) : null);
     }
 
     static String lower(String s) {
