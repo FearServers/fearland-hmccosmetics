@@ -1,8 +1,11 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.DialogClicks;
+import br.fearland.paper.dialog.Sheet;
+import br.fearland.paper.dialog.TextWidth;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
-import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -12,7 +15,6 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -55,12 +57,6 @@ final class Painter {
     static final Sheet.Style F_RED = Sheet.Style.of(TextColor.color(0xFF7A7A), true);
     static final Sheet.Style F_CASH = Sheet.Style.of(TextColor.color(0xFF9A3D), true);
 
-    // A click works once and for a while: every redraw gives new ones.
-    private static final ClickCallback.Options ONCE = ClickCallback.Options.builder()
-            .uses(1)
-            .lifetime(Duration.ofMinutes(10))
-            .build();
-
     static final int COIN_W = 7;
 
     final Sheet sheet;
@@ -84,10 +80,7 @@ final class Painter {
 
     /** A click for the page's owner only; the callback keeps the UUID, never the Player. */
     @NotNull ClickEvent<?> click(@NotNull Consumer<Player> run) {
-        UUID who = owner;
-        return ClickEvent.callback(audience -> {
-            if (audience instanceof Player player && player.getUniqueId().equals(who)) run.accept(player);
-        }, ONCE);
+        return DialogClicks.owner(owner, run);
     }
 
     /** A click that draws {@code next}. */

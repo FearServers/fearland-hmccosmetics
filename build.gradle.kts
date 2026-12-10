@@ -89,11 +89,12 @@ bukkit {
     libraries = listOf("com.zaxxer:HikariCP:6.3.0", "org.postgresql:postgresql:42.7.7")
     load = PluginLoadOrder.POSTWORLD
     authors = listOf("LoJoSho", "boy0000")
-    depend = listOf("HibiscusCommons")
+    // FearLandAPI provides the shared Dialog engine (br.fearland.paper.dialog) the /cosmeticos dialog draws with
+    depend = listOf("HibiscusCommons", "FearLandAPI")
     softDepend = listOf(
         "Nexo", "BetterHud", "ModelEngine", "Oraxen", "ItemsAdder", "Geary", "HMCColor", "WorldGuard",
         "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco",
-        "FearLandAPI", "FearLandEconomy", "LuckPerms"
+        "FearLandEconomy", "LuckPerms"
     )
 
     commands {

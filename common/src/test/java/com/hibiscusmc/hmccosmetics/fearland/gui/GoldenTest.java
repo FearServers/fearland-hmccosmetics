@@ -1,5 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.Sheet;
+import br.fearland.paper.dialog.DialogArt;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
@@ -25,7 +28,7 @@ import org.junit.jupiter.api.Test;
  */
 class GoldenTest {
 
-    private static final DialogArt ART = DialogArt.bundled();
+    private static final DialogArt ART = GuiArt.bundled();
     private static final SampleArt SAMPLES = SampleArt.bundled();
     private static final Instant NOW = Instant.parse("2026-12-05T12:00:00Z");
 
