@@ -250,7 +250,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
         CosmeticsService service = service(player);
         if (service == null) return;
-        if (service.preview(player, cosmeticId)) {
+        if (service.preview(player, cosmeticId, () -> open(player, state))) { // a click or the timeout brings the dialog back on this state
             player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
         } else {
             open(player, with(state, Texts.t("gui.erro.previa"), false));

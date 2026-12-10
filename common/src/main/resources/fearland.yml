@@ -41,8 +41,13 @@ quit-messages:
   enabled: true
   repeat-after-minutes: 30
 
-preview:                       # PRÉVIA: a mannequin with the player's skin shows the cosmetic, only to them
+preview:                       # PRÉVIA: a private NPC (packets, only to the owner) with the player's skin shows the cosmetic
   duration-ticks: 160
-  distance: 3.0
-  max-distance: 12
+  distance: 3.0                # where the NPC stands, in front of the player
+  zone-radius: 4.0             # how far from where the preview started the player may walk; further ends it without reopening the dialog
+  hologram:                    # two lines above the NPC (MiniMessage); <name> is the cosmetic's name
+    name: "<#fcc850><bold><name>"
+    action: "<#cbd1d7>Clique para finalizar"
+    show-time: false           # a third line with the time left
+    time: "<#848c94><seconds>s"
   # messages: { chat, chat-intro, unknown, space, busy }

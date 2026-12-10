@@ -2,23 +2,32 @@ package com.hibiscusmc.hmccosmetics.fearland.preview;
 
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-/** Temporary demonstration of a cosmetic in front of the player (implemented by the preview feature). */
+/** Private demonstration of a cosmetic in front of the player (implemented by the preview feature). */
 public final class PreviewService {
 
     static volatile PreviewFeature feature;
 
     private PreviewService() {}
 
-    /** Starts a preview of {@code cosmeticId} for {@code player}; false if it could not start. */
-    public static boolean preview(@NotNull Player player, @NotNull String cosmeticId) {
+    /**
+     * Starts a preview of {@code cosmeticId} for {@code player}; false if it could not start. {@code onFinish} runs
+     * once, on the main thread, only when the preview ends normally (a click on the NPC or hologram, or its timeout):
+     * not on quit, death, teleport, world change, leaving the zone, a new preview or a disable.
+     */
+    public static boolean preview(@NotNull Player player, @NotNull String cosmeticId, @Nullable Runnable onFinish) {
         PreviewFeature active = feature;
-        return active != null && active.start(player, cosmeticId);
+        return active != null && active.start(player, cosmeticId, onFinish);
     }
 
-    /** Ends the player's preview, removing everything it spawned. */
+    public static boolean preview(@NotNull Player player, @NotNull String cosmeticId) {
+        return preview(player, cosmeticId, null);
+    }
+
+    /** Ends the player's preview in silence, removing everything it sent. */
     public static void stop(@NotNull Player player) {
         PreviewFeature active = feature;
-        if (active != null) active.end(player.getUniqueId());
+        if (active != null) active.end(player.getUniqueId(), PreviewSession.Reason.COMMAND);
     }
 }

@@ -511,6 +511,11 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     }
 
     @Override
+    public boolean preview(@NotNull Player player, @NotNull String cosmeticId, @Nullable Runnable onFinish) {
+        return PreviewService.preview(player, cosmeticId, onFinish);
+    }
+
+    @Override
     public @NotNull Optional<Component> chatSample(@NotNull Player player, @NotNull String cosmeticId) {
         Cosmetic cosmetic = Cosmetics.getCosmetic(cosmeticId);
         Category category = cosmetic == null ? null : Category.of(cosmetic.getSlot());
