@@ -178,6 +178,24 @@ class GuiLayoutTest {
     }
 
     @Test
+    void changingPageSelectsTheFirstItemOfTheDestinationPage() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        GuiState st = GuiState.of(Tab.COLECAO);
+        Snapshot snap = Snapshot.collect(fake, null, st, NOW);
+        assertTrue(CollectionPage.pageCount(snap) > 1);
+        GuiState picked = st.withSelected(snap.cards().get(1).entry().id());
+        GuiState next = picked.withPage(1);
+        assertEquals(CollectionPage.pageCards(snap, next).get(0).entry().id(), CollectionPage.selectedCard(snap, next).entry().id());
+        FakeCosmetics shop = withProducts(8);
+        GuiState s0 = GuiState.of(Tab.LOJA).withShopIndex(2);
+        Snapshot ss = Snapshot.collect(shop, null, s0, NOW);
+        GuiState s1 = ShopPage.toPage(s0, 1);
+        assertEquals(ss.products().get(4).entry().id(), Pages.selectedProduct(ss, s1).entry().id());
+        assertEquals(ss.products().get(0).entry().id(), Pages.selectedProduct(ss, ShopPage.toPage(s1, 0)).entry().id());
+        assertSound(draw(shop, s1), "second shop page");
+    }
+
+    @Test
     void aVitrineItemOutsideTheSelectionIsNotBuyableFromTheCollection() {
         FakeCosmetics fake = new FakeCosmetics(14);
         GuiState outside = GuiState.of(Tab.COLECAO).withCategory(Category.AURAS).withSelected("auras_9");

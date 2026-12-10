@@ -64,8 +64,9 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
         return new GuiState(tab, category, on, 0, null, shopIndex, presetSlot, topStart, ranking, rankingLoaded, null, null);
     }
 
+    /** Another page: the collection selection falls back to that page's first card; the shop sets the index itself. */
     public @NotNull GuiState withPage(int next) {
-        return new GuiState(tab, category, onlyOwned, Math.max(0, next), selected, shopIndex, presetSlot, topStart, ranking, rankingLoaded, null, null);
+        return new GuiState(tab, category, onlyOwned, Math.max(0, next), null, shopIndex, presetSlot, topStart, ranking, rankingLoaded, null, null);
     }
 
     public @NotNull GuiState withSelected(@Nullable String id) {

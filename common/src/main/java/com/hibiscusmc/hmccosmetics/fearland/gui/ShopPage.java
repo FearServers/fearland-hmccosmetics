@@ -36,6 +36,12 @@ final class ShopPage {
 
     private ShopPage() {}
 
+    /** Another page of the shop, with its first product selected (the detail never shows one that is not on the page). */
+    static @NotNull GuiState toPage(@NotNull GuiState st, int page) {
+        int p = Math.max(0, page);
+        return st.withPage(p).withShopIndex(p * PER_PAGE);
+    }
+
     static int pageCount(@NotNull Snapshot snap) {
         return Math.max(1, (snap.products().size() + PER_PAGE - 1) / PER_PAGE);
     }
@@ -87,7 +93,7 @@ final class ShopPage {
         if (pages > 1) {
             int page = page(p.snap, p.state);
             Widgets.pager(s, STRIP_Y + 1, 371 - PAGER_W, PAGER_W, page + 1, pages,
-                    p.go(p.state.withPage(page - 1)), p.go(p.state.withPage(page + 1)));
+                    p.go(toPage(p.state, page - 1)), p.go(toPage(p.state, page + 1)));
         }
     }
 
