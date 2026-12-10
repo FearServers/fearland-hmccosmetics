@@ -11,6 +11,7 @@ import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Notice;
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.EquipResult;
+import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
 import com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsService;
 import org.bukkit.Bukkit;
@@ -44,6 +45,9 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     private DialogArt art;
     private SampleArt samples;
     private final Tips tips = new ItemTips();
+    /** One cache of skins for every page and player (the portraits of Equipados and of the Top). */
+    private final br.fearland.paper.dialog.PlayerSkins skins = br.fearland.paper.dialog.PlayerSkins.mojang();
+    private final java.util.Map<java.util.UUID, Integer> drawn = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The running GUI, or null before the plugin enabled it. */
     public static @Nullable CosmeticsGui get() {
@@ -69,6 +73,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     @Override
     public void stop() {
         instance = null;
+        drawn.clear();
         if (plugin == null) return;
         PluginCommand command = plugin.getServer().getPluginCommand("cosmeticos");
         if (command != null) {
@@ -107,18 +112,47 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
 
     /** Draws {@code state} with fresh data and shows it, replacing any dialog the player has open. */
     private void show(@NotNull Player player, @NotNull GuiState state) {
+        show(player, state, true);
+    }
+
+    private void show(@NotNull Player player, @NotNull GuiState state, boolean warm) {
         if (!player.isOnline()) return;
         CosmeticsService service = service(player);
         if (service == null) return;
+        int generation = drawn.merge(player.getUniqueId(), 1, Integer::sum); // any later draw makes a pending skin redraw stale
         try {
             Snapshot snap = Snapshot.collect(service, player, state, Instant.now());
             Sheet sheet = new Sheet(art, Pages.W, Pages.LINES);
-            Pages.draw(new Painter(sheet, samples, tips, this, snap, state, player.getUniqueId()));
+            Pages.draw(new Painter(sheet, samples, tips, this, snap, state, player.getUniqueId(), skins::cached));
             player.showDialog(DialogScreen.dialog(art, Texts.t("gui.titulo"), sheet));
+            if (warm) warmSkins(player, state, snap, generation);
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "could not draw /cosmeticos for " + player.getName(), e);
             player.sendMessage(net.kyori.adventure.text.Component.text(Texts.t("gui.erro.abrir"), net.kyori.adventure.text.format.NamedTextColor.RED));
         }
+    }
+
+    /**
+     * A portrait whose skin was not ready is drawn as a head; when the skins arrive the page is drawn once more, only if
+     * the player did not move on and only within the redraw window (a failed skin is not retried here: no loop).
+     */
+    private void warmSkins(@NotNull Player player, @NotNull GuiState state, @NotNull Snapshot snap, int generation) {
+        List<java.util.UUID> missing = new ArrayList<>();
+        if (state.tab() == Tab.TOP && snap.ranking() != null) {
+            var top = snap.ranking().top();
+            for (int i = 0; i < Math.min(3, top.size()); i++) missing.add(top.get(i).player());
+        } else if (state.tab() == Tab.COLECAO && state.equipped()) {
+            missing.add(player.getUniqueId());
+        }
+        missing.removeIf(id -> skins.cached(id) != null);
+        if (missing.isEmpty()) return;
+        long shown = System.nanoTime();
+        CompletableFuture<?>[] loads = missing.stream().map(id -> skins.future(id).handle((skin, error) -> skin)).toArray(CompletableFuture[]::new);
+        CompletableFuture.allOf(loads).thenRun(() -> mainThread(() -> {
+            if (drawn.getOrDefault(player.getUniqueId(), 0) == generation && System.nanoTime() - shown <= REDRAW_WINDOW_NANOS) {
+                show(player, state, false);
+            }
+        }));
     }
 
     private @Nullable CosmeticsService service(@NotNull Player player) {
@@ -146,9 +180,14 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     }
 
     @Override
-    public void toggle(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+    public void equip(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
         CosmeticsService service = service(player);
         if (service == null) return;
+        // Equipar is never a blind toggle: a stale "Equipar" that arrives when the item is already worn does nothing (CDR-21)
+        if (service.state(player, cosmeticId) == OwnState.EQUIPPED) {
+            open(player, state);
+            return;
+        }
         EquipResult result = service.toggle(player, cosmeticId);
         String name = nameOf(service, cosmeticId);
         GuiState next = switch (result) {
@@ -160,6 +199,16 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case UNKNOWN -> with(state, Texts.t("gui.aviso.desconhecido"), false);
         };
         open(player, next);
+    }
+
+    /** Removes {@code cosmeticId} only when worn (CDR-21); the lists redraw from the backend, so a stale click finds it gone. */
+    @Override
+    public void unequip(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        boolean removed = service.unequip(player, cosmeticId);
+        String name = nameOf(service, cosmeticId);
+        open(player, removed ? with(state, Texts.t("gui.aviso.removido", name), true) : state);
     }
 
     /**
@@ -182,6 +231,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case BUY -> buy(player, page, c.id());
             case UNLOCK -> unlockPreset(player, page, c.slot());
             case UPDATE -> savePreset(player, page, c.slot(), true);
+            case UNEQUIP_ALL -> {
+                int removed = service.unequipAll(player);
+                open(player, with(page, removed > 0 ? Texts.t("gui.aviso.removidos", removed) : Texts.t("gui.aviso.nada-equipado"), removed > 0));
+            }
         }
     }
 
@@ -250,7 +303,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
         CosmeticsService service = service(player);
         if (service == null) return;
-        if (service.preview(player, cosmeticId)) {
+        if (service.preview(player, cosmeticId, () -> open(player, state))) { // a click or the timeout brings the dialog back on this state
             player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
         } else {
             open(player, with(state, Texts.t("gui.erro.previa"), false));

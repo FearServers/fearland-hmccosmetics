@@ -29,7 +29,8 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                        @NotNull Map<Category, Count> counts, @NotNull List<Card> cards, @NotNull Map<String, Component> chats,
                        @Nullable Showcase showcase, @NotNull List<Card> products,
                        @NotNull List<PresetView> presets, @NotNull Map<String, CatalogEntry> known,
-                       @Nullable Ranking ranking, @Nullable String nick) {
+                       @Nullable Ranking ranking, @Nullable String nick, @Nullable Card detail,
+                       @NotNull List<Card> equipped) {
 
     public record Count(int owned, int total, boolean enabled) {}
 
@@ -49,6 +50,8 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
         Showcase showcase = null;
         List<PresetView> presets = List.of();
         Map<String, CatalogEntry> known = new LinkedHashMap<>();
+        Card detail = null;
+        List<Card> equipped = new ArrayList<>();
 
         switch (state.tab()) {
             case COLECAO -> {
@@ -56,6 +59,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                 for (Category c : Category.values()) {
                     counts.put(c, new Count(svc.ownedCount(player, c), svc.catalog(c).size(), svc.enabledHere(c)));
                 }
+                for (CatalogEntry e : svc.equippedEntries(player)) equipped.add(new Card(e, OwnState.EQUIPPED));
                 for (CatalogEntry e : svc.catalog(state.category())) {
                     OwnState own = svc.state(player, e.id());
                     if (state.onlyOwned() && own == OwnState.LOCKED) continue;
@@ -75,14 +79,19 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
             case TOP -> {
             }
         }
+        if (state.detail() != null && (state.tab() == GuiState.Tab.LOJA || state.tab() == GuiState.Tab.COLECAO)) {
+            Optional<CatalogEntry> found = svc.entry(state.detail());
+            if (found.isPresent()) detail = new Card(found.get(), svc.state(player, found.get().id()));
+        }
         Map<String, Component> chats = new LinkedHashMap<>();
-        for (List<Card> list : List.of(cards, products)) {
+        List<Card> extra = detail == null ? List.of() : List.of(detail);
+        for (List<Card> list : List.of(cards, products, extra, equipped)) {
             for (Card c : list) {
                 if (c.entry().physical()) continue;
                 svc.chatSample(player, c.entry().id()).ifPresent(sample -> chats.put(c.entry().id(), sample));
             }
         }
         return new Snapshot(svc.balance(player), svc.currencySymbol(), svc.ultra(player), now, counts, cards,
-                Map.copyOf(chats), showcase, products, presets, known, state.ranking(), player == null ? null : player.getName());
+                Map.copyOf(chats), showcase, products, presets, known, state.ranking(), player == null ? null : player.getName(), detail, List.copyOf(equipped));
     }
 }

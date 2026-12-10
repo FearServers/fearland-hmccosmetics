@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.hibiscusmc"
-version = "2.9.3-fearland.15"
+version = "2.9.3-fearland.19"
 
 val javaVersion = JavaLanguageVersion.of(libs.versions.java.get())
 
@@ -94,7 +94,7 @@ bukkit {
     softDepend = listOf(
         "Nexo", "BetterHud", "ModelEngine", "Oraxen", "ItemsAdder", "Geary", "HMCColor", "WorldGuard",
         "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco",
-        "FearLandEconomy", "LuckPerms"
+        "FearLandEconomy", "LuckPerms", "packetevents"
     )
 
     commands {

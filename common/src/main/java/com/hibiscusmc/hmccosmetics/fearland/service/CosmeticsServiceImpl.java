@@ -230,6 +230,37 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         return EquipResult.EQUIPPED;
     }
 
+    @Override
+    public @NotNull List<CatalogEntry> equippedEntries(@NotNull Player player) {
+        List<CatalogEntry> worn = new ArrayList<>();
+        for (Category category : Category.values()) {
+            // a category turned off after it was worn still shows, so the player can take it off
+            for (CatalogEntry entry : catalog(category)) if (equipped(player, entry)) worn.add(entry);
+        }
+        return worn;
+    }
+
+    @Override
+    public boolean unequip(@NotNull Player player, @NotNull String cosmeticId) {
+        Optional<CatalogEntry> found = entry(cosmeticId);
+        CosmeticUser user = CosmeticUsers.getUser(player.getUniqueId());
+        if (found.isEmpty() || user == null || !equipped(player, found.get())) return false;
+        for (CosmeticSlot slot : found.get().category().slots()) {
+            Cosmetic worn = user.getCosmetic(slot);
+            if (worn != null && worn.getId().equals(cosmeticId)) user.removeCosmeticSlot(slot);
+        }
+        return true;
+    }
+
+    @Override
+    public int unequipAll(@NotNull Player player) {
+        CosmeticUser user = CosmeticUsers.getUser(player.getUniqueId());
+        if (user == null) return 0;
+        int removed = equippedEntries(player).size();
+        for (Category category : Category.values()) clear(user, category);
+        return removed;
+    }
+
     /** Why the player cannot wear the cosmetic right now, or null when they can. */
     private @Nullable EquipResult refusal(UUID player, CatalogEntry entry) {
         boolean ultra = entry.category() == Category.TAG_ULTRA && ultra(player);
@@ -477,6 +508,11 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     @Override
     public boolean preview(@NotNull Player player, @NotNull String cosmeticId) {
         return PreviewService.preview(player, cosmeticId);
+    }
+
+    @Override
+    public boolean preview(@NotNull Player player, @NotNull String cosmeticId, @Nullable Runnable onFinish) {
+        return PreviewService.preview(player, cosmeticId, onFinish);
     }
 
     @Override

@@ -18,6 +18,8 @@ public final class SampleArt {
     public static final int SAMPLE_H = 72;
     public static final int CARD_W = 80;
     public static final int CARD_H = 36;
+    public static final int THUMB_W = 44;
+    public static final int THUMB_H = 34;
     public static final int MINI_W = 56;
     public static final int MINI_H = 44;
 
@@ -51,6 +53,11 @@ public final class SampleArt {
 
     public @NotNull String cardId(@NotNull String cosmeticId) {
         return pieces.has("card_" + cosmeticId) ? "card_" + cosmeticId : "card_base";
+    }
+
+    /** The 44 x 34 miniature of a cosmetic: lists of Equipados and the wardrobes of the Presets. */
+    public @NotNull String thumbId(@NotNull String cosmeticId) {
+        return pieces.has("thumb_" + cosmeticId) ? "thumb_" + cosmeticId : "thumb_base";
     }
 
     public @NotNull String miniId(@NotNull String cosmeticId) {

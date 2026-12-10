@@ -108,6 +108,27 @@ final class FakeCosmetics implements CosmeticsService {
     }
 
     @Override
+    public @NotNull List<CatalogEntry> equippedEntries(@NotNull Player player) {
+        List<CatalogEntry> worn = new ArrayList<>();
+        for (List<CatalogEntry> entries : catalog.values()) for (CatalogEntry e : entries) if (states.get(e.id()) == OwnState.EQUIPPED) worn.add(e);
+        return worn;
+    }
+
+    @Override
+    public boolean unequip(@NotNull Player player, @NotNull String cosmeticId) {
+        if (states.get(cosmeticId) != OwnState.EQUIPPED) return false;
+        states.put(cosmeticId, OwnState.OWNED);
+        return true;
+    }
+
+    @Override
+    public int unequipAll(@NotNull Player player) {
+        int n = 0;
+        for (CatalogEntry e : equippedEntries(player)) if (unequip(player, e.id())) n++;
+        return n;
+    }
+
+    @Override
     public boolean ultra(@NotNull Player player) {
         return ultra;
     }

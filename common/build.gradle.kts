@@ -17,9 +17,18 @@ dependencies {
     compileOnly(libs.placeholderapi)
     // FearLand economy (Services, EconomyApi). The jars are installed in ~/.m2 by fearland-api; the server provides them at runtime.
     compileOnly("br.fearland:core:1.3.0")
-    compileOnly("br.fearland:paper:1.3.0") { isTransitive = false } // Practice events (DuelEliminationEvent) and the shared Dialog engine (br.fearland.paper.dialog); optional at runtime for events, FearLandAPI provides it
-    testImplementation("br.fearland:paper:1.3.0") { isTransitive = false }
+    // -Pfearland.api.dir=<fearland-api worktree> compiles and tests against the API of a branch that changes it together with this plugin.
+    val apiDir = findProperty("fearland.api.dir")
+    if (apiDir != null) {
+        compileOnly(files("$apiDir/paper/build/libs/fearland-api-1.3.0.jar"))
+        testImplementation(files("$apiDir/paper/build/libs/fearland-api-1.3.0.jar"))
+    } else {
+        compileOnly("br.fearland:paper:1.3.0") { isTransitive = false } // Practice events (DuelEliminationEvent) and the shared Dialog engine (br.fearland.paper.dialog); optional at runtime for events, FearLandAPI provides it
+        testImplementation("br.fearland:paper:1.3.0") { isTransitive = false }
+    }
     compileOnly("net.luckperms:api:5.4") // legacy permission import reads the player's exact nodes; LuckPerms provides it at runtime
+    // The preview packets (only PreviewPackets touches it). A separate plugin on lobby/practice/smp: never shaded.
+    compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
     compileOnly(libs.modelengine)
     compileOnly(libs.nexo)
     compileOnly("net.kyori:examination-api:1.3.0") // Nexo's creative API references it; Paper 26 no longer exposes it

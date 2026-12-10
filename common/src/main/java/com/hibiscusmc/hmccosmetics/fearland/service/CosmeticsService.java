@@ -11,6 +11,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.List;
@@ -49,6 +50,15 @@ public interface CosmeticsService {
     /** Equips, or removes when already equipped; replaces the other cosmetic of the category (one accessory total). */
     @NotNull EquipResult toggle(@NotNull Player player, @NotNull String cosmeticId);
 
+    /** Everything the player wears now, in catalog order of the categories. Ownership is not touched. */
+    @NotNull List<CatalogEntry> equippedEntries(@NotNull Player player);
+
+    /** Removes the cosmetic only when worn: idempotent, never equips (a stale click cannot re-equip). True when it removed. */
+    boolean unequip(@NotNull Player player, @NotNull String cosmeticId);
+
+    /** Removes everything worn, category by category; ownership, purchases and presets stay. Returns how many were removed. */
+    int unequipAll(@NotNull Player player);
+
     /** True if the player may apply Cor da tag Ultra cosmetics (VIP Ultra). */
     boolean ultra(@NotNull Player player);
 
@@ -80,6 +90,11 @@ public interface CosmeticsService {
     // Preview
     /** Starts the in-world NPC preview (physical) or sends the formatted chat sample (chat categories). */
     boolean preview(@NotNull Player player, @NotNull String cosmeticId);
+
+    /** As {@link #preview(Player, String)}; {@code onFinish} runs once when the preview ends normally (click or timeout), never on a silent end. */
+    default boolean preview(@NotNull Player player, @NotNull String cosmeticId, @Nullable Runnable onFinish) {
+        return preview(player, cosmeticId);
+    }
 
     /**
      * The formatted example of a chat cosmetic as the player would see it (chat color, join/quit message, Ultra tag
