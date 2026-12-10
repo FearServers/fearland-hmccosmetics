@@ -1,5 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.Sheet;
+import br.fearland.paper.dialog.TextWidth;
+
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import org.jetbrains.annotations.NotNull;
@@ -82,7 +85,7 @@ final class PresetsPage {
         Sheet s = p.sheet;
         int x = RIGHT_X + 8;
         boolean worn = v != null && v.unlocked() && !v.cosmetics().isEmpty();
-        s.sampleAt(63, RIGHT_X + 13, p.samples, worn ? p.samples.sampleId(v.cosmetics().get(0)) : "sample_base");
+        s.pieceAt(63, RIGHT_X + 13, p.samples.pieces(), worn ? p.samples.sampleId(v.cosmetics().get(0)) : "sample_base");
         if (v == null) return;
         p.text(142, x, TextWidth.fit(v.name(), 114, true), TEXT_B);
         if (!v.unlocked()) {

@@ -1,5 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.Sheet;
+import br.fearland.paper.dialog.DialogArt;
+
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.Group;
@@ -21,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The look of the dialog without a server: every page fits the panel, overlaps nothing and uses only real pieces. */
 class GuiLayoutTest {
 
-    private static final DialogArt ART = DialogArt.bundled();
+    private static final DialogArt ART = GuiArt.bundled();
     private static final SampleArt SAMPLES = SampleArt.bundled();
     private static final Instant NOW = Instant.parse("2026-12-05T12:00:00Z");
 

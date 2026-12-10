@@ -1,5 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.Sheet;
+import br.fearland.paper.dialog.TextWidth;
+
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
@@ -109,7 +112,7 @@ final class ShopPage {
         int y = CARD_Y0 + (i / 2) * CARD_STEP_Y;
         s.artAt(y, x, "loja_card_" + e.rarity().id() + (selected ? "_s" : ""));
         if (e.physical()) {
-            s.sampleAt(y + 4, x + 4, p.samples, p.samples.miniId(e.id()));
+            s.pieceAt(y + 4, x + 4, p.samples.pieces(), p.samples.miniId(e.id()));
         } else {
             s.artAt(y + 4, x + 4, "chat_m_" + e.rarity().id());
             Pages.chatLine(p, e, y + 15, x + 4 + 7, x + 4 + 52, 3);
@@ -133,7 +136,7 @@ final class ShopPage {
         int x = RIGHT_X + 13;
         int bx = RIGHT_X + 8;
         if (sel == null) {
-            s.sampleAt(54, x, p.samples, "sample_base");
+            s.pieceAt(54, x, p.samples.pieces(), "sample_base");
             s.centerAt(160, RIGHT_X + 4, RIGHT_X + RIGHT_W - 4, "Nada selecionado", DIM);
             return;
         }

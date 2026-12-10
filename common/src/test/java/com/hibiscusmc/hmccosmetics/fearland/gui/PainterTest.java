@@ -1,5 +1,7 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.TextWidth;
+
 import net.kyori.adventure.text.format.TextColor;
 import org.junit.jupiter.api.Test;
 

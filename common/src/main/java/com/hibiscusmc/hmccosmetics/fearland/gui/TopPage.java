@@ -1,5 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.Sheet;
+import br.fearland.paper.dialog.TextWidth;
+
 import com.hibiscusmc.hmccosmetics.fearland.model.RankEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import net.kyori.adventure.text.Component;

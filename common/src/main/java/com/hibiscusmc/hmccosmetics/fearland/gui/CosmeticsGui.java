@@ -1,5 +1,9 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.Sheet;
+import br.fearland.paper.dialog.DialogArt;
+import br.fearland.paper.dialog.DialogScreen;
+
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.Permissions;
 import com.hibiscusmc.hmccosmetics.fearland.service.AdminCommands;
@@ -49,7 +53,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     @Override
     public void start(@NotNull Plugin plugin) {
         this.plugin = plugin;
-        this.art = DialogArt.bundled();
+        this.art = GuiArt.bundled();
         this.samples = SampleArt.bundled();
         PluginCommand command = plugin.getServer().getPluginCommand("cosmeticos");
         if (command == null) {
@@ -110,7 +114,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             Snapshot snap = Snapshot.collect(service, player, state, Instant.now());
             Sheet sheet = new Sheet(art, Pages.W, Pages.LINES);
             Pages.draw(new Painter(sheet, samples, tips, this, snap, state, player.getUniqueId()));
-            player.showDialog(DialogScreen.dialog(art, sheet));
+            player.showDialog(DialogScreen.dialog(art, "Cosmeticos", sheet));
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "could not draw /cosmeticos for " + player.getName(), e);
             player.sendMessage(net.kyori.adventure.text.Component.text("Não foi possível abrir os cosméticos. Tenta outra vez.", net.kyori.adventure.text.format.NamedTextColor.RED));

@@ -1,5 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.Sheet;
+import br.fearland.paper.dialog.TextWidth;
+
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
@@ -256,7 +259,7 @@ final class Pages {
         boolean on = sel != null && sel.entry().id().equals(e.id());
         s.artAt(y, x, "card_" + e.rarity().id() + (on ? "_s" : ""));
         if (e.physical()) {
-            s.sampleAt(y + 3, x + 3, p.samples, p.samples.cardId(e.id()));
+            s.pieceAt(y + 3, x + 3, p.samples.pieces(), p.samples.cardId(e.id()));
         } else {
             s.artAt(y + 3, x + 3, "chat_c_" + e.rarity().id());
             chatLine(p, e, y + 13, x + 3 + 8, x + 3 + 74, 2);
@@ -300,7 +303,7 @@ final class Pages {
         Sheet s = p.sheet;
         int x = DIR_X + 7;
         if (sel == null) {
-            s.sampleAt(72, x, p.samples, "sample_base");
+            s.pieceAt(72, x, p.samples.pieces(), "sample_base");
             p.text(49, DIR_X + 4, "DETALHES", F_DIM);
             s.centerAt(160, DIR_X + 4, DIR_X + DIR_W - 4, "Nada selecionado", DIM);
             return;
@@ -341,7 +344,7 @@ final class Pages {
     static void sampleOrChat(Painter p, CatalogEntry e, int x, int y) {
         Sheet s = p.sheet;
         if (e.physical()) {
-            s.sampleAt(y, x, p.samples, p.samples.sampleId(e.id()));
+            s.pieceAt(y, x, p.samples.pieces(), p.samples.sampleId(e.id()));
             return;
         }
         s.artAt(y, x, "chat_g_" + e.rarity().id());
