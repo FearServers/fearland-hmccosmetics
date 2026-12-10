@@ -9,8 +9,11 @@ public interface Actions {
     /** Draws {@code state} with fresh data (fetching the ranking first when the Top needs it). */
     void open(@NotNull Player player, @NotNull GuiState state);
 
-    /** Equips or removes a cosmetic. */
-    void toggle(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId);
+    /** Equips a cosmetic (does nothing when it is already worn: removing is {@link #unequip}). */
+    void equip(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId);
+
+    /** Removes one worn cosmetic and nothing else: never equips, idempotent (a stale click does nothing). */
+    void unequip(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId);
 
     /** The click of "Confirmar" on {@code state.confirm()}: re-checks, then buys, unlocks or overwrites. */
     void confirm(@NotNull Player player, @NotNull GuiState state);
@@ -28,7 +31,10 @@ public interface Actions {
         public void open(@NotNull Player player, @NotNull GuiState state) {}
 
         @Override
-        public void toggle(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {}
+        public void equip(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {}
+
+        @Override
+        public void unequip(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {}
 
         @Override
         public void confirm(@NotNull Player player, @NotNull GuiState state) {}

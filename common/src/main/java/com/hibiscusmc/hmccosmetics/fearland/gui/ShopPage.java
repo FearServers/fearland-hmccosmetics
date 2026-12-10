@@ -67,7 +67,7 @@ final class ShopPage {
             card(p, products.get(first + i), i, first + i == selected);
         }
         if (products.isEmpty()) {
-            s.centerAt(80, 5, DEST_X - 4, Texts.t("gui.loja.vazia"), F_DIM);
+            s.centerAt(80, 5, DEST_X - 4, Texts.t("gui.loja.vazia"), DIM);
         }
         detail(p, sel);
     }
@@ -79,13 +79,13 @@ final class ShopPage {
         int ty = STRIP_Y + 5;
         int bx = 11; // where the bar may start: after the title and the time left, never over them
         if (!Pages.notice(p, ty, 11, 371 - pager)) {
-            int w = s.textAt(ty, 11, Texts.t("gui.loja.titulo"), F_TEXT_B);
+            int w = s.textAt(ty, 11, Texts.t("gui.loja.titulo"), TEXT_B);
             bx = 11 + w + 8;
             if (show == null) {
-                s.textAt(ty, bx, Texts.t("gui.loja.sem-selecao"), F_DIM);
+                s.textAt(ty, bx, Texts.t("gui.loja.sem-selecao"), DIM);
             } else {
                 String left = Texts.t("gui.loja.renova", Format.hoursMinutes(Duration.between(p.snap.now(), show.end())));
-                bx += s.textAt(ty, bx, left, F_TEXT2) + 8;
+                bx += s.textAt(ty, bx, left, TEXT2) + 8;
             }
         } else {
             bx = 371 - pager;
@@ -116,17 +116,17 @@ final class ShopPage {
         }
         p.rarity(y + 41, x + 2, e.rarity());
         status(p, card, e, y + 41, x + CARD_W - 2);
-        p.nameLines(y + 50, x + 3, x + CARD_W - 3, e.name(), F_TEXT, 2);
+        p.nameLines(y + 50, x + 3, x + CARD_W - 3, e.name(), TEXT, 2);
         s.hit(y, x, CARD_W, CARD_H - 1, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
     /** The price (or the state) with its right edge at {@code right}. */
     private static void status(Painter p, Card card, CatalogEntry e, int y, int right) {
         if (card.state() == OwnState.LOCKED) {
-            if (e.sold()) p.priceRight(y, right, e.price(), p.snap.balance() >= e.price() ? F_CASH : F_RED);
-            else p.sheet.rightAt(y, right - 50, right, Texts.t("gui.estado.bloqueado"), F_DIM);
+            if (e.sold()) p.priceRight(y, right, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
+            else p.sheet.rightAt(y, right - 50, right, Texts.t("gui.estado.bloqueado"), DIM);
         } else {
-            p.sheet.rightAt(y, right - 50, right, Pages.stateTitle(card.state()), F_GREEN);
+            p.sheet.rightAt(y, right - 50, right, Pages.stateTitle(card.state()), GREEN);
         }
     }
 
@@ -142,11 +142,12 @@ final class ShopPage {
         CatalogEntry e = sel.entry();
         s.plateAt(DEST_Y + 2, x, "v2_vdest_" + e.rarity().id());
         Pages.demo(p, e, x, DEST_Y + 2, w, 76);
-        int ry = DEST_Y + 2 + 76 + 3;
-        s.textAt(ry, x, TextWidth.fit(e.name(), w, true), Pages.rarityStyle(e).asBold());
-        p.rarity(ry + 11, x, e.rarity());
-        status(p, sel, e, ry + 11, x + w);
-        Pages.previewButton(p, e, ry + 22, x, w, 14);
-        Pages.actionButton(p, Pages.action(p, sel), ry + 37, x, w, 14);
+        int ry = DEST_Y + 2 + 76 + 4;
+        s.textAt(ry, x, TextWidth.fit(e.name(), w, true), TEXT_B);
+        p.rarity(ry + 10, x, e.rarity());
+        status(p, sel, e, ry + 10, x + w);
+        Pages.moreButton(p, e, ry + 21, x, 50, 14);
+        Pages.previewButton(p, e, ry + 21, x + 53, w - 53, 14);
+        Pages.actionButton(p, Pages.action(p, sel), ry + 37, x, w, 16);
     }
 }

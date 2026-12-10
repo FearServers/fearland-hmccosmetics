@@ -65,10 +65,19 @@ final class Painter {
     final Actions actions;
     final Snapshot snap;
     final GuiState state;
-    private final UUID owner;
+    final UUID owner;
+    /** The skins the portraits are drawn from (the API's cache); null for a player whose skin is not ready: the page draws a head. */
+    final java.util.function.Function<UUID, br.fearland.paper.dialog.PlayerSkins.Skin> skins;
 
     Painter(@NotNull Sheet sheet, @NotNull SampleArt samples, @NotNull Tips tips, @NotNull Actions actions,
             @NotNull Snapshot snap, @NotNull GuiState state, @NotNull UUID owner) {
+        this(sheet, samples, tips, actions, snap, state, owner, uuid -> null);
+    }
+
+    Painter(@NotNull Sheet sheet, @NotNull SampleArt samples, @NotNull Tips tips, @NotNull Actions actions,
+            @NotNull Snapshot snap, @NotNull GuiState state, @NotNull UUID owner,
+            @NotNull java.util.function.Function<UUID, br.fearland.paper.dialog.PlayerSkins.Skin> skins) {
+        this.skins = skins;
         this.sheet = sheet;
         this.samples = samples;
         this.tips = tips;
@@ -90,6 +99,11 @@ final class Painter {
 
     @NotNull HoverEvent<?> tip(@NotNull String text) {
         return tips.text(text);
+    }
+
+    /** The tooltip {@code gui.dica.<key>}: title, short description, information and the action, one per line. */
+    @NotNull HoverEvent<?> hint(@NotNull String key, Object... args) {
+        return HoverEvent.showText(Tips.layout(Texts.t("gui.dica." + key, args).split("\n")));
     }
 
     void text(int y, int x, @NotNull String text, @NotNull Sheet.Style style) {

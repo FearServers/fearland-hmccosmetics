@@ -26,6 +26,7 @@ final class Confirmations {
             case BUY -> buy(svc, player, c, now);
             case UNLOCK -> unlock(svc, player, c);
             case UPDATE -> update(svc, player, c);
+            case UNEQUIP_ALL -> svc.equippedEntries(player).isEmpty() ? Texts.t("gui.aviso.nada-equipado") : null;
         };
     }
 

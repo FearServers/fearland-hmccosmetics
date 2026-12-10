@@ -10,6 +10,38 @@ gui:
     previa: "A prévia não está disponível agora."
     uso: "Uso: /{0} [loja|colecao|presets|top]"
     so-jogador: "Só um jogador pode abrir os cosméticos."
+  links:
+    # A loja oficial de Cash: o mesmo endereço do /vip (links.cash de meus-vips.yml). Só https.
+    cash: "https://fearland.com.br/loja"
+  dica:
+    aba:
+      loja: "Loja\nA rotação de cosméticos à venda agora.\nTroca sozinha de tempos em tempos.\nClique para abrir a Loja"
+      colecao: "Coleção\nTudo o que existe, por categoria.\nVeja, equipe e remova o que você tem.\nClique para abrir a Coleção"
+      presets: "Presets\nQuatro conjuntos prontos de cosméticos.\nSalve o que você usa e equipe com um clique.\nClique para abrir os Presets"
+      top: "Top\nQuem adquiriu mais cosméticos.\nO ranking conta aquisições, não o acesso da Coleção.\nClique para ver o Top"
+    saldo: "Seu saldo\nVocê tem {0} {1}.\nClique para atualizar"
+    voltar: "Voltar\nVolta para a página em que você estava.\nClique para voltar"
+    ver-mais: "Ver mais\nDescrição, categoria e preço do cosmético.\nClique para abrir a página"
+    previa: "Pré-visualizar\nVeja o cosmético no mundo, só você enxerga.\nClique para pré-visualizar"
+    remover-item: "Remover\nTira este cosmético de você.\nVocê continua com ele na Coleção.\nClique para remover"
+    equipar-item: "Equipar\nUsa este cosmético agora.\nClique para equipar"
+    comprar-item: "Comprar\n{0} por {1} Cash.\nVocê confirma antes de pagar.\nClique para comprar"
+    comprar-cash: "Comprar Cash\nVocê tem {0} Cash e precisa de {1}.\nFaltam {2} Cash.\nClique para abrir a loja oficial"
+    equipados: "Equipados\nTudo o que você está usando agora ({0}).\nClique para ver e remover"
+    categoria: "{0}\nVocê tem {1} desta categoria.\nClique para ver a categoria"
+    categoria-off: "{0}\nVocê tem {1} desta categoria.\nIndisponível neste servidor.\nClique para ver a categoria"
+    filtro-todos: "Todos\nMostra todos os cosméticos da categoria.\nClique para mostrar todos"
+    filtro-adquiridos: "Adquiridos\nMostra só o que você já tem.\nClique para filtrar"
+    voltar-categorias: "Voltar às categorias\nSai dos Equipados.\nClique para voltar"
+    remover-todos: "Remover todos\nTira os {0} cosméticos que você está usando.\nVocê continua com todos na Coleção.\nClique para remover todos"
+    desbloquear: "Desbloquear o Preset {0}\nCusta {1} Cash, pagamento único.\nFica seu para sempre.\nClique para desbloquear"
+    salvar: "Salvar no Preset {0}\nSalva o que você está usando agora.\nClique para salvar"
+    preset-equipar: "Equipar o Preset {0}\nUsa o conjunto guardado.\nClique para equipar"
+    atualizar: "Atualizar o Preset {0}\nSubstitui o conjunto pelo que você usa agora.\nVocê confirma antes.\nClique para atualizar"
+    podio: "{0}º lugar: {1}\n{2} cosméticos adquiridos.\nClique para atualizar"
+    sem-posicao: "Sem posição ainda\nO Top conta cosméticos adquiridos: compra, evento ou presente.\nEquipar ou ter acesso na Coleção não conta.\nAdquira o seu primeiro para entrar"
+    minha-posicao: "Sua posição\nO Top conta cosméticos adquiridos.\nClique para ir até você na lista"
+    minha-posicao-fora: "Sua posição\nO Top conta cosméticos adquiridos.\nClique para atualizar"
   abas:
     loja: { titulo: "Loja", sub: "Vitrine rotativa" }
     colecao: { titulo: "Coleção", sub: "Personalize seu visual" }
@@ -31,11 +63,18 @@ gui:
     desbloquear: "Desbloquear"
     confirmar: "Confirmar"
     voltar: "Voltar"
+    voltar-categorias: "Voltar às categorias"
+    remover-todos: "Remover todos"
+    ver-mais: "Ver mais"
+    comprar-cash: "Comprar Cash"
+    experimentar: "Experimentar no jogo"
     indisponivel: "Indisponível"
     tentar-de-novo: "Tente de novo daqui a pouco."
   motivo:
     so-vitrine: "Só na vitrine"
     so-evento: "Só em evento"
+    requisito: "Requisito especial"
+    requisito-dica: "Como obter: {0}"
     requer-ultra: "Requer VIP Ultra"
     indisponivel-aqui: "Indisponível neste servidor"
     sem-saldo: "Saldo insuficiente"
@@ -49,7 +88,15 @@ gui:
     vazia: "A vitrine está vazia no momento."
     preco: "Preço"
     nada: "Nada selecionado"
+  detalhe:
+    sem-descricao: "Sem descrição."
+    categoria: "Categoria: {0}"
+  equipados:
+    titulo: "Equipados"
+    vazio: "Você não está usando nenhum cosmético."
+    vazio-dica: "Equipe um pela Coleção."
   colecao:
+    equipados: "Equipados ({0})"
     progresso: "Coleção: {0}/{1}"
     todos: "Todos"
     adquiridos: "Adquiridos"
@@ -77,6 +124,7 @@ gui:
     vazio: "Vazio"
     vazio-dica: "Salve o que você está usando."
     bloqueado: "Bloqueado"
+    bloqueado-dica: "Desbloqueie por {0} Cash (pagamento único)."
     rodape: "{0}/4 presets desbloqueados · pagamento único, fica seu para sempre"
     indisponivel: "Os presets não estão disponíveis."
     salvar-dica: "Salva o que você está usando neste preset"
@@ -91,7 +139,9 @@ gui:
     fora: "#{0} · fora do Top {1}"
     fora-curto: "Fora do Top {0}"
     sem-posicao: "Sem posição"
-    sem-posicao-dica: "Equipe um cosmético."
+    sem-posicao-dica: "Adquira um cosmético para entrar."
+    cosmetico-palavra: "cosmético"
+    cosmeticos-palavra: "cosméticos"
     sem-dados: "Ainda ninguém tem cosméticos."
     sem-dados-dica: "Seja o primeiro: visite a Coleção."
     indisponivel: "O ranking não está disponível agora."
@@ -101,6 +151,7 @@ gui:
     comprar: { titulo: "Confirmar compra", linha: "Comprar {0} por {1}?" }
     desbloquear: { titulo: "Desbloquear preset", linha: "Desbloquear o Preset {0} por {1}?" }
     atualizar: { titulo: "Atualizar preset", linha: "Substituir o conteúdo do Preset {0} pelo que você está usando?" }
+    remover-todos: { titulo: "Remover todos", linha: "Remover todos os cosméticos que você está usando?", posse: "Você continua com todos na Coleção." }
     pagamento-unico: "Pagamento único."
     sobrescreve: "O conjunto salvo será substituído."
   aviso:
@@ -117,6 +168,8 @@ gui:
     rotacao-acabou: "A seleção da vitrine acabou. {0} não está mais à venda."
     equipado: "{0} equipado."
     removido: "{0} removido."
+    removidos: "{0} cosméticos removidos."
+    nada-equipado: "Você não está usando nenhum cosmético."
     sem-cosmetico: "Você ainda não tem {0}."
     ultra: "Você precisa do VIP Ultra para isso."
     indisponivel-aqui: "Indisponível neste servidor."
