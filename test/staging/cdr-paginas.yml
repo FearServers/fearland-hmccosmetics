@@ -1,0 +1,25 @@
+# /cosmeticos redesenhado (change cosmetics-dialog-redesign) em STAGING: `fl test --staging test/staging/cdr-paginas.yml`.
+# Só verbos de cliente (conta normal, não-op). Escala da GUI: a do cliente de teste (2 por omissão); a automática exige
+# `fl test session act gui-scale '{"scale":0}'` numa sessão, porque nenhum verbo de cenário muda a escala.
+# NÃO cobre (sem calibração das coordenadas no cliente real, e um clique errado compraria): confirmar comprar/desbloquear/
+# atualizar, duplo clique em Confirmar, sem saldo, estado mudado entre pedido e confirmação. Os cliques nas abas usam
+# coordenadas ESTIMADAS (from: center, px de GUI; corpo 380x180, abas a y 2..18, 74 de largura, intervalo 3): calibrar com
+# a captura 01-loja antes de confiar nelas.
+players: 1
+- section: Entrada
+- wait: {connected: true, timeoutMs: 60000}
+- wait: {settled: true, timeoutMs: 60000}
+- section: Loja
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- screenshot: 01-loja
+- section: Coleção
+- click: {x: -71, y: -82, from: center}
+- screenshot: 02-colecao
+- section: Presets
+- click: {x: 6, y: -82, from: center}
+- screenshot: 03-presets
+- section: Top
+- click: {x: 83, y: -82, from: center}
+- screenshot: 04-top
+- key: ESCAPE
