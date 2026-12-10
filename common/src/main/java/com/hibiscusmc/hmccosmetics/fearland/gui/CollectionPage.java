@@ -108,8 +108,9 @@ final class CollectionPage {
             boolean on = c == p.state.category();
             String line = count == null ? "" : count.owned() + "/" + count.total();
             var hover = here ? p.hint("categoria", categoryName(c), line) : p.hint("categoria-off", categoryName(c), line);
-            Widgets.button(s, CAT_Y + CAT_H * (1 + i), CAT_X, CAT_W, Widgets.Button.of(on ? Widgets.Tone.AZUL : Widgets.Tone.NEUTRO, CAT_H),
-                    s.art(), "v2_ic_" + c.id().replace('-', '_'), categoryName(c), on ? null : p.go(p.state.withCategory(c)), hover);
+            // a Tab: the open category is AZUL with no click, the others NEUTRO (a plain button without a click would be OFF)
+            Widgets.tabs(s, CAT_Y + CAT_H * (1 + i), CAT_X, List.of(new Widgets.Tab(categoryName(c), "v2_ic_" + c.id().replace('-', '_'), s.art(),
+                    CAT_W, on, on ? null : p.go(p.state.withCategory(c)), on ? null : hover)), CAT_H, 0);
         }
         if (pages > 1) {
             Widgets.pager(s, CAT_Y + CAT_H * (1 + CAT_PER_PAGE) + 3, CAT_X + 4, CAT_W - 8, page + 1, pages,
