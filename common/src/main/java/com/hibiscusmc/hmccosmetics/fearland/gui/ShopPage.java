@@ -26,7 +26,7 @@ final class ShopPage {
     static final int STRIP_Y = Pages.TOP;
     static final int STRIP_H = 18;
     static final int[] CARD_X = {5, 113};
-    static final int[] CARD_Y = {41, 109};
+    static final int[] CARD_Y = {40, 108};
     static final int CARD_W = 106;
     static final int CARD_H = 66;
     static final int DEST_X = 222;
@@ -100,36 +100,33 @@ final class ShopPage {
         }
     }
 
-    // A product card: the real thumbnail (or its message) on its rarity showcase with the rarity label over its top
-    // left and the price (or the state) over its bottom right, both on later lines than the thumbnail so they draw
-    // above it, and the name below in up to two lines.
+    // A product card: the real thumbnail (or its message) alone on its rarity showcase, then a row with the rarity
+    // label and the price (or the state), then the name in up to two lines.
     private static void card(Painter p, Card card, int i, boolean selected) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
         int x = CARD_X[i % 2];
         int y = CARD_Y[i / 2];
         s.base(x, "v2_pn_lc" + (i / 2) + (selected ? "s" : ""));
-        s.plateAt(y + 3, x + 4, "v2_vloja_" + e.rarity().id());
+        s.plateAt(y + 2, x + 4, "v2_vloja_" + e.rarity().id());
         if (e.physical()) {
-            s.pieceAt(y + 4, x + 13, p.samples.pieces(), p.samples.cardId(e.id()));
+            s.pieceAt(y + 3, x + 13, p.samples.pieces(), p.samples.cardId(e.id()));
         } else {
-            Pages.chatLine(p, e, y + 12, x + 9, x + CARD_W - 9, 3);
+            Pages.chatLine(p, e, y + 11, x + 9, x + CARD_W - 9, 2);
         }
-        p.rarity(y + 13, x + 8, e.rarity());
-        tag(p, card, e, y + 28, x + 4 + 98 - 3);
-        p.nameLines(y + 43, x + 3, x + CARD_W - 3, e.name(), F_TEXT, 2);
-        s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
+        p.rarity(y + 41, x + 2, e.rarity());
+        status(p, card, e, y + 41, x + CARD_W - 2);
+        p.nameLines(y + 50, x + 3, x + CARD_W - 3, e.name(), F_TEXT, 2);
+        s.hit(y, x, CARD_W, CARD_H - 1, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
-    /** The price (or the state) on a dark tag whose right edge is at {@code right}, its top at {@code y}. */
-    private static void tag(Painter p, Card card, CatalogEntry e, int y, int right) {
-        Sheet s = p.sheet;
-        s.plateAt(y, right - 60, "v2_tag");
+    /** The price (or the state) with its right edge at {@code right}. */
+    private static void status(Painter p, Card card, CatalogEntry e, int y, int right) {
         if (card.state() == OwnState.LOCKED) {
-            if (e.sold()) p.priceRight(y + 1, right - 4, e.price(), p.snap.balance() >= e.price() ? F_CASH : F_RED);
-            else s.rightAt(y + 1, right - 56, right - 4, Texts.t("gui.estado.bloqueado"), F_DIM);
+            if (e.sold()) p.priceRight(y, right, e.price(), p.snap.balance() >= e.price() ? F_CASH : F_RED);
+            else p.sheet.rightAt(y, right - 50, right, Texts.t("gui.estado.bloqueado"), F_DIM);
         } else {
-            s.rightAt(y + 1, right - 56, right - 4, Pages.stateTitle(card.state()), F_GREEN);
+            p.sheet.rightAt(y, right - 50, right, Pages.stateTitle(card.state()), F_GREEN);
         }
     }
 
@@ -145,11 +142,11 @@ final class ShopPage {
         CatalogEntry e = sel.entry();
         s.plateAt(DEST_Y + 2, x, "v2_vdest_" + e.rarity().id());
         Pages.demo(p, e, x, DEST_Y + 2, w, 76);
-        p.rarity(DEST_Y + 2 + 76 - 12, x + 3, e.rarity());
-        tag(p, sel, e, DEST_Y + 2 + 76 - 13, x + w - 3);
-        int ry = DEST_Y + 2 + 76 + 4;
-        p.nameLines(ry, x, x + w, e.name(), Pages.rarityStyle(e), 2);
-        Pages.previewButton(p, e, ry + 21, x, w, 16);
-        Pages.actionButton(p, Pages.action(p, sel), ry + 21 + 17, x, w, 16);
+        int ry = DEST_Y + 2 + 76 + 3;
+        s.textAt(ry, x, TextWidth.fit(e.name(), w, true), Pages.rarityStyle(e).asBold());
+        p.rarity(ry + 11, x, e.rarity());
+        status(p, sel, e, ry + 11, x + w);
+        Pages.previewButton(p, e, ry + 22, x, w, 14);
+        Pages.actionButton(p, Pages.action(p, sel), ry + 37, x, w, 14);
     }
 }
