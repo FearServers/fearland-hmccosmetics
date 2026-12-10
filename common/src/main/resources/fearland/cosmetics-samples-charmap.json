@@ -1,5 +1,6 @@
 {
   "font": "fearland:cosmetics_samples",
+  "shifted": true,
   "glyphs": {
     "sample_base": {"char": "\uE000", "advance": 105, "height": 72, "ascent": 7},
     "card_base": {"char": "\uE001", "advance": 81, "height": 36, "ascent": 7},

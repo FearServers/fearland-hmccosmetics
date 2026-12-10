@@ -2,27 +2,31 @@ package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import br.fearland.paper.dialog.Sheet;
 import br.fearland.paper.dialog.TextWidth;
+import br.fearland.paper.dialog.Widgets;
 
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
- * Presets: four cards (two free, two bought once), a counter, and a compact panel for the one selected with its
- * actions (EQUIPAR and GUARDAR ATUAL, or DESBLOQUEAR).
+ * Presets (CDR-10): four wardrobes side by side, each saved, empty or locked, with its actions below. Equipar and Salvar
+ * (in an empty slot) act at once; Atualizar (overwrites) and Desbloquear (charges) ask first (CDR-16).
  */
 final class PresetsPage {
 
-    static final int CARD_X = 7;
-    static final int CARD_Y0 = 57;
-    static final int CARD_STEP = 45;
-    static final int CARD_H = 39;
-    static final int RIGHT_X = 283;
+    static final int CELL_X0 = 5;
+    static final int CELL_STEP = 93;
+    static final int CELL_W = 90;
+    static final int ARM_Y = 23;
+    static final int NAME_Y = 112;
+    static final int BTN_Y = 131;
+    static final int BTN_W = 80;
+    static final int BTN_H = 16;
+    static final int FOOT_Y = 169;
 
     private PresetsPage() {}
 
@@ -30,91 +34,66 @@ final class PresetsPage {
         Sheet s = p.sheet;
         List<PresetView> presets = p.snap.presets();
         int shown = Math.min(4, presets.size());
-        int sel = shown == 0 ? -1 : Math.min(Math.max(p.state.presetSlot(), 0), shown - 1);
-        PresetView current = sel < 0 ? null : presets.get(sel);
-
-        s.base(RIGHT_X, "pre_dir");
-        s.base(RIGHT_X + 10, "amo_pre");
-
-        int unlocked = 0;
-        for (PresetView v : presets) if (v.unlocked()) unlocked++;
-        p.text(47, 11, "OS TEUS PRESETS", F_DIM);
-        s.rightAt(47, 200, 275, unlocked + " / 4", F_GOLD);
-
-        for (int i = 0; i < shown; i++) card(p, presets.get(i), i, i == sel);
-        if (shown == 0) s.centerAt(120, CARD_X + 4, CARD_X + 268, "Os presets não estão disponíveis.", F_DIM);
-
-        detail(p, current);
-    }
-
-    private static void card(Painter p, PresetView v, int i, boolean selected) {
-        Sheet s = p.sheet;
-        int y = CARD_Y0 + i * CARD_STEP;
-        s.plateAt(y, CARD_X, "pre_" + (selected ? "s" : "n") + "_" + (v.unlocked() ? "livre" : "bloq"));
-        int tx = CARD_X + 40;
-        p.text(y + 6, tx, TextWidth.fit(v.name(), 200, true), v.unlocked() ? TEXT_B : TEXT2);
-        if (!v.unlocked()) {
-            p.text(y + 16, tx, "Desbloqueia por", DIM);
-            p.price(y + 16, tx + TextWidth.of("Desbloqueia por ", false), v.price(), p.snap.balance() >= v.price() ? CASH : RED);
-            p.text(y + 26, tx, "Pagamento único, fica teu", DIM);
-        } else if (v.empty()) {
-            p.text(y + 16, tx, "Vazio", TEXT2);
-            p.text(y + 26, tx, "Guarda o que tens equipado", DIM);
-        } else {
-            int n = v.cosmetics().size();
-            p.text(y + 16, tx, n + (n == 1 ? " cosmético" : " cosméticos"), TEXT2);
-            p.text(y + 26, tx, TextWidth.fit(names(p, v), 214, false), DIM);
+        for (int i = 0; i < shown; i++) cell(p, presets.get(i), CELL_X0 + i * CELL_STEP);
+        if (shown == 0) {
+            s.centerAt(90, 5, 375, Texts.t("gui.presets.indisponivel"), F_DIM);
+            return;
         }
-
-        s.hit(y, CARD_X, 272, CARD_H, p.go(p.state.withPresetSlot(i)), p.tip(v.name()));
+        if (!Pages.notice(p, FOOT_Y, 5, 375)) {
+            int unlocked = 0;
+            for (PresetView v : presets) if (v.unlocked()) unlocked++;
+            s.centerAt(FOOT_Y, 5, 375, Texts.t("gui.presets.rodape", unlocked), F_DIM);
+        }
     }
 
-    /** The names of the preset's cosmetics, comma separated. */
+    private static void cell(Painter p, PresetView v, int cx) {
+        Sheet s = p.sheet;
+        int x = cx + (CELL_W - BTN_W) / 2;
+        s.base(cx, "v2_pn_pc");
+        String state = !v.unlocked() ? "locked" : v.empty() ? "empty" : "saved";
+        s.plateAt(ARM_Y, x, "v2_arm_" + state);
+        if (state.equals("saved")) {
+            // the first two cosmetics of the set, as their thumbnails, one over the other
+            int shown = Math.min(2, v.cosmetics().size());
+            for (int i = 0; i < shown; i++) {
+                String id = v.cosmetics().get(i);
+                s.pieceAt(ARM_Y + 5 + i * 40, x, p.samples.pieces(), p.samples.cardId(id));
+            }
+        } else if (state.equals("empty")) {
+            s.centerAt(ARM_Y + 40, x + 4, x + BTN_W - 4, Texts.t("gui.presets.vazio-dica"), F_DIM);
+        }
+        s.centerAt(NAME_Y, x, x + BTN_W, TextWidth.fit(Texts.t("gui.presets.titulo", v.slot()), BTN_W, true), v.unlocked() ? F_TEXT_B : F_TEXT2);
+        String info = !v.unlocked() ? Texts.t("gui.presets.bloqueado") : v.empty() ? Texts.t("gui.presets.vazio") : count(v.cosmetics().size());
+        s.centerAt(NAME_Y + 9, x, x + BTN_W, TextWidth.fit(info, BTN_W, false), v.unlocked() && !v.empty() ? F_GREEN : F_DIM);
+        int slot = v.slot();
+        if (!v.unlocked()) {
+            boolean can = v.price() >= 0 && p.snap.balance() >= v.price();
+            if (v.price() >= 0) p.priceRight(BTN_Y + 1, x + BTN_W - 2, v.price(), can ? F_CASH : F_RED);
+            Widgets.button(s, BTN_Y + 12, x, BTN_W, Widgets.Button.of(Widgets.Tone.DOURADO, BTN_H),
+                    can ? Texts.t("gui.acao.desbloquear") : v.price() < 0 ? Texts.t("gui.motivo.nao-vende") : Texts.t("gui.motivo.sem-saldo-curto"),
+                    can ? p.go(p.state.withConfirm(Confirm.unlock(slot, v.price()))) : null, null);
+        } else if (v.empty()) {
+            Widgets.button(s, BTN_Y, x, BTN_W, Widgets.Button.of(Widgets.Tone.VERDE, BTN_H), Texts.t("gui.acao.salvar"),
+                    p.click(player -> p.actions.savePreset(player, p.state, slot)), p.tip(Texts.t("gui.presets.salvar-dica")));
+        } else {
+            Widgets.button(s, BTN_Y, x, BTN_W, Widgets.Button.of(Widgets.Tone.VERDE, BTN_H), Texts.t("gui.acao.equipar"),
+                    p.click(player -> p.actions.applyPreset(player, p.state, slot)), p.tip(names(p, v)));
+            Widgets.button(s, BTN_Y + 17, x, BTN_W, Widgets.Button.of(Widgets.Tone.NEUTRO, BTN_H), Texts.t("gui.acao.atualizar"),
+                    p.go(p.state.withConfirm(Confirm.update(slot))), p.tip(Texts.t("gui.presets.atualizar-dica")));
+        }
+    }
+
+    private static String count(int n) {
+        return n == 1 ? Texts.t("gui.presets.contagem-um") : Texts.t("gui.presets.contagem", n);
+    }
+
+    /** The names of the preset's cosmetics, comma separated (the hover of Equipar). */
     private static @NotNull String names(@NotNull Painter p, @NotNull PresetView v) {
-        List<String> names = new ArrayList<>();
+        java.util.List<String> names = new java.util.ArrayList<>();
         for (String id : v.cosmetics()) {
             CatalogEntry e = p.snap.known().get(id);
             names.add(e == null ? id : e.name());
         }
         return String.join(", ", names);
-    }
-
-    // The right panel: the preset worn, big (the figure when it is empty or locked), its name, state and contents, and
-    // its actions at the foot.
-    private static void detail(Painter p, PresetView v) {
-        Sheet s = p.sheet;
-        int x = RIGHT_X + 8;
-        boolean worn = v != null && v.unlocked() && !v.cosmetics().isEmpty();
-        s.pieceAt(63, RIGHT_X + 13, p.samples.pieces(), worn ? p.samples.sampleId(v.cosmetics().get(0)) : "sample_base");
-        if (v == null) return;
-        p.text(142, x, TextWidth.fit(v.name(), 114, true), TEXT_B);
-        if (!v.unlocked()) {
-            p.text(152, x, "Bloqueado", DIM);
-            List<String> about = TextWidth.lines("Mais um visual guardado, para trocar com um clique.", 114, false, 3);
-            for (int i = 0; i < about.size(); i++) p.text(163 + i * 9, x, about.get(i), DIM);
-            // The price has its own line, as in the shop: with it the label would not fit in the button.
-            int w = s.textAt(203, x, "Preço ", TEXT2);
-            p.price(203, x + w, v.price(), p.snap.balance() >= v.price() ? CASH : RED);
-            p.button(216, x, 114, p.snap.balance() >= v.price() ? "verde" : "off", "DESBLOQUEAR", -1,
-                    p.click(player -> p.actions.unlockPreset(player, p.state, v.slot())), null);
-            return;
-        }
-        int n = v.cosmetics().size();
-        p.text(152, x, v.empty() ? "Preset vazio" : n + (n == 1 ? " cosmético" : " cosméticos"), TEXT2);
-        List<String> lines = new ArrayList<>();
-        for (String id : v.cosmetics()) {
-            CatalogEntry e = p.snap.known().get(id);
-            lines.add(TextWidth.fit(e == null ? id : e.name(), 114, false));
-        }
-        if (lines.isEmpty()) lines.addAll(TextWidth.lines("Equipa cosméticos e guarda-os aqui.", 114, false, 2));
-        int rows = Math.min(lines.size(), 4);
-        for (int i = 0; i < rows; i++) {
-            String line = i == 3 && lines.size() > 4 ? "+" + (lines.size() - 3) + " cosméticos" : lines.get(i);
-            p.text(163 + i * 9, x, line, DIM);
-        }
-        p.button(198, x, 114, v.empty() ? "off" : "verde", "EQUIPAR", -1,
-                v.empty() ? null : p.click(player -> p.actions.applyPreset(player, p.state, v.slot())), null);
-        p.button(216, x, 114, "escuro", "GUARDAR ATUAL", -1,
-                p.click(player -> p.actions.savePreset(player, p.state, v.slot())), p.tip("Guarda o que tens equipado neste preset"));
     }
 }

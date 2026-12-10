@@ -15,8 +15,8 @@ import java.util.List;
 record TopModel(@NotNull List<RankEntry> podium, @NotNull List<RankEntry> rows, int page, int pages, int highlight,
                 @NotNull Own own, int ownPage, boolean noData) {
 
-    /** Rows of the list per page (the list zone holds four rows). */
-    static final int ROWS = 4;
+    /** Rows of the list per page (the list zone holds six rows of 9 px). */
+    static final int ROWS = 6;
 
     /** The viewer's bar: ranked inside the list or the podium, ranked past the Top 150, or no position at all. */
     enum Own { RANKED, OUTSIDE, NONE }

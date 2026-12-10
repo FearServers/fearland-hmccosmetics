@@ -73,10 +73,13 @@ class GoldenTest {
             }
         }
         for (int i = 0; i < 4; i++) cases.add(new Case("loja " + i, GuiState.of(GuiState.Tab.LOJA).withShopIndex(i)));
-        for (int i = 0; i < 4; i++) cases.add(new Case("preset " + i, GuiState.of(GuiState.Tab.PRESETS).withPresetSlot(i)));
+        cases.add(new Case("preset", GuiState.of(GuiState.Tab.PRESETS)));
+        cases.add(new Case("confirm buy", GuiState.of(GuiState.Tab.LOJA).withConfirm(Confirm.buy("acessorios_0", "Acessórios 0", 500))));
+        cases.add(new Case("confirm unlock", GuiState.of(GuiState.Tab.PRESETS).withConfirm(Confirm.unlock(3, 5000))));
+        cases.add(new Case("confirm update", GuiState.of(GuiState.Tab.PRESETS).withConfirm(Confirm.update(1))));
         for (int rank : new int[]{1, 8, 11, 75, 150}) {
             Ranking r = FakeCosmetics.ranking(150, rank);
-            for (int start : new int[]{0, 40, TopView.centerStart(r)}) {
+            for (int start : new int[]{0, 5, TopModel.ownPage(r)}) {
                 cases.add(new Case("top #" + rank + " s=" + start,
                         GuiState.of(GuiState.Tab.TOP).withTopStart(start).withRanking(r)));
             }

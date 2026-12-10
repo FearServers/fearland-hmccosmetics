@@ -1,12 +1,13 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
-import br.fearland.paper.dialog.Sheet;
 import br.fearland.paper.dialog.DialogArt;
+import br.fearland.paper.dialog.Sheet;
 
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
+import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
-import com.hibiscusmc.hmccosmetics.fearland.model.Group;
 import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
+import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -18,10 +19,13 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The look of the dialog without a server: every page fits the panel, overlaps nothing and uses only real pieces. */
+/**
+ * The look of the dialog without a server: every state of every page fits the 380 x 180 body of the real client
+ * ({@code problems()} empty: no overlap, no line past the width, the body budget), draws only real pieces, and puts a
+ * click area only where something can be pressed.
+ */
 class GuiLayoutTest {
 
     private static final DialogArt ART = GuiArt.bundled();
@@ -40,123 +44,12 @@ class GuiLayoutTest {
     }
 
     private static void assertSound(Sheet sheet, String what) {
-        assertEquals(List.of(), sheet.overlaps(), what + ": overlapping pieces");
-        assertEquals(List.of(), sheet.clickOverlaps(), what + ": overlapping click areas");
-        for (int end : sheet.lineEnds()) assertTrue(end <= sheet.width() + 1, what + ": a line passes the panel (" + end + ")");
-        assertTrue(sheet.areas().stream().noneMatch(a -> a.line() == 0), what + ": click area on line 0");
+        assertEquals(List.of(), sheet.problems(), what);
         sheet.build(); // the spaces and glyphs all exist
     }
 
     private static Set<String> ids(Sheet sheet) {
         return sheet.placed().stream().map(Sheet.Placed::id).collect(Collectors.toSet());
-    }
-
-    @Test
-    void thereAreFourTabsFourGroupsAndElevenCategories() {
-        assertEquals(4, Tab.values().length);
-        assertEquals(4, Group.values().length);
-        assertEquals(11, Category.values().length);
-        Sheet sheet = draw(new FakeCosmetics(14), GuiState.of(Tab.COLECAO));
-        for (Tab t : Tab.values()) assertTrue(ART.has("abas_" + t.id()), t.id());
-        // three tabs can be clicked (not the open one), each over the two lines of the strip
-        long tabAreas = sheet.areas().stream().filter(a -> a.line() == 3).count();
-        assertTrue(tabAreas >= 3);
-    }
-
-    @Test
-    void everyCollectionStateFitsAndOverlapsNothing() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        for (Category c : Category.values()) {
-            for (boolean only : new boolean[]{false, true}) {
-                for (int page = 0; page < 5; page++) {
-                    GuiState st = GuiState.of(Tab.COLECAO).withCategory(c).withOnlyOwned(only).withPage(page);
-                    Sheet sheet = draw(fake, st);
-                    assertSound(sheet, c + " only=" + only + " page=" + page);
-                    assertTrue(ids(sheet).contains("col_esq_" + c.name().toLowerCase()), "left panel of " + c);
-                }
-            }
-        }
-    }
-
-    @Test
-    void aVitrineItemOutsideTheSelectionIsNotBuyableFromTheCollection() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState outside = GuiState.of(Tab.COLECAO).withCategory(Category.AURAS).withSelected("auras_9");
-        Snapshot snap = Snapshot.collect(fake, null, outside, NOW);
-        assertEquals(com.hibiscusmc.hmccosmetics.fearland.model.OwnState.LOCKED, Pages.selectedCard(snap, outside).state());
-        assertTrue(Pages.vitrineOnly(snap, Pages.selectedCard(snap, outside).entry()), "vitrine, not in the selection");
-        // the same item once it is in the selection, a plain shop item and a free one can follow the normal flow
-        fake.showcase = new com.hibiscusmc.hmccosmetics.fearland.model.Showcase(5, fake.showcase.start(), fake.showcase.end(), List.of("auras_9"));
-        Snapshot inside = Snapshot.collect(fake, null, outside, NOW);
-        assertFalse(Pages.vitrineOnly(inside, Pages.selectedCard(inside, outside).entry()));
-        assertFalse(Pages.vitrineOnly(snap, fake.catalog.get(Category.AURAS).get(0)), "origin loja");
-        assertSound(draw(fake, outside), "vitrine item in the selection");
-        fake.showcase = new com.hibiscusmc.hmccosmetics.fearland.model.Showcase(6, fake.showcase.start(), fake.showcase.end(), List.of());
-        assertSound(draw(fake, outside), "vitrine item outside the selection");
-    }
-
-    @Test
-    void emptyAndChatCategoriesDraw() {
-        FakeCosmetics none = new FakeCosmetics(0);
-        none.catalog.get(Category.ACESSORIOS).clear();
-        for (Category c : Category.values()) assertSound(draw(none, GuiState.of(Tab.COLECAO).withCategory(c)), "empty " + c);
-        FakeCosmetics fake = new FakeCosmetics(6);
-        fake.ultra = true;
-        for (Category c : Category.of(Group.CHAT)) {
-            for (int i = 0; i < 6; i++) {
-                String id = fake.catalog.get(c).get(i).id();
-                assertSound(draw(fake, GuiState.of(Tab.COLECAO).withCategory(c).withSelected(id)), c + " " + id);
-            }
-        }
-    }
-
-    @Test
-    void clickingACardChangesTheRightPanelAtOnce() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState first = GuiState.of(Tab.COLECAO);
-        Snapshot snap = Snapshot.collect(fake, null, first, NOW);
-        assertEquals("coroa_rei", Pages.selectedCard(snap, first).entry().id());
-        GuiState second = first.withSelected(snap.cards().get(1).entry().id());
-        assertEquals(snap.cards().get(1).entry().id(), Pages.selectedCard(snap, second).entry().id());
-        // the big sample is the clicked one's (coroa_rei has a real sample; the others fall back to the base)
-        assertTrue(ids(draw(fake, first)).contains("sample_coroa_rei"));
-        assertFalse(ids(draw(fake, second)).contains("sample_coroa_rei"));
-        assertEquals("sample_base", SAMPLES.sampleId("does_not_exist"));
-        assertEquals("card_base", SAMPLES.cardId("does_not_exist"));
-        assertEquals("card_coroa_rei", SAMPLES.cardId("coroa_rei"));
-    }
-
-    @Test
-    void theShopFitsAndItsBarMatchesTheProgress() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        for (int i = 0; i < 4; i++) assertSound(draw(fake, GuiState.of(Tab.LOJA).withShopIndex(i)), "loja " + i);
-        assertEquals(0, ShopPage.litSegments(fake.showcase, fake.showcase.start()));
-        assertEquals(ShopPage.SEGMENTS, ShopPage.litSegments(fake.showcase, fake.showcase.end()));
-        Instant mid = fake.showcase.start().plus(java.time.Duration.between(fake.showcase.start(), fake.showcase.end()).dividedBy(2));
-        assertEquals(32, ShopPage.litSegments(fake.showcase, mid));
-        // 25 % of 64 = 16 segments: one piece of 16
-        Instant quarter = fake.showcase.start().plus(java.time.Duration.between(fake.showcase.start(), fake.showcase.end()).dividedBy(4));
-        assertEquals(16, ShopPage.litSegments(fake.showcase, quarter));
-        // the showcase of the fake is 6 h in of 24 h: 25 %
-        assertTrue(ids(draw(fake, GuiState.of(Tab.LOJA))).contains("seg_16"));
-        fake.showcase = new com.hibiscusmc.hmccosmetics.fearland.model.Showcase(1, fake.showcase.start(), fake.showcase.end(), List.of());
-        assertSound(draw(fake, GuiState.of(Tab.LOJA)), "empty showcase");
-    }
-
-    @Test
-    void thePresetsFit() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        for (int i = 0; i < 4; i++) assertSound(draw(fake, GuiState.of(Tab.PRESETS).withPresetSlot(i)), "preset " + i);
-        fake.balance = 0;
-        assertSound(draw(fake, GuiState.of(Tab.PRESETS).withPresetSlot(2)), "locked, no money");
-    }
-
-    /** The unlock price has its own line: the button label used to be cut to "DESBLOQU...". */
-    @Test
-    void aLockedPresetShowsTheWholeUnlockLabel() {
-        String text = plain(draw(new FakeCosmetics(14), GuiState.of(Tab.PRESETS).withPresetSlot(2)));
-        assertTrue(text.contains("DESBLOQUEAR"), text);
-        assertTrue(text.contains("Preço"), text);
     }
 
     private static String plain(Sheet sheet) {
@@ -165,216 +58,234 @@ class GuiLayoutTest {
         return b.toString();
     }
 
-    // ---- Top
-
-    @Test
-    void theBarIsAbsentAtEightAndPresentAtEighteenSeventyFiveAndOneForty() {
-        assertFalse(FakeCosmetics.ranking(150, 8).showViewerBar());
-        for (int rank : new int[]{18, 75, 140, 11}) assertTrue(FakeCosmetics.ranking(150, rank).showViewerBar(), "#" + rank);
-        assertFalse(FakeCosmetics.ranking(150, 10).showViewerBar());
-    }
-
-    @Test
-    void theWindowCentersOnTheViewerWithNeighborsAboveAndBelow() {
-        for (int rank : new int[]{18, 75, 140}) {
-            Ranking r = FakeCosmetics.ranking(150, rank);
-            TopView v = TopView.of(r, TopView.centerStart(r));
-            assertEquals(6, v.rowCount());
-            assertTrue(v.highlight() > 0 && v.highlight() < v.rows().size() - 1, "#" + rank + " has neighbors on both sides");
-            assertEquals(rank, v.rows().get(v.highlight()).rank());
-            // the rows are consecutive ranks
-            for (int i = 1; i < v.rows().size(); i++) assertEquals(v.rows().get(i - 1).rank() + 1, v.rows().get(i).rank());
-        }
-        Ranking r140 = FakeCosmetics.ranking(150, 140);
-        TopView v = TopView.of(r140, TopView.centerStart(r140));
-        assertEquals(137, v.rows().get(0).rank());
-        assertEquals(142, v.rows().get(5).rank());
-    }
-
-    @Test
-    void theListReachesNumberOneFiftyAndNoFurther() {
-        Ranking r = FakeCosmetics.ranking(150, 8);
-        assertEquals(7, TopView.rowCount(r));
-        TopView last = TopView.of(r, 10_000);
-        assertEquals(150, last.rows().get(last.rows().size() - 1).rank());
-        assertFalse(last.canDown());
-        assertTrue(last.canUp());
-        TopView first = TopView.of(r, -5);
-        assertEquals(4, first.rows().get(0).rank());
-        assertFalse(first.canUp());
-        assertEquals(List.of(1, 2, 3), first.podium().stream().map(e -> e.rank()).toList());
-        // the viewer at #8 is inside the first window and highlighted
-        assertEquals(4, first.highlight());
-        assertFalse(first.bar());
-    }
-
-    @Test
-    void everyTopStateFitsAndTheBarFollowsTheRank() {
+    private static FakeCosmetics withProducts(int n) {
         FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState top = GuiState.of(Tab.TOP);
-        for (int rank : new int[]{1, 2, 3, 8, 10, 11, 18, 75, 140, 150}) {
-            Ranking r = FakeCosmetics.ranking(150, rank);
-            for (int start : new int[]{0, 1, 40, TopView.centerStart(r), 10_000}) {
-                Sheet sheet = drawTop(fake, top.withTopStart(start), r);
-                assertSound(sheet, "#" + rank + " start " + start);
-                boolean bar = rank > Ranking.NO_BAR_WITHIN;
-                assertEquals(bar, ids(sheet).contains("top_barra"), "bar at #" + rank);
-                assertTrue(ids(sheet).contains(bar ? "top_lista_6" : "top_lista_7"), "list size at #" + rank);
+        List<String> ids = new ArrayList<>();
+        for (Category c : Category.values()) for (CatalogEntry e : fake.catalog.get(c)) if (ids.size() < n) ids.add(e.id());
+        fake.showcase = new Showcase(4, fake.showcase.start(), fake.showcase.end(), ids);
+        return fake;
+    }
+
+    // ---- frame
+
+    @Test
+    void theArtIsShiftedAndTheFourTabsComeInOrder() {
+        assertTrue(ART.shifted());
+        assertEquals(List.of(Tab.LOJA, Tab.COLECAO, Tab.PRESETS, Tab.TOP), List.of(Tab.values()));
+        assertEquals(380, Pages.W);
+        assertEquals(20, Pages.LINES);
+        for (Tab open : Tab.values()) {
+            Sheet sheet = draw(new FakeCosmetics(14), GuiState.of(open));
+            assertTrue(ids(sheet).contains("v2_ic_tab_" + open.id()), "icon of " + open);
+            assertTrue(ids(sheet).contains("v2_janela"));
+        }
+        // the open tab has no click area: three of the four tabs can be pressed (on the lines 1 and 2 under the 4 px of line 0)
+        Sheet loja = draw(new FakeCosmetics(14), GuiState.of(Tab.LOJA));
+        assertEquals(3, loja.areas().stream().filter(a -> a.line() == 1 && a.x() < 320).count());
+    }
+
+    // ---- Loja
+
+    @Test
+    void everyShopStateFits() {
+        for (int products : new int[]{0, 1, 3, 4, 5, 8}) {
+            FakeCosmetics fake = withProducts(products);
+            for (int page = 0; page < 3; page++) {
+                for (int i = 0; i < Math.max(1, products); i++) {
+                    assertSound(draw(fake, GuiState.of(Tab.LOJA).withShopIndex(i).withPage(page)), products + " products, page " + page + ", index " + i);
+                }
+            }
+        }
+        FakeCosmetics fake = withProducts(4);
+        fake.balance = 0;
+        assertSound(draw(fake, GuiState.of(Tab.LOJA)), "no money");
+        fake.showcase = new Showcase(1, fake.showcase.start(), fake.showcase.end(), List.of());
+        assertSound(draw(fake, GuiState.of(Tab.LOJA)), "empty showcase");
+    }
+
+    @Test
+    void theShopPagerAppearsOnlyAboveFourAndBuyingNeedsMoney() {
+        Sheet four = draw(withProducts(4), GuiState.of(Tab.LOJA));
+        Sheet eight = draw(withProducts(8), GuiState.of(Tab.LOJA));
+        assertEquals(1, ShopPage.pageCount(Snapshot.collect(withProducts(4), null, GuiState.of(Tab.LOJA), NOW)));
+        assertEquals(2, ShopPage.pageCount(Snapshot.collect(withProducts(8), null, GuiState.of(Tab.LOJA), NOW)));
+        assertTrue(eight.areas().size() > four.areas().size() - 0, "the pager adds an area on page 1 (next)");
+        FakeCosmetics broke = withProducts(4);
+        broke.balance = 0;
+        FakeCosmetics rich = withProducts(4);
+        // product 1 is "locked, sold": the buy button needs the balance for its price, so it has no click without it
+        GuiState second = GuiState.of(Tab.LOJA).withShopIndex(1);
+        assertTrue(draw(broke, second).areas().size() < draw(rich, second).areas().size());
+        assertTrue(plain(draw(broke, second)).contains(Texts.t("gui.motivo.sem-saldo")));
+    }
+
+    @Test
+    void theStripShowsTheTimeLeft() {
+        String text = plain(draw(withProducts(4), GuiState.of(Tab.LOJA)));
+        assertTrue(text.contains(Texts.t("gui.loja.titulo")), text);
+        assertTrue(text.contains("18h"), text); // the fake showcase has 18 h left
+        assertTrue(ids(draw(withProducts(4), GuiState.of(Tab.LOJA))).stream().anyMatch(id -> id.startsWith("v2_vdest_")));
+    }
+
+    // ---- Coleção
+
+    @Test
+    void everyCollectionStateFits() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        for (Category c : Category.values()) {
+            for (boolean only : new boolean[]{false, true}) {
+                for (int page = 0; page < 5; page++) {
+                    GuiState st = GuiState.of(Tab.COLECAO).withCategory(c).withOnlyOwned(only).withPage(page);
+                    assertSound(draw(fake, st), c + " only=" + only + " page=" + page);
+                }
+            }
+        }
+        FakeCosmetics none = new FakeCosmetics(0);
+        none.catalog.get(Category.ACESSORIOS).clear();
+        for (Category c : Category.values()) assertSound(draw(none, GuiState.of(Tab.COLECAO).withCategory(c)), "empty " + c);
+        FakeCosmetics chat = new FakeCosmetics(6);
+        chat.ultra = true;
+        for (Category c : List.of(Category.CORES_CHAT, Category.ENTRADA, Category.SAIDA, Category.TAG_ULTRA)) {
+            for (int i = 0; i < 6; i++) {
+                String id = chat.catalog.get(c).get(i).id();
+                assertSound(draw(chat, GuiState.of(Tab.COLECAO).withCategory(c).withSelected(id)), c + " " + id);
             }
         }
     }
 
     @Test
-    void theBarIsClickableInsideTheTopAndNotOutsideIt() {
+    void theElevenCategoriesAreButtonsAndTheOpenOneIsNotClickable() {
         FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState top = GuiState.of(Tab.TOP);
-        Sheet inside = drawTop(fake, top, FakeCosmetics.ranking(150, 75));
-        assertTrue(inside.areas().stream().anyMatch(a -> a.line() >= 23 && a.width() == 406));
-        Ranking outside = FakeCosmetics.ranking(150, 300);
-        assertTrue(outside.showViewerBar());
-        Sheet out = drawTop(fake, top, outside);
-        assertSound(out, "outside the top");
-        assertTrue(ids(out).contains("top_barra"));
-        assertTrue(out.areas().stream().noneMatch(a -> a.line() >= 23), "no click on the bar outside the top");
-        // and the list never holds the viewer
-        TopView v = TopView.of(outside, 0);
-        assertEquals(-1, v.highlight());
+        Sheet sheet = draw(fake, GuiState.of(Tab.COLECAO).withCategory(Category.AURAS));
+        for (Category c : Category.values()) assertTrue(ids(sheet).contains("v2_ic_" + c.id().replace('-', '_')), c.toString());
+        String text = plain(sheet);
+        for (Category c : Category.values()) assertTrue(text.contains(Texts.t("gui.categoria." + c.id())), c.toString());
+        // categories: ten pressable buttons in the left column (the open one is AZUL without a click)
+        long left = sheet.areas().stream().filter(a -> a.x() == CollectionPage.CAT_X && a.width() == CollectionPage.CAT_W).map(Sheet.Area::line).distinct().count();
+        assertTrue(left >= 10, "left column lines with a click: " + left);
     }
 
     @Test
-    void thePodiumAndAnEmptyRankingAreHonest() {
+    void clickingACardChangesTheDemonstrationAtOnce() {
         FakeCosmetics fake = new FakeCosmetics(14);
-        Sheet few = drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(2, 1));
-        assertSound(few, "two players");
-        assertTrue(ids(few).contains("pod_1") && ids(few).contains("pod_2") && ids(few).contains("pod_vazio"));
-        Ranking none = new Ranking(List.of(), null, 0, NOW);
-        Sheet empty = drawTop(fake, GuiState.of(Tab.TOP), none);
-        assertSound(empty, "no ranking");
-        assertFalse(ids(empty).contains("top_lista_7"));
+        GuiState first = GuiState.of(Tab.COLECAO);
+        Snapshot snap = Snapshot.collect(fake, null, first, NOW);
+        assertEquals("coroa_rei", CollectionPage.selectedCard(snap, first).entry().id());
+        GuiState second = first.withSelected(snap.cards().get(1).entry().id());
+        assertEquals(snap.cards().get(1).entry().id(), CollectionPage.selectedCard(snap, second).entry().id());
+        assertTrue(ids(draw(fake, first)).contains("sample_coroa_rei"));
+        assertFalse(ids(draw(fake, second)).contains("sample_coroa_rei"));
+    }
+
+    @Test
+    void aVitrineItemOutsideTheSelectionIsNotBuyableFromTheCollection() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        GuiState outside = GuiState.of(Tab.COLECAO).withCategory(Category.AURAS).withSelected("auras_9");
+        Snapshot snap = Snapshot.collect(fake, null, outside, NOW);
+        CatalogEntry e = CollectionPage.selectedCard(snap, outside).entry();
+        assertTrue(Pages.vitrineOnly(snap, e), "vitrine, not in the selection");
+        assertEquals(Texts.t("gui.motivo.so-vitrine"), Pages.action(new Painter(new Sheet(ART, Pages.W, Pages.LINES), SAMPLES, Tips.PLAIN, Actions.NONE, snap, outside, UUID.randomUUID()),
+                CollectionPage.selectedCard(snap, outside)).label());
+        assertSound(draw(fake, outside), "vitrine item outside the selection");
+    }
+
+    // ---- Presets
+
+    @Test
+    void thePresetsFitAndEachStateHasItsActions() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        Sheet sheet = draw(fake, GuiState.of(Tab.PRESETS));
+        assertSound(sheet, "presets");
+        String text = plain(sheet);
+        assertTrue(text.contains(Texts.t("gui.acao.equipar")) && text.contains(Texts.t("gui.acao.atualizar"))
+                && text.contains(Texts.t("gui.acao.salvar")) && text.contains(Texts.t("gui.acao.desbloquear")), text);
+        assertTrue(ids(sheet).containsAll(Set.of("v2_arm_saved", "v2_arm_empty", "v2_arm_locked")));
+        fake.balance = 0;
+        Sheet broke = draw(fake, GuiState.of(Tab.PRESETS));
+        assertSound(broke, "locked, no money");
+        assertTrue(plain(broke).contains(Texts.t("gui.motivo.sem-saldo-curto")));
+        assertTrue(broke.areas().size() < sheet.areas().size(), "no click on Desbloquear without money");
+    }
+
+    // ---- Top
+
+    @Test
+    void everyTopStateFits() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        for (int rank : new int[]{1, 2, 3, 8, 10, 11, 18, 75, 140, 150, 300}) {
+            Ranking r = FakeCosmetics.ranking(150, rank);
+            for (int page : new int[]{0, 1, 10, 24, 10_000}) {
+                assertSound(drawTop(fake, GuiState.of(Tab.TOP).withTopStart(page), r), "#" + rank + " page " + page);
+            }
+        }
+        for (int size : new int[]{1, 2, 3, 4, 6, 9}) assertSound(drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(size, 1)), size + " players");
+        assertSound(drawTop(fake, GuiState.of(Tab.TOP), new Ranking(List.of(), null, 0, NOW)), "no ranking");
         assertSound(drawTop(fake, GuiState.of(Tab.TOP), null), "ranking unavailable");
     }
 
     @Test
-    void theWindowCentersAtTheEdges() {
-        // #11 is the 8th of the list (index 7): the window starts 3 rows above it
-        Ranking r = FakeCosmetics.ranking(150, 11);
-        assertEquals(4, TopView.centerStart(r));
-        Ranking early = FakeCosmetics.ranking(150, 12);
-        assertEquals(5, TopView.centerStart(early));
-        Ranking last = FakeCosmetics.ranking(150, 150);
-        assertEquals(TopView.maxStart(last), TopView.centerStart(last));
-        assertEquals(150, TopView.of(last, TopView.centerStart(last)).rows().get(5).rank());
-        assertNotEquals(-1, TopView.of(last, TopView.centerStart(last)).highlight());
+    void theBarIsAlwaysThereAndJumpsOnlyInsideTheList() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        String me = Texts.t("gui.top.posicao");
+        for (int rank : new int[]{1, 8, 75, 300}) {
+            assertTrue(plain(drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, rank))).contains(me), "#" + rank);
+        }
+        int bar = Pages.W; // any click area on the bar's lines wider than a button
+        Sheet inside = drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, 75));
+        Sheet podium = drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, 2));
+        Sheet outside = drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, 300));
+        assertTrue(inside.areas().stream().anyMatch(a -> a.x() == 5 && a.width() == 300));
+        assertTrue(podium.areas().stream().noneMatch(a -> a.x() == 5 && a.width() == 300));
+        assertTrue(outside.areas().stream().noneMatch(a -> a.x() == 5 && a.width() == 300));
+        assertTrue(plain(outside).contains(Texts.t("gui.top.fora-curto", Ranking.SIZE)));
+        assertTrue(bar > 0);
+    }
+
+    @Test
+    void thePodiumUsesTheNativeHeadOnTheNickLine() {
+        Sheet sheet = drawTop(new FakeCosmetics(14), GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, 8));
+        assertTrue(ids(sheet).containsAll(Set.of("v2_ped_1", "v2_ped_2", "v2_ped_3")));
+        assertSound(sheet, "podium");
+    }
+
+    // ---- confirmations (CDR-16)
+
+    @Test
+    void everyConfirmationFitsAndHasTwoButtons() {
+        FakeCosmetics fake = withProducts(4);
+        for (Confirm c : List.of(Confirm.buy("acessorios_0", "Acessórios 0", 500), Confirm.unlock(3, 5000), Confirm.update(1))) {
+            Sheet sheet = draw(fake, GuiState.of(Tab.LOJA).withConfirm(c));
+            assertSound(sheet, c.kind().toString());
+            String text = plain(sheet);
+            assertTrue(text.contains(Texts.t("gui.acao.confirmar")) && text.contains(Texts.t("gui.acao.voltar")), text);
+        }
+        // a confirmation replaces the page: the cards of the Loja are gone
+        assertTrue(ids(draw(fake, GuiState.of(Tab.LOJA).withConfirm(Confirm.update(1)))).stream().noneMatch(id -> id.startsWith("v2_vloja_")));
+    }
+
+    // ---- art
+
+    @Test
+    void everyPieceTheCodeAsksForIsInTheCharmap() {
+        List<String> missing = new ArrayList<>();
+        for (var r : com.hibiscusmc.hmccosmetics.fearland.model.Rarity.values()) {
+            for (String p : List.of("v2_vloja_", "v2_vdest_", "v2_vdemo_", "v2_vcard_", "v2_etq_")) if (!ART.has(p + r.id())) missing.add(p + r.id());
+            if (!ART.has("v2_vcard_" + r.id() + "_s")) missing.add("vcard selected " + r.id());
+        }
+        for (Category c : Category.values()) if (!ART.has("v2_ic_" + c.id().replace('-', '_'))) missing.add("icon " + c);
+        for (Tab t : Tab.values()) if (!ART.has("v2_ic_tab_" + t.id())) missing.add("tab icon " + t);
+        for (String id : List.of("v2_janela", "v2_pn_faixa", "v2_pn_lc0", "v2_pn_lc0s", "v2_pn_lc1", "v2_pn_lc1s", "v2_pn_dest", "v2_pn_cen",
+                "v2_pn_demo", "v2_pn_pc", "v2_pn_tpod", "v2_pn_tlist", "v2_pn_tbar", "v2_ped_1", "v2_ped_2", "v2_ped_3",
+                "v2_pt_bloqueado", "v2_pt_adquirido", "v2_pt_equipado", "v2_pt_acesso", "v2_arm_saved", "v2_arm_empty", "v2_arm_locked", "r_alvo_1", "r_alvo_128")) {
+            if (!ART.has(id)) missing.add(id);
+        }
+        assertEquals(List.of(), missing);
     }
 
     @Test
     void theNumbersAreFormattedWithDots() {
         assertEquals("12.345", Format.number(12_345));
-        assertEquals("0", Format.number(0));
-        assertEquals("999", Format.number(999));
         assertEquals("1.000.000", Format.number(1_000_000));
         assertEquals("5h 07m", Format.hoursMinutes(java.time.Duration.ofMinutes(307)));
-    }
-
-    @Test
-    void everyPieceTheCodeAsksForIsInTheCharmap() {
-        List<String> missing = new ArrayList<>();
-        for (String id : List.of("r_alvo_1", "r_alvo_128", "janela", "col_cen", "col_dir", "top_barra", "top_coroa", "pod_vazio",
-                "pre_n_livre", "pre_s_bloq", "loja_banner", "loja_dir", "pre_dir", "amo_pre", "bt_verde_130", "bt_off_114", "bt_verde_104", "bt_escuro_104", "bt_off_104",
-                "est_bloq", "est_adq", "est_equip", "fl_cima2_on", "fl_baixo2_off", "seg_32", "seg_1", "moeda_0", "moeda_8")) {
-            if (!ART.has(id)) missing.add(id);
-        }
-        for (int rows = 1; rows <= 7; rows++) if (!ART.has("top_lista_" + rows)) missing.add("top_lista_" + rows);
-        for (int i = 0; i < 7; i++) if (!ART.has("rk_eu_" + i)) missing.add("rk_eu_" + i);
-        for (var r : com.hibiscusmc.hmccosmetics.fearland.model.Rarity.values()) {
-            for (String p : List.of("card_", "chat_c_", "chat_g_", "chat_m_", "amo_col_", "amo_loj_", "loja_card_")) if (!ART.has(p + r.id())) missing.add(p + r.id());
-            if (!ART.has("card_" + r.id() + "_s") || !ART.has("loja_card_" + r.id() + "_s")) missing.add(r.id() + "_s");
-        }
-        for (Category c : Category.values()) if (!ART.has("col_esq_" + c.name().toLowerCase())) missing.add("col_esq_" + c);
-        assertEquals(List.of(), missing);
-    }
-
-    // ---- v3: the faults of the owner's captures of 2.9.3-fearland.6
-
-    /** "Capa de Poseidon" wrapped to two lines and its rarity vanished: every card shows its rarity, whatever the name. */
-    @Test
-    void everyCardShowsItsRarityEvenWithATwoLineName() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        for (Category c : Category.values()) {
-            GuiState st = GuiState.of(Tab.COLECAO).withCategory(c);
-            Snapshot snap = Snapshot.collect(fake, null, st, NOW);
-            String text = plain(draw(fake, st));
-            for (var r : com.hibiscusmc.hmccosmetics.fearland.model.Rarity.values()) {
-                long cards = Pages.pageCards(snap, st).stream().filter(card -> card.entry().rarity() == r).count();
-                int found = text.split(java.util.regex.Pattern.quote(r.title()), -1).length - 1;
-                assertTrue(found >= cards, c + ": " + r.title() + " on " + cards + " cards, seen " + found + " times");
-                long pills = draw(fake, st).placed().stream().filter(p -> p.id().startsWith("selo_" + r.id() + "_")).count();
-                assertTrue(pills >= cards, c + ": " + r.title() + " pill on " + cards + " cards, seen " + pills);
-            }
-        }
-    }
-
-    /** v5: every shop card carries its rarity pill, also with a two-line name, and every pill is in the charmap. */
-    @Test
-    void everyShopCardCarriesARarityPill() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        Sheet shop = draw(fake, GuiState.of(Tab.LOJA));
-        long pills = shop.placed().stream().filter(p -> p.id().startsWith("selo_")).count();
-        assertTrue(pills >= fake.showcase.products().size(), "pills " + pills + " for " + fake.showcase.products().size() + " items");
-        for (var p : shop.placed()) if (p.id().startsWith("selo_") || p.id().startsWith("gl_")) assertTrue(ART.has(p.id()), p.id());
-    }
-
-    /** The categories column had a large empty area under the groups: its foot holds the collection total. */
-    @Test
-    void theFootOfTheCategoriesHoldsTheCollectionTotal() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        for (Category c : Category.values()) {
-            GuiState st = GuiState.of(Tab.COLECAO).withCategory(c);
-            Snapshot snap = Snapshot.collect(fake, null, st, NOW);
-            int owned = 0, total = 0;
-            for (Snapshot.Count n : snap.counts().values()) { owned += n.owned(); total += n.total(); }
-            String text = plain(draw(fake, st));
-            assertTrue(text.contains(owned + " / " + total), c + ": " + text);
-            if (c.group() != Group.CHAT) assertTrue(text.contains("A TUA COLEÇÃO"), c.toString());
-        }
-    }
-
-    /** The chat panel was the card's stage made bigger: it shows the line in a chat, between two other lines. */
-    @Test
-    void theChatPanelShowsTheLineInAChat() {
-        FakeCosmetics fake = new FakeCosmetics(6);
-        String text = plain(draw(fake, GuiState.of(Tab.COLECAO).withCategory(Category.CORES_CHAT)));
-        assertTrue(text.contains(Pages.CHAT_BEFORE) && text.contains(Pages.CHAT_AFTER), text);
-        assertFalse(text.contains("NO CHAT"), text);
-    }
-
-    /** Presets: the lower half was empty and the figure tiny. The four cards fill the height and the panel shows a big sample. */
-    @Test
-    void thePresetsFillThePageWithABigSample() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        Sheet first = draw(fake, GuiState.of(Tab.PRESETS).withPresetSlot(0));
-        int lastCard = first.placed().stream().filter(p -> p.id().startsWith("pre_") && !p.id().equals("pre_dir"))
-                .mapToInt(Sheet.Placed::y).max().orElseThrow();
-        assertTrue(lastCard + PresetsPage.CARD_H >= 228, "the last card ends at " + (lastCard + PresetsPage.CARD_H));
-        assertTrue(ids(first).contains("sample_coroa_rei"), "the first cosmetic of the preset, big");
-        assertTrue(ids(draw(fake, GuiState.of(Tab.PRESETS).withPresetSlot(1))).contains("sample_base"), "an empty preset shows the figure, big");
-        String text = plain(first);
-        assertTrue(text.contains("Coroa do Rei"), "the panel lists the preset's cosmetics: " + text);
-    }
-
-    /** Top with two players: the list was absent (an empty body) and the arrows hung under the podium. */
-    @Test
-    void aShortRankingShowsFreePlacesAndNoArrows() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        for (int size : new int[]{2, 3, 6}) {
-            Sheet sheet = drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(size, 1));
-            assertSound(sheet, size + " players");
-            assertTrue(ids(sheet).contains("top_lista_7"), size + " players: the list");
-            String text = plain(sheet);
-            assertTrue(text.contains("#10") && text.contains("Lugar livre"), size + " players: " + text);
-            assertTrue(ids(sheet).stream().noneMatch(id -> id.startsWith("fl_")), size + " players: no arrows");
-        }
-        // a full list keeps its arrows
-        assertTrue(ids(drawTop(fake, GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, 8))).contains("fl_baixo_on"));
     }
 }

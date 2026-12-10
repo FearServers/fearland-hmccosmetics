@@ -16,12 +16,12 @@ class TopModelTest {
 
     @Test
     void ownBarExistsInsideTheTopTenAndJumpsToItsPage() {
-        Ranking r = FakeCosmetics.ranking(30, 8);
+        Ranking r = FakeCosmetics.ranking(30, 12);
         TopModel m = TopModel.of(r, 0);
         assertEquals(Own.RANKED, m.own());
-        assertEquals((8 - 3 - 1) / TopModel.ROWS, m.ownPage());
+        assertEquals((12 - 3 - 1) / TopModel.ROWS, m.ownPage());
         assertEquals(1, m.ownPage());
-        assertEquals(8, TopModel.of(r, m.ownPage()).rows().get(TopModel.of(r, m.ownPage()).highlight()).rank());
+        assertEquals(12, TopModel.of(r, m.ownPage()).rows().get(TopModel.of(r, m.ownPage()).highlight()).rank());
     }
 
     @Test
@@ -30,8 +30,8 @@ class TopModelTest {
         TopModel m = TopModel.of(r, 0);
         assertEquals(3, m.podium().size());
         assertEquals(4, m.rows().get(0).rank());
-        assertEquals(7, m.pages());
-        assertEquals(5, m.ownPage());
+        assertEquals(5, m.pages());
+        assertEquals(3, m.ownPage());
         TopModel there = TopModel.of(r, m.ownPage());
         assertEquals(24, there.rows().get(there.highlight()).rank());
     }
@@ -49,7 +49,7 @@ class TopModelTest {
         TopModel m = TopModel.of(r, 0);
         assertEquals(Own.OUTSIDE, m.own());
         assertEquals(-1, m.ownPage());
-        assertEquals(37, m.pages());
+        assertEquals(25, m.pages());
     }
 
     @Test

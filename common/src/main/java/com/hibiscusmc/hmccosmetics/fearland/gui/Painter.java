@@ -1,6 +1,8 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.DialogArt;
 import br.fearland.paper.dialog.DialogClicks;
+import br.fearland.paper.dialog.Widgets;
 import br.fearland.paper.dialog.Sheet;
 import br.fearland.paper.dialog.TextWidth;
 
@@ -55,9 +57,7 @@ final class Painter {
     static final Sheet.Style F_GOLD_B = F_GOLD.asBold();
     static final Sheet.Style F_GREEN = Sheet.Style.of(TextColor.color(0x6EE07A), true);
     static final Sheet.Style F_RED = Sheet.Style.of(TextColor.color(0xFF7A7A), true);
-    static final Sheet.Style F_CASH = Sheet.Style.of(TextColor.color(0xFF9A3D), true);
-
-    static final int COIN_W = 7;
+    static final Sheet.Style F_CASH = Sheet.Style.of(TextColor.color(0xFFE680), true);
 
     final Sheet sheet;
     final SampleArt samples;
@@ -96,81 +96,33 @@ final class Painter {
         sheet.textAt(y, x, text, style);
     }
 
-    /** The cash star beside text whose top is at {@code y}. */
-    void coin(int y, int x) {
-        sheet.artAt(y, x, "moeda_" + (y % 9));
-    }
+    /** The width of the Cash star ({@code dialog_ui}) and the gap before its number. */
+    static final int STAR_W = 11;
 
-    /** A price: the cash star and the number, left edge at {@code x}. Returns its width. */
+    /** A price: the star of the API and the number, left edge at {@code x}. Returns its width. */
     int price(int y, int x, long amount, @NotNull Sheet.Style style) {
-        String n = Format.number(amount);
-        coin(y, x);
-        text(y, x + COIN_W + 3, n, style);
-        return COIN_W + 3 + TextWidth.visible(n, style.bold());
+        sheet.centeredAt(y, 9, x, DialogArt.ui(), "cash");
+        String n = Widgets.cash(amount);
+        text(y, x + STAR_W + 2, n, style);
+        return priceWidth(amount);
     }
 
-    /** The width {@link #price} takes. */
-    static int priceWidth(long amount, boolean bold) {
-        return COIN_W + 3 + TextWidth.visible(Format.number(amount), bold);
+    /** A price whose right edge is at {@code right}. */
+    void priceRight(int y, int right, long amount, @NotNull Sheet.Style style) {
+        price(y, right - priceWidth(amount), amount, style);
     }
 
-    /** The width of a rarity pill: the rarity is written centered on it. */
-    static final int BADGE_W = 50;
-
-    /**
-     * The rarity of {@code e} on its pill, the text's top at {@code y} and the pill's left edge at {@code x}. Returns
-     * the pill's width.
-     */
-    int badge(int y, int x, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {
-        sheet.plateAt(y - 2, x, "selo_" + rarity.id() + "_" + Math.floorMod(y - 2, 9));
-        sheet.centerAt(y, x + 1, x + BADGE_W - 1, rarity.title(), F_TEXT);
-        return BADGE_W;
+    static int priceWidth(long amount) {
+        return STAR_W + 2 + TextWidth.visible(Widgets.cash(amount), false);
     }
 
-    /** The glyph a button label carries, or null: the action reads before the word, like the /vip buttons. */
-    static @Nullable String glyph(@NotNull String label) {
-        return switch (label) {
-            case "COMPRAR" -> "gl_comprar";
-            case "EQUIPAR" -> "gl_equipar";
-            case "REMOVER" -> "gl_remover";
-            case "PRÉVIA" -> "gl_previa";
-            case "GUARDAR ATUAL" -> "gl_guardar";
-            case "DESBLOQUEAR" -> "gl_desbloquear";
-            default -> null;
-        };
+    /** A rarity on its plate ({@code v2_etq_*}, 44 x 9), the plate's top left at {@code x, y}. */
+    void rarity(int y, int x, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {
+        sheet.plateAt(y, x, "v2_etq_" + rarity.id());
+        sheet.centerAt(y + 1, x + 1, x + RARITY_W - 1, rarity.title().toUpperCase(java.util.Locale.ROOT), F_TEXT);
     }
 
-    static final int GLYPH_W = 10;
-
-    /**
-     * A button {@code w} px wide (130, 114 or 104) with its top at {@code y} (a multiple of 9). {@code style} is
-     * verde (the action that takes: buy, equip, unlock), escuro (the one that looks or keeps: preview, remove, save) or
-     * off (a flat plate, nothing to press); {@code price} below 0 shows no price. A label too long for the button is cut. {@code click} may be null (a button that cannot be
-     * pressed).
-     */
-    void button(int y, int x, int w, @NotNull String style, @NotNull String label, long price,
-                @Nullable ClickEvent<?> click, @Nullable HoverEvent<?> hover) {
-        sheet.plateAt(y, x, "bt_" + style + "_" + w);
-        Sheet.Style look = switch (style) {
-            case "verde", "escuro" -> F_TEXT_B;
-            default -> DIM.asBold();
-        };
-        int room = w - 8 - (price >= 0 ? 4 + priceWidth(price, false) : 0);
-        String glyph = style.equals("off") ? null : glyph(label);
-        if (glyph != null && TextWidth.visible(label, true) + GLYPH_W > room) glyph = null;
-        label = TextWidth.fit(label, room - (glyph != null ? GLYPH_W : 0), true);
-        int labelW = TextWidth.visible(label, true);
-        int total = labelW + (price >= 0 ? 4 + priceWidth(price, false) : 0) + (glyph != null ? GLYPH_W : 0);
-        int at = x + (w - total) / 2;
-        int ty = y + 4;
-        if (glyph != null) {
-            sheet.artAt(y + sheet.art().dy(glyph), at, glyph);
-            at += GLYPH_W;
-        }
-        text(ty, at, label, look);
-        if (price >= 0) price(ty, at + labelW + 4, price, style.equals("off") ? DIM : F_TEXT);
-        if (click != null) sheet.hit(y, x, w, 15, click, hover);
-    }
+    static final int RARITY_W = 44;
 
     // ---- flattened chat samples
 

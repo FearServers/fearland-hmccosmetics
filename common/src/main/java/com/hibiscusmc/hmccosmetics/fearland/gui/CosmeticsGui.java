@@ -185,8 +185,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         }
     }
 
-    @Override
-    public void buy(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+    private void buy(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
         CosmeticsService service = service(player);
         if (service == null) return;
         String name = nameOf(service, cosmeticId);
@@ -209,8 +208,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         return with(state, Texts.t("gui.aviso.incerto"), false);
     }
 
-    @Override
-    public void unlockPreset(@NotNull Player player, @NotNull GuiState state, int slot) {
+    private void unlockPreset(@NotNull Player player, @NotNull GuiState state, int slot) {
         CosmeticsService service = service(player);
         if (service == null) return;
         finish(player, state, () -> service.unlockPreset(player, slot), result -> switch (result) {

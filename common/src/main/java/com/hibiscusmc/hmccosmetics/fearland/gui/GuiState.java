@@ -14,10 +14,10 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
                        @Nullable Ranking ranking, boolean rankingLoaded, @Nullable Notice notice,
                        @Nullable Confirm confirm) {
 
-    /** The four pages. TODO(CDR-01): the order becomes Loja, Coleção, Presets, Top when the new pages replace the old art (the old tab strip bakes this order). */
+    /** The four pages, in the order of the tabs (CDR-01). */
     public enum Tab {
-        COLECAO("colecao"),
         LOJA("loja"),
+        COLECAO("colecao"),
         PRESETS("presets"),
         TOP("top");
 
@@ -53,7 +53,7 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
     }
 
     public @NotNull GuiState withTab(@NotNull Tab next) {
-        return new GuiState(next, category, onlyOwned, page, selected, shopIndex, presetSlot, 0, null, false, null, null);
+        return new GuiState(next, category, onlyOwned, 0, selected, shopIndex, presetSlot, 0, null, false, null, null);
     }
 
     public @NotNull GuiState withCategory(@NotNull Category next) {
