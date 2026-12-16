@@ -2,7 +2,7 @@
 # Só verbos de cliente (conta normal, não-op). Escala da GUI: a do cliente de teste (2 por omissão); a automática exige
 # `fl test session act gui-scale '{"scale":0}'` numa sessão, porque nenhum verbo de cenário muda a escala.
 # NÃO cobre: confirmar comprar/desbloquear/atualizar, duplo clique em Confirmar, sem saldo, estado mudado entre pedido e
-# confirmação (um clique errado compraria). Os cliques nas abas (from: center, px de GUI; corpo 590x297) foram medidos no
+# confirmação (um clique errado compraria). Os cliques nas abas (absolutos, px de GUI; corpo 590x297) foram medidos no
 # cliente real em 1280x720 com escala 2; noutro tamanho de janela o diálogo não fica centrado na vertical.
 players: 1
 - section: Entrada
@@ -11,14 +11,21 @@ players: 1
 - section: Loja
 - command: cosmeticos
 - wait: {screen: "Cosméticos", timeoutMs: 10000}
+- hover: {x: 4, y: 4}
 - screenshot: 01-loja
 - section: Coleção
-- click: {x: -132, y: -108, from: center}
+- click: {x: 188, y: 72}
+- sleep: 2000
+- hover: {x: 4, y: 4}
 - screenshot: 02-colecao
 - section: Presets
-- click: {x: -49, y: -108, from: center}
+- click: {x: 271, y: 72}
+- sleep: 2000
+- hover: {x: 4, y: 4}
 - screenshot: 03-presets
 - section: Top
-- click: {x: 25, y: -108, from: center}
+- click: {x: 345, y: 72}
+- sleep: 2000
+- hover: {x: 4, y: 4}
 - screenshot: 04-top
 - key: ESCAPE
