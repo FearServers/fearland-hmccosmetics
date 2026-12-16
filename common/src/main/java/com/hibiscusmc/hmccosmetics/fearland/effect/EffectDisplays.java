@@ -141,7 +141,7 @@ public final class EffectDisplays {
             });
         };
         if (display == null) return;
-        LIVE.put(display, wearer == null ? null : wearer.getUniqueId());
+        track(display, wearer == null ? null : wearer.getUniqueId());
         budget.spawned.add(display);
         if (only != null) {
             for (Player viewer : only) viewer.showEntity(plugin, display);
@@ -154,6 +154,10 @@ public final class EffectDisplays {
             }
         }
         animate(plugin, display, spec, variation);
+    }
+
+    static void track(@NotNull Entity display, @Nullable UUID owner) {
+        LIVE.put(display, owner);
     }
 
     private static double spread(ThreadLocalRandom random, double amount) {
