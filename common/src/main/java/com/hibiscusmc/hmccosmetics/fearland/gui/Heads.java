@@ -2,67 +2,91 @@ package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import br.fearland.paper.dialog.PlayerSkins;
 import br.fearland.paper.dialog.Sheet;
-import br.fearland.paper.dialog.Widgets;
+import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * The isometric heads of the dialog ({@link HeadProjection}), in 2x2-px squares of the pack. A skin that is not there
- * (still loading, or a player without one) draws the neutral one in exactly the same box, so nothing moves when the real
- * head arrives.
+ * The isometric heads of the dialog ({@link HeadProjection} drawn with {@link HeadFont}), one cell per GUI pixel. A skin
+ * that is not there (still loading, or a player without one) draws the neutral one in exactly the same box, so nothing
+ * moves when the real head arrives. A head is one component per 9-px line it crosses (the client draws line by line,
+ * so a later line's panel would cover anything hanging from an earlier one), kept per texture.
  */
 final class Heads {
 
-    /** Half-widths in squares: the podium and the list. */
-    private static final int BIG = 12;
-    private static final int SMALL = 4;
+    /** Screen half-widths of the outer cube, px: the podium (head 3 px per texel inside the hat) and the list. */
+    private static final int BIG = 27;
+    private static final int SMALL = 8;
 
-    static final int BIG_W = 2 * 2 * BIG;
-    static final int BIG_H = 2 * 26;
-    static final int SMALL_W = 2 * 2 * SMALL;
-    static final int SMALL_H = 2 * 9;
+    static final int BIG_W = 2 * BIG;
+    static final int BIG_H = 60;
+    static final int SMALL_W = 2 * SMALL;
+    static final int SMALL_H = 18;
+
+    static final int MAX_CACHED = 256;
 
     static final PlayerSkins.Skin NEUTRAL = neutral();
+
+    /** The skin is compared by identity: the loader hands out one decoded skin per texture. */
+    private record Drawn(PlayerSkins.Skin skin, boolean big, int dx, int dy) {}
+
+    private static final Map<Drawn, List<Component>> CACHE = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Drawn, List<Component>> eldest) {
+            return size() > MAX_CACHED;
+        }
+    };
 
     private Heads() {}
 
     /** A podium head with its top left at ({@code x}, {@code y}): {@value #BIG_W} x {@value #BIG_H} px. */
     static void big(@NotNull Sheet s, int y, int x, PlayerSkins.@Nullable Skin skin) {
-        paint(s, y, x, skin == null ? NEUTRAL : skin, BIG, true);
+        place(s, y, x, skin, true);
     }
 
     /** A list head with its top left at ({@code x}, {@code y}): {@value #SMALL_W} x {@value #SMALL_H} px. */
     static void small(@NotNull Sheet s, int y, int x, PlayerSkins.@Nullable Skin skin) {
-        paint(s, y, x, skin == null ? NEUTRAL : skin, SMALL, false);
-    }
-
-    private static void paint(Sheet s, int y, int x, PlayerSkins.Skin skin, int a, boolean raisedHat) {
-        int[] px = HeadProjection.project(skin, a, raisedHat);
-        for (int i = 0; i < px.length; i++) if (px[i] != -1) px[i] = coarse(px[i]);
-        int cols = HeadProjection.width(a);
-        for (int row = 0; row < HeadProjection.height(a); row++) {
-            int col = 0;
-            while (col < cols) {
-                int rgb = px[row * cols + col];
-                int end = col + 1;
-                while (end < cols && px[row * cols + end] == rgb) end++;
-                // a rule is the API's public run of one color: 2 px tall, like the squares of the portraits
-                if (rgb != -1) Widgets.rule(s, y + 2 * row, x + 2 * col, 2 * (end - col), rgb);
-                col = end;
-            }
-        }
+        place(s, y, x, skin, false);
     }
 
     /**
-     * 16 levels per channel: the per-texel noise of a skin becomes runs of one color, which is what keeps the dialog's
-     * component small (a run costs the same as one square).
+     * Each line's slice is declared like the game's own head object: it moves the cursor {@link Sheet#HEAD_ADVANCE} px,
+     * whatever it draws to the right. List rows are 18 px, so two list heads meet on one line: every other one is placed
+     * one advance to the right and draws back by as much, and the two pieces never start at the same place.
      */
-    private static int coarse(int rgb) {
-        int out = 0;
-        for (int shift = 16; shift >= 0; shift -= 8) out |= ((((rgb >> shift) & 0xFF) + 8) / 17 * 17) << shift;
-        return out;
+    private static void place(Sheet s, int y, int x, PlayerSkins.@Nullable Skin skin, boolean big) {
+        int lead = big ? 0 : (Math.floorDiv(y, SMALL_H) & 1) * Sheet.HEAD_ADVANCE;
+        List<Component> lines = lines(skin == null ? NEUTRAL : skin, big, -lead, Math.floorMod(y, 9));
+        for (int i = 0; i < lines.size(); i++) s.component(Math.floorDiv(y, 9) + i, x + lead, Sheet.HEAD_ADVANCE, lines.get(i));
+    }
+
+    /**
+     * The head's slices, top line first, when its left edge is {@code dx} px from the piece and its top {@code dy} px
+     * below the top of the first line.
+     */
+    static @NotNull List<Component> lines(PlayerSkins.@NotNull Skin skin, boolean big, int dx, int dy) {
+        synchronized (CACHE) {
+            return CACHE.computeIfAbsent(new Drawn(skin, big, dx, dy), key -> {
+                int a = big ? BIG : SMALL;
+                int cols = HeadProjection.width(a);
+                int rows = HeadProjection.height(a);
+                int[] rgb = HeadProjection.project(skin, a, big);
+                List<Component> lines = new ArrayList<>();
+                for (int row = 0, at = dy; row < rows; at = 0) {
+                    int take = Math.min(rows - row, HeadFont.ROWS - at);
+                    lines.add(HeadFont.picture(Arrays.copyOfRange(rgb, row * cols, (row + take) * cols), cols, take, dx, at,
+                            Sheet.HEAD_ADVANCE));
+                    row += take;
+                }
+                return List.copyOf(lines);
+            });
+        }
     }
 
     /** A grey figure (one tone, two darker eyes) for the players whose skin is not there. */
