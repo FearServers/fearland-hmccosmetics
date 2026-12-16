@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.hibiscusmc"
-version = "2.9.3-fearland.25"
+version = "2.9.3-fearland.26"
 
 val javaVersion = JavaLanguageVersion.of(libs.versions.java.get())
 
