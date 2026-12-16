@@ -17,8 +17,12 @@ import com.hibiscusmc.hmccosmetics.fearland.effect.EffectDisplays;
 import com.hibiscusmc.hmccosmetics.fearland.effect.TrailFeature;
 import com.hibiscusmc.hmccosmetics.fearland.effect.TrailThrottle;
 import com.hibiscusmc.hmccosmetics.fearland.entity.CommandBinding;
+import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandEntities;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewSession.Reason;
+import com.ticxo.modelengine.api.ModelEngineAPI;
+import com.ticxo.modelengine.api.entity.data.BukkitEntityData;
+import me.lojosho.hibiscuscommons.hooks.Hooks;
 import me.lojosho.shaded.configurate.ConfigurationNode;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -34,6 +38,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -468,6 +473,8 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         private int npc, zone, dummy = -1, carried = -1, anchor = -1;
         private Location npcAt;
         private Vector balloonAt;
+        /** A ModelEngine balloon's base: ME needs a real entity, shown to the owner only. */
+        private @Nullable ArmorStand modelStand;
 
         Preview(Player viewer, Cosmetic cosmetic, Location origin, PreviewSession session, int duration) {
             this.viewer = viewer;
@@ -585,10 +592,11 @@ public final class PreviewFeature implements FearlandFeature, Listener {
 
         /** Walks in a circle at a player's pace, leaving the trail behind exactly as {@code min-distance} asks. */
         private void trail() {
+            Location from = npcAt;
             move(onCircle(tick * 0.18, 1.6));
             if (fearland != null && throttle.step(npcAt.getWorld(), npcAt.getX(), npcAt.getY(), npcAt.getZ(),
                 Math.max(0.1, fearland.node("min-distance").getDouble(0.5)))) {
-                effect(npcAt);
+                effect(TrailFeature.behind(from, npcAt));
             }
         }
 
@@ -685,12 +693,38 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             CosmeticBalloonType type = cosmetic instanceof CosmeticBalloonType b ? b : null;
             balloonAt = origin.toVector().add(balloonOffset());
             Location at = balloonAt.toLocation(origin.getWorld());
-            carried = packets.stand(at, true, cosmetic.getItem());
+            if (!modelBalloon(type, at)) carried = packets.stand(at, true, cosmetic.getItem());
             if (type == null || type.isShowLead()) {
                 // the lead needs a leashable mob: an invisible chicken at the balloon
                 anchor = packets.anchor(at.clone().add(0, 0.6, 0));
                 packets.leash(anchor, npc);
             }
+        }
+
+        /** The animated model the real balloon wears (same blueprint), when it has one and ModelEngine is here. */
+        private boolean modelBalloon(@Nullable CosmeticBalloonType type, Location at) {
+            if (type == null || type.getModelName() == null || !Hooks.isActiveHook("ModelEngine")) return false;
+            var blueprint = ModelEngineAPI.getBlueprint(type.getModelName());
+            if (blueprint == null) return false;
+            ArmorStand stand = FearlandEntities.spawn(at, ArmorStand.class, entity -> {
+                entity.setInvisible(true);
+                entity.setSmall(true);
+                entity.setMarker(true);
+                entity.setVisibleByDefault(false);
+            });
+            modelStand = stand;
+            session.onClose(() -> {
+                var modeled = ModelEngineAPI.getModeledEntity(stand);
+                if (modeled != null) modeled.destroy();
+                stand.remove();
+            });
+            viewer.showEntity(plugin, stand);
+            var modeled = ModelEngineAPI.getOrCreateModeledEntity(stand);
+            var model = ModelEngineAPI.createActiveModel(blueprint);
+            model.setCanHurt(false);
+            modeled.addModel(model, false);
+            ((BukkitEntityData) modeled.getBase().getData()).getTracked().setPlayerPredicate(viewer::equals);
+            return true;
         }
 
         /** The balloon's owner strolls and stops; the balloon trails behind on its rope and bobs. */
@@ -702,14 +736,15 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                 rest.setYaw(origin.getYaw());
                 move(rest);
             }
-            if (carried < 0) return;
+            if (carried < 0 && modelStand == null) return;
             Vector target = npcAt.toVector().add(balloonOffset());
             target.setY(target.getY() + Math.sin(tick * 0.12) * 0.12);
             balloonAt.setX(PreviewMotion.follow(balloonAt.getX(), target.getX(), 0.12));
             balloonAt.setY(PreviewMotion.follow(balloonAt.getY(), target.getY(), 0.2));
             balloonAt.setZ(PreviewMotion.follow(balloonAt.getZ(), target.getZ(), 0.12));
             Location at = balloonAt.toLocation(origin.getWorld());
-            packets.teleport(carried, at);
+            if (modelStand != null) modelStand.teleport(at);
+            else packets.teleport(carried, at);
             if (anchor >= 0) packets.teleport(anchor, at.clone().add(0, 0.6, 0));
         }
     }

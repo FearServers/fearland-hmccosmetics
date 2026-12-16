@@ -199,4 +199,13 @@ class EffectEngineTest {
         for (long ticks = 2; ticks <= 100; ticks += 2) if (AuraFeature.newRound(ticks, 2)) rounds++;
         assertEquals(20, rounds);
     }
+
+    @Test
+    void textFadeStaysInsideTheLifeWithItsJumpBetweenTheRamps() {
+        for (int life = DisplaySpec.MIN_LIFE; life <= DisplaySpec.MAX_LIFE; life++) {
+            EffectDisplays.Fade fade = EffectDisplays.Fade.of(life);
+            assertEquals(fade.start() + fade.first(), fade.jump(), "life " + life);
+            assertTrue(fade.jump() + 1 + fade.second() <= life + 1, "life " + life);
+        }
+    }
 }

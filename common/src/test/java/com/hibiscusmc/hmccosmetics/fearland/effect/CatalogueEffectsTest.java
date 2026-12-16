@@ -90,4 +90,70 @@ class CatalogueEffectsTest {
         assertTrue(ids.containsAll(List.of("rastro_67", "rastro_ezz", "rastro_gg", "rastro_l", "rastro_w", "rastro_404",
             "rastro_zzz", "rastro_duvidas", "rastro_cash", "rastro_pegadas", "rastro_glitch", "rastro_horn")), ids.toString());
     }
+
+    /** Upper bounds per wearer: what one aura or one sprinting trail may cost each viewer. */
+    private static final int MAX_AURA_DISPLAYS = 12;
+    private static final double MAX_AURA_PARTICLES_PER_TICK = 20;
+    private static final double MAX_TRAIL_PARTICLES_PER_SECOND = 150;
+    /** Sprinting speed, blocks per second: the worst case of a distance-based trail. */
+    private static final double SPRINT = 5.6;
+
+    /** Writes the cost table to {@code build/reports/effect-costs.tsv} and checks the limits. */
+    @Test
+    void everyAuraAndTrailIsWithinItsCostLimits() throws IOException {
+        StringBuilder out = new StringBuilder("id\tkind\tdisplays\tparticles_per_tick\tdisplay_packets_per_tick\n");
+        for (var entry : load("auras.yml").childrenMap().entrySet()) {
+            String id = String.valueOf(entry.getKey());
+            ConfigurationNode cosmetic = entry.getValue();
+            for (ConfigurationNode layer : cosmetic.node("layers").childrenList()) {
+                if (layer.node("particle").virtual()) continue;
+                int count = layer.node("particle", "count").getInt(1);
+                layer.node("particle").set(null);
+                layer.node("particle", "count").set(count);
+                layer.node("particle", "sound").set("minecraft:ui.toast.in");
+            }
+            stripParticle(cosmetic.node("effect"));
+            AuraSpec spec = AuraSpec.parse(cosmetic, warning -> fail(id + ": " + warning));
+            double particles = 0;
+            for (AuraLayer layer : spec.layers()) {
+                if (!layer.isDisplay()) particles += layer.count() * Math.min(4, layer.particle().count()) / (double) layer.every();
+            }
+            if (!spec.effect().isEmpty()) {
+                particles += (spec.ring() ? spec.points() : 1) * spec.effect().shape().size() * spec.effect().countPerPoint()
+                    / (double) (spec.everyRounds() * AuraFeature.PERIOD);
+            }
+            out.append(row(id, "aura", spec.entities(), particles, spec.entities() / (double) AuraRig.UPDATE_TICKS));
+            assertTrue(spec.entities() <= MAX_AURA_DISPLAYS, id + " displays " + spec.entities());
+            assertTrue(particles <= MAX_AURA_PARTICLES_PER_TICK, id + " particles per tick " + particles);
+        }
+        for (var entry : load("rastros.yml").childrenMap().entrySet()) {
+            String id = String.valueOf(entry.getKey());
+            ConfigurationNode cosmetic = entry.getValue();
+            List<ConfigurationNode> steps = new ArrayList<>(cosmetic.node("effects").childrenList());
+            if (steps.isEmpty()) steps.add(cosmetic.node("effect"));
+            double emissions = SPRINT / Math.max(0.1, cosmetic.node("min-distance").getDouble(0.5));
+            double particles = 0, live = 0, spawns = 0;
+            for (ConfigurationNode step : steps) {
+                boolean hasParticle = step.node("particle").getString() != null;
+                stripParticle(step);
+                EffectSpec spec = EffectSpec.parse(step);
+                if (hasParticle) particles += spec.shape().size() * spec.countPerPoint() * emissions;
+                if (spec.display() != null) {
+                    live += spec.displayCount() * emissions * spec.display().life() / 20.0;
+                    spawns += spec.displayCount() * emissions;
+                }
+            }
+            double capped = Math.min(EffectDisplays.PER_OWNER, live);
+            // spawn, metadata, about three transformation updates and the removal of each display
+            out.append(row(id, "trail", (int) Math.ceil(capped), particles / 20, spawns * 6 / 20));
+            assertTrue(particles <= MAX_TRAIL_PARTICLES_PER_SECOND, id + " particles per second " + particles);
+            assertTrue(live <= EffectDisplays.PER_OWNER, id + " would hit the per-wearer cap: " + live);
+        }
+        Files.createDirectories(Path.of("build", "reports"));
+        Files.writeString(Path.of("build", "reports", "effect-costs.tsv"), out);
+    }
+
+    private static String row(String id, String kind, int displays, double particles, double packets) {
+        return String.format(Locale.ROOT, "%s\t%s\t%d\t%.1f\t%.1f%n", id, kind, displays, particles, packets);
+    }
 }
