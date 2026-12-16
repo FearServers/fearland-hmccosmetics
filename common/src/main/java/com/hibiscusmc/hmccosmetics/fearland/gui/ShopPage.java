@@ -17,22 +17,23 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
  * The Loja (CDR-04, CDR-05): the rotation strip (title, time left, progress bar, pager when the selection has more than
- * four), the products two by two on rarity showcases, and the Destaque of the one chosen on the right with its actions.
+ * six), the products three by two on rarity showcases, and the Destaque of the one chosen on the right with its actions.
  * Buying goes through a confirmation (CDR-16).
  */
 final class ShopPage {
 
-    static final int PER_PAGE = 4;
+    static final int PER_PAGE = 6;
     static final int STRIP_Y = Pages.TOP;
     static final int STRIP_H = 18;
-    static final int[] CARD_X = {5, 113};
-    static final int[] CARD_Y = {40, 108};
-    static final int CARD_W = 106;
-    static final int CARD_H = 66;
-    static final int DEST_X = 222;
-    static final int DEST_Y = 41;
-    static final int DEST_W = 153;
-    static final int PAGER_W = 70;
+    static final int[] CARD_X = {10, 136, 262};
+    static final int[] CARD_Y = {72, 180};
+    static final int CARD_W = 114;
+    static final int CARD_H = 99;
+    static final int DEST_X = 388;
+    static final int DEST_Y = 72;
+    static final int DEST_W = 191;
+    static final int PAGER_W = 72;
+    private static final int STRIP_END = Pages.RIGHT - 4;
 
     private ShopPage() {}
 
@@ -57,8 +58,8 @@ final class ShopPage {
         Card sel = Pages.selectedProduct(snap, p.state);
         int selected = Math.min(Math.max(p.state.shopIndex(), 0), Math.max(0, snap.products().size() - 1));
 
-        s.base(5, "v2_pn_faixa");
-        s.base(DEST_X, "v2_pn_dest");
+        p.panel(Pages.LEFT, "v3_pn_faixa");
+        p.panel(DEST_X, "v3_pn_dest");
         strip(p, show);
 
         List<Card> products = snap.products();
@@ -67,7 +68,7 @@ final class ShopPage {
             card(p, products.get(first + i), i, first + i == selected);
         }
         if (products.isEmpty()) {
-            s.centerAt(80, 5, DEST_X - 4, Texts.t("gui.loja.vazia"), DIM);
+            s.centerAt(171, Pages.LEFT, DEST_X - 9, Texts.t("gui.loja.vazia"), F_DIM);
         }
         detail(p, sel);
     }
@@ -75,28 +76,28 @@ final class ShopPage {
     private static void strip(Painter p, Showcase show) {
         Sheet s = p.sheet;
         int pages = pageCount(p.snap);
-        int pager = pages > 1 ? PAGER_W + 6 : 0;
+        int pager = pages > 1 ? PAGER_W + 12 : 0;
         int ty = STRIP_Y + 5;
-        int bx = 11; // where the bar may start: after the title and the time left, never over them
-        if (!Pages.notice(p, ty, 11, 371 - pager)) {
-            int w = s.textAt(ty, 11, Texts.t("gui.loja.titulo"), TEXT_B);
-            bx = 11 + w + 8;
+        int from = Pages.LEFT + 8;
+        int bx = from; // where the bar may start: after the title and the time left, never over them
+        if (!Pages.notice(p, ty, from, STRIP_END - pager)) {
+            int w = s.textAt(ty, from, Texts.t("gui.loja.titulo"), TEXT_B);
+            bx = from + w + 12;
             if (show == null) {
                 s.textAt(ty, bx, Texts.t("gui.loja.sem-selecao"), DIM);
             } else {
                 String left = Texts.t("gui.loja.renova", Format.hoursMinutes(Duration.between(p.snap.now(), show.end())));
-                bx += s.textAt(ty, bx, left, TEXT2) + 8;
+                bx += s.textAt(ty, bx, left, TEXT2) + 12;
             }
         } else {
-            bx = 371 - pager;
+            bx = STRIP_END - pager;
         }
-        if (show != null && 371 - pager - bx >= 30) {
-            Widgets.bar(s, STRIP_Y + 6, bx, 371 - pager - bx, show.progress(p.snap.now()), Widgets.BarColor.VERDE);
+        if (show != null && STRIP_END - pager - bx >= 30) {
+            Widgets.bar(s, STRIP_Y + 6, bx, STRIP_END - pager - bx, show.progress(p.snap.now()), Widgets.BarColor.VERDE);
         }
         if (pages > 1) {
             int page = page(p.snap, p.state);
-            Widgets.pager(s, STRIP_Y + 1, 371 - PAGER_W, PAGER_W, page + 1, pages,
-                    p.go(toPage(p.state, page - 1)), p.go(toPage(p.state, page + 1)));
+            Pages.pager(p, STRIP_Y, STRIP_END - PAGER_W, PAGER_W, page + 1, pages, toPage(p.state, page - 1), toPage(p.state, page + 1));
         }
     }
 
@@ -105,19 +106,20 @@ final class ShopPage {
     private static void card(Painter p, Card card, int i, boolean selected) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
-        int x = CARD_X[i % 2];
-        int y = CARD_Y[i / 2];
-        s.base(x, "v2_pn_lc" + (i / 2) + (selected ? "s" : ""));
-        s.plateAt(y + 2, x + 4, "v2_vloja_" + e.rarity().id());
+        int x = CARD_X[i % CARD_X.length];
+        int y = CARD_Y[i / CARD_X.length];
+        p.panel(x, "v3_pn_lc" + (i / CARD_X.length) + (selected ? "s" : ""));
+        // the same showcase and big sample the Colecao's demonstration shows
+        s.plateAt(y + 2, x + 4, "v2_vdemo_" + e.rarity().id());
         if (e.physical()) {
-            s.pieceAt(y + 3, x + 13, p.samples.pieces(), p.samples.cardId(e.id()));
+            s.pieceAt(y + 4, x + 5, p.samples.pieces(), p.samples.sampleId(e.id()));
         } else {
-            Pages.chatLine(p, e, y + 11, x + 9, x + CARD_W - 9, 2);
+            Pages.chatLine(p, e, y + 27, x + 10, x + CARD_W - 10, 3);
         }
-        p.rarity(y + 41, x + 2, e.rarity());
-        status(p, card, e, y + 41, x + CARD_W - 6);
-        p.nameLines(y + 52, x + 3, x + CARD_W - 3, e.name(), TEXT, 1);
-        s.hit(y, x, CARD_W, CARD_H - 1, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
+        p.rarity(y + 79, x + 4, e.rarity());
+        status(p, card, e, y + 79, x + CARD_W - 6);
+        p.nameLines(y + 89, x + 3, x + CARD_W - 3, e.name(), TEXT, 1);
+        s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
     /** The price (or the state) with its right edge at {@code right}. */
@@ -132,22 +134,23 @@ final class ShopPage {
 
     private static void detail(Painter p, Card sel) {
         Sheet s = p.sheet;
-        int x = DEST_X + 4;
-        int w = DEST_W - 8;
+        int x = DEST_X + 5;
+        int w = DEST_W - 10;
         if (sel == null) {
-            s.plateAt(DEST_Y + 2, x, "v2_vdest_comum");
-            s.centerAt(DEST_Y + 40, x, x + w, Texts.t("gui.loja.nada"), F_DIM);
+            s.plateAt(DEST_Y + 5, x, "v3_vdest_comum");
+            s.centerAt(DEST_Y + 46, x, x + w, Texts.t("gui.loja.nada"), F_DIM);
             return;
         }
         CatalogEntry e = sel.entry();
-        s.plateAt(DEST_Y + 2, x, "v2_vdest_" + e.rarity().id());
-        Pages.demo(p, e, x, DEST_Y + 2, w, 76);
-        int ry = DEST_Y + 2 + 76 + 4;
-        s.textAt(ry, x, TextWidth.fit(e.name(), w, true), TEXT_B);
-        p.rarity(ry + 10, x, e.rarity());
-        status(p, sel, e, ry + 10, x + w);
-        Pages.moreButton(p, e, ry + 21, x, 50, 14);
-        Pages.previewButton(p, e, ry + 21, x + 53, w - 53, 14);
-        Pages.actionButton(p, Pages.action(p, sel), ry + 37, x, w, 16);
+        s.plateAt(DEST_Y + 5, x, "v3_vdest_" + e.rarity().id());
+        Pages.demo(p, e, x, DEST_Y + 5, w, 90);
+        int ry = DEST_Y + 104;
+        s.textAt(ry, x + 2, TextWidth.fit(e.name(), w - 4, true), TEXT_B);
+        p.rarity(ry + 16, x, e.rarity());
+        status(p, sel, e, ry + 16, x + w);
+        int half = (w - 9) / 2;
+        Pages.moreButton(p, e, DEST_Y + 144, x, half, 18);
+        Pages.previewButton(p, e, DEST_Y + 144, x + half + 9, w - half - 9, 18);
+        Pages.actionButton(p, Pages.action(p, sel), DEST_Y + 171, x, w, 18);
     }
 }

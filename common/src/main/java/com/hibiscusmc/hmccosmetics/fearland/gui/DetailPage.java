@@ -21,12 +21,12 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
  */
 final class DetailPage {
 
-    static final int LEFT_X = 5;
-    static final int LEFT_W = 175;
-    static final int RIGHT_X = 183;
-    static final int RIGHT_W = 192;
+    static final int LEFT_X = Pages.LEFT;
+    static final int LEFT_W = 270;
+    static final int RIGHT_X = 289;
+    static final int RIGHT_W = 290;
     static final int PANEL_Y = Pages.TOP;
-    static final int BACK_W = 70;
+    static final int BACK_W = 90;
 
     private DetailPage() {}
 
@@ -35,34 +35,34 @@ final class DetailPage {
         Card card = p.snap.detail();
         if (card == null) return;
         CatalogEntry e = card.entry();
-        Widgets.button(s, Pages.TAB_Y, Pages.LEFT, BACK_W, Widgets.Button.of(Widgets.Tone.NEUTRO, Pages.TAB_H), Texts.t("gui.acao.voltar"),
+        Widgets.button(s, Pages.TAB_Y, Pages.TABS_X, BACK_W, Widgets.Button.of(Widgets.Tone.NEUTRO, Pages.TAB_H), Texts.t("gui.acao.voltar"),
                 p.go(p.state.withDetail(null)), p.hint("voltar"));
-        int balanceX = Pages.balance(p, Pages.TAB_Y + 1, Pages.RIGHT);
-        Pages.notice(p, Pages.TAB_Y + 4, Pages.LEFT + BACK_W + 6, balanceX - 6, false);
+        int balanceX = Pages.balance(p);
+        Pages.notice(p, Pages.TAB_Y + 5, Pages.TABS_X + BACK_W + 9, balanceX - 9, false);
 
-        s.base(LEFT_X, "v2_pn_dte");
-        s.base(RIGHT_X, "v2_pn_dtd");
+        p.panel(LEFT_X, "v3_pn_dte");
+        p.panel(RIGHT_X, "v3_pn_dtd");
 
         // left: the showcase, then the description
-        int cx = LEFT_X + (LEFT_W - 147) / 2;
-        s.plateAt(PANEL_Y + 4, cx, "v2_vdest_" + e.rarity().id());
-        Pages.demo(p, e, cx, PANEL_Y + 4, 147, 76);
-        int dy = PANEL_Y + 4 + 76 + 8;
+        int cx = LEFT_X + (LEFT_W - 181) / 2;
+        s.plateAt(PANEL_Y + 9, cx, "v3_vdest_" + e.rarity().id());
+        Pages.demo(p, e, cx, PANEL_Y + 9, 181, 90);
+        int dy = PANEL_Y + 9 + 90 + 12;
         String description = e.description().isBlank() ? Texts.t("gui.detalhe.sem-descricao") : e.description();
-        List<String> lines = TextWidth.lines(description, LEFT_W - 16, false, 6);
-        for (int i = 0; i < lines.size(); i++) s.textAt(dy + i * 9, LEFT_X + 8, lines.get(i), e.description().isBlank() ? DIM : TEXT2);
+        List<String> lines = TextWidth.lines(description, LEFT_W - 24, false, 6);
+        for (int i = 0; i < lines.size(); i++) s.textAt(dy + i * 9, LEFT_X + 12, lines.get(i), e.description().isBlank() ? DIM : TEXT2);
 
         // right: who it is, what it costs, what to do
-        int x = RIGHT_X + 8;
-        int w = RIGHT_W - 16;
-        int y = PANEL_Y + 5;
+        int x = RIGHT_X + 12;
+        int w = RIGHT_W - 24;
+        int y = PANEL_Y + 12;
         List<String> name = TextWidth.lines(e.name(), w, true, 2);
         for (int i = 0; i < name.size(); i++) s.textAt(y + i * 9, x, name.get(i), TEXT_B);
-        y += name.size() * 9 + 3;
+        y += name.size() * 9 + 6;
         s.textAt(y, x, Texts.t("gui.detalhe.categoria", CollectionPage.categoryName(e.category())), DIM);
-        y += 12;
+        y += 18;
         p.rarity(y, x, e.rarity());
-        y += 14;
+        y += 20;
         if (card.state() == OwnState.LOCKED && e.sold()) {
             int w1 = s.textAt(y, x, Texts.t("gui.loja.preco") + " ", TEXT2);
             p.price(y, x + w1, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
@@ -77,7 +77,7 @@ final class DetailPage {
             List<String> why = TextWidth.lines(action.hint(), w, false, 3);
             for (int i = 0; i < why.size(); i++) s.textAt(y + 13 + i * 9, x, why.get(i), TEXT2);
         }
-        Pages.previewButton(p, e, PANEL_Y + 113, x, w, 16, Texts.t("gui.acao.experimentar"));
-        Pages.actionButton(p, action, PANEL_Y + 133, x, w, 18);
+        Pages.previewButton(p, e, PANEL_Y + 171, x, w, 18, Texts.t("gui.acao.experimentar"));
+        Pages.actionButton(p, action, PANEL_Y + 198, x, w, 18);
     }
 }

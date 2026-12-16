@@ -1,0 +1,32 @@
+# Layout do /cosmeticos no cliente Fabric (GUI 2, 1280x720 = 640x360). Usa test/pack.zip (gerado, fora do Git).
+server: lobby
+plugins: packetevents
+- section: Abrir
+- console: gamemode creative @a
+- respawn:
+- console: gamemode spectator @a
+- console: tp @a 0 -50 0
+- op:
+- wait: {settled: true, timeoutMs: 60000}
+- command: cosmeticos
+- wait: {screen: Dialog, timeoutMs: 20000}
+- hover: {x: 4, y: 4}
+- screenshot: 01-inicial
+- section: Separadores
+- click: {x: 188, y: 72}
+- sleep: 1500
+- hover: {x: 4, y: 4}
+- screenshot: 02-colecao
+- click: {x: 271, y: 72}
+- sleep: 1500
+- hover: {x: 4, y: 4}
+- screenshot: 03-presets
+- click: {x: 345, y: 72}
+- sleep: 1500
+- hover: {x: 4, y: 4}
+- screenshot: 04-top
+- click: {x: 113, y: 72}
+- sleep: 1500
+- hover: {x: 4, y: 4}
+- screenshot: 05-loja
+- key: ESCAPE

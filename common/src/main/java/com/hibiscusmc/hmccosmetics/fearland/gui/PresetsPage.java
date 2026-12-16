@@ -21,17 +21,22 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
  */
 final class PresetsPage {
 
-    static final int CELL_X0 = 5;
-    static final int CELL_STEP = 93;
-    static final int CELL_W = 90;
-    static final int ARM_Y = Pages.TOP + 3;
-    static final int ARM_W = 88;
-    static final int ARM_H = 72;
-    static final int NAME_Y = ARM_Y + ARM_H + 4;
-    static final int BTN_Y = NAME_Y + 21;
-    static final int BTN_W = 80;
-    static final int BTN_H = 16;
-    static final int FOOT_Y = 169;
+    static final int CELL_X0 = Pages.LEFT;
+    static final int CELL_STEP = 144;
+    static final int CELL_W = 135;
+    static final int ARM_Y = Pages.TOP + 9;
+    static final int ARM_W = 119;
+    static final int ARM_H = 117;
+    static final int NAME_Y = ARM_Y + ARM_H + 9;
+    static final int BTN_Y = Pages.TOP + 171;
+    static final int BTN_W = 117;
+    static final int BTN_H = 18;
+    /** From the first button to the second: 9 px of air between them. */
+    static final int BTN_STEP = BTN_H + 9;
+    static final int FOOT_Y = 279;
+    /** Where the two rows of miniatures start, on the line grid (the "+N" tile has a click). */
+    private static final int THUMB_Y = ARM_Y + 18;
+    private static final int THUMB_STEP = 54;
     /** Miniatures in the showcase: 2 x 2, the fourth cell becomes "+N" when the set has more than four. */
     static final int GRID = 4;
 
@@ -43,13 +48,13 @@ final class PresetsPage {
         int shown = Math.min(4, presets.size());
         for (int i = 0; i < shown; i++) cell(p, presets.get(i), CELL_X0 + i * CELL_STEP);
         if (shown == 0) {
-            s.centerAt(90, 5, 375, Texts.t("gui.presets.indisponivel"), F_DIM);
+            s.centerAt(162, Pages.LEFT, Pages.RIGHT, Texts.t("gui.presets.indisponivel"), F_DIM);
             return;
         }
-        if (!Pages.notice(p, FOOT_Y, 5, 375, false)) {
+        if (!Pages.notice(p, FOOT_Y, Pages.LEFT, Pages.RIGHT, false)) {
             int unlocked = 0;
             for (PresetView v : presets) if (v.unlocked()) unlocked++;
-            s.centerAt(FOOT_Y, 5, 375, Texts.t("gui.presets.rodape", unlocked), F_TEXT2);
+            s.centerAt(FOOT_Y, Pages.LEFT, Pages.RIGHT, Texts.t("gui.presets.rodape", unlocked), F_TEXT2);
         }
     }
 
@@ -62,21 +67,21 @@ final class PresetsPage {
         Sheet s = p.sheet;
         int x = cx + (CELL_W - BTN_W) / 2;
         int ax = cx + (CELL_W - ARM_W) / 2;
-        s.base(cx, "v2_pn_pc");
+        p.panel(cx, "v3_pn_pc");
         String state = !v.unlocked() ? "locked" : v.empty() ? "empty" : "saved";
-        s.plateAt(ARM_Y, ax, "v2_arm2_" + state);
+        s.plateAt(ARM_Y, ax, "v3_arm_" + state);
         if (state.equals("saved")) {
             int total = v.cosmetics().size();
             int thumbs = miniatures(total);
             for (int i = 0; i < thumbs; i++) {
-                s.pieceAt(ARM_Y + 2 + (i / 2) * 35, ax + (i % 2) * SampleArt.THUMB_W, p.samples.pieces(), p.samples.thumbId(v.cosmetics().get(i)));
+                s.pieceAt(THUMB_Y + (i / 2) * THUMB_STEP, ax + 10 + (i % 2) * 55, p.samples.pieces(), p.samples.thumbId(v.cosmetics().get(i)));
             }
             if (total > GRID) {
-                int mx = ax + SampleArt.THUMB_W;
-                int my = ARM_Y + 2 + 35;
-                s.plateAt(my, mx, "v2_mais");
-                s.centerAt(my + 13, mx, mx + SampleArt.THUMB_W, "+" + (total - thumbs), F_GOLD_B);
-                s.hit(my, mx, SampleArt.THUMB_W, SampleArt.THUMB_H, p.go(p.state), p.tip(names(p, v)));
+                int mx = ax + 65;
+                int my = THUMB_Y + THUMB_STEP;
+                s.plateAt(my, mx, "v3_mais");
+                s.centerAt(my + 14, mx, mx + SampleArt.THUMB_W, "+" + (total - thumbs), F_GOLD_B);
+                s.hit(my, mx, SampleArt.THUMB_W, 36, p.go(p.state), p.tip(names(p, v)));
             }
         } else if (state.equals("locked")) {
             String tip = v.price() >= 0 ? Texts.t("gui.presets.bloqueado-dica", Widgets.cash(v.price())) : Texts.t("gui.motivo.nao-vende");
@@ -84,15 +89,15 @@ final class PresetsPage {
         }
         s.centerAt(NAME_Y, x, x + BTN_W, TextWidth.fit(Texts.t("gui.presets.titulo", v.slot()), BTN_W, true), v.unlocked() ? TEXT_B : TEXT2);
         String info = !v.unlocked() ? Texts.t("gui.presets.bloqueado") : v.empty() ? Texts.t("gui.presets.vazio") : count(v.cosmetics().size());
-        s.centerAt(NAME_Y + 9, x, x + BTN_W, TextWidth.fit(info, BTN_W, false), v.unlocked() && !v.empty() ? GREEN : DIM);
+        s.centerAt(NAME_Y + 12, x, x + BTN_W, TextWidth.fit(info, BTN_W, false), v.unlocked() && !v.empty() ? GREEN : DIM);
         int slot = v.slot();
         if (!v.unlocked()) {
             boolean can = v.price() >= 0 && p.snap.balance() >= v.price();
             if (v.price() >= 0) {
                 int w = priceWidth(v.price());
-                p.price(BTN_Y, x + (BTN_W - w) / 2, v.price(), can ? CASH : RED);
+                p.price(BTN_Y + 5, x + (BTN_W - w) / 2, v.price(), can ? CASH : RED);
             }
-            Widgets.button(s, BTN_Y + 11, x, BTN_W, Widgets.Button.of(Widgets.Tone.DOURADO, BTN_H),
+            Widgets.button(s, BTN_Y + BTN_STEP, x, BTN_W, Widgets.Button.of(Widgets.Tone.DOURADO, BTN_H),
                     can ? Texts.t("gui.acao.desbloquear") : v.price() < 0 ? Texts.t("gui.motivo.nao-vende") : Texts.t("gui.motivo.sem-saldo-curto"),
                     can ? p.go(p.state.withConfirm(Confirm.unlock(slot, v.price()))) : null, p.hint("desbloquear", slot, Widgets.cash(Math.max(0, v.price()))));
         } else if (v.empty()) {
@@ -101,7 +106,7 @@ final class PresetsPage {
         } else {
             Widgets.button(s, BTN_Y, x, BTN_W, Widgets.Button.of(Widgets.Tone.VERDE, BTN_H), Texts.t("gui.acao.equipar"),
                     p.click(player -> p.actions.applyPreset(player, p.state, slot)), p.hint("preset-equipar", slot));
-            Widgets.button(s, BTN_Y + 17, x, BTN_W, Widgets.Button.of(Widgets.Tone.NEUTRO, BTN_H), Texts.t("gui.acao.atualizar"),
+            Widgets.button(s, BTN_Y + BTN_STEP, x, BTN_W, Widgets.Button.of(Widgets.Tone.NEUTRO, BTN_H), Texts.t("gui.acao.atualizar"),
                     p.go(p.state.withConfirm(Confirm.update(slot))), p.hint("atualizar", slot));
         }
     }

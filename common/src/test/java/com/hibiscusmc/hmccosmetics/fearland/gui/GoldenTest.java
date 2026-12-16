@@ -53,7 +53,7 @@ class GoldenTest {
 
     private static Component body(FakeCosmetics fake, GuiState state) {
         Snapshot snap = Snapshot.collect(fake, null, state, NOW);
-        Sheet sheet = new Sheet(ART, Pages.W, Pages.LINES);
+        Sheet sheet = Pages.sheet(ART);
         Pages.draw(new Painter(sheet, SAMPLES, Tips.PLAIN, Actions.NONE, snap, state, UUID.randomUUID()));
         return sheet.build();
     }
@@ -100,7 +100,7 @@ class GoldenTest {
             return;
         }
         try (InputStream in = GoldenTest.class.getResourceAsStream("/golden/cosmetics-bodies.txt")) {
-            List<String> expected = List.of(new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\n"));
+            List<String> expected = List.of(new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\r?\n"));
             assertEquals(expected, now);
         }
     }

@@ -21,28 +21,57 @@ import java.util.Locale;
 import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
- * What the pages share: navigation (tabs, balance), the confirmation card and the action of a cosmetic. No window around the panels. The body is
- * 380 x 180 (20 lines), measured in the real client (T-01); the art is generated shifted, so a piece sits at any y and
- * the numbers below are the page's own. Controls (buttons, tabs, bars, pager, balance, confirmation) come from the API's
- * {@link Widgets}; only the art of the cosmetics (showcases, labels, icons, panels) is the plugin's.
+ * What the pages share: the window (FearLand red outline and the two monsters of the ESC menu), navigation (tabs,
+ * balance), the confirmation card and the action of a cosmetic. The body is 590 x 297 (33 lines): at GUI scale 2 on a
+ * 1280x720 client (640x360) the vanilla dialog shows up to H - 56 = 304 px of body without a scroll bar and the widget
+ * is 44 px wider than the body. Everything that can be clicked starts on a 9-px line and is a multiple of 9 tall, so
+ * the click area is exactly the drawing. Controls (buttons, tabs, bars, confirmation) come from the API's
+ * {@link Widgets}; only the art of the cosmetics (window, showcases, labels, icons, panels) is the plugin's.
  */
 final class Pages {
 
-    static final int W = 380;
-    static final int LINES = 20;
+    static final int W = 590;
+    static final int LINES = 33;
 
-    /** The tabs: 16 px tall at the top, then the page from {@link #TOP}. */
-    static final int TAB_Y = 2;
-    static final int TAB_H = 16;
-    static final int TAB_GAP = 3;
-    static final int TOP = 21;
-    static final int LEFT = 5;
-    static final int RIGHT = 375;
+    /** The window drawn around the page: its outline is {@link #OUTLINE} px thick and it is {@code W - 1} wide. */
+    static final int OUTLINE = 5;
+
+    /** The header: the tabs between the two monsters, then the page from {@link #TOP}. */
+    static final int TAB_Y = 18;
+    static final int TAB_H = 18;
+    static final int TAB_GAP = 9;
+    static final int TABS_X = 58;
+    static final int TOP = 45;
+    static final int LEFT = 10;
+    static final int RIGHT = 579;
+
+    /** The monsters of the ESC menu, at their baked y. */
+    static final int MONSTER_LEFT_X = 10;
+    static final int MONSTER_RIGHT_X = 550;
+
+    /** The balance box ends here, before the right monster. */
+    static final int BALANCE_RIGHT = 540;
+    static final int BALANCE_W = 96;
+    static final int BALANCE_H = 18;
 
     private Pages() {}
 
-    /** Draws the page of {@code p.state.tab()} onto the sheet: independent panels, no window around them (CDR-17). */
+    /** A sheet of this page's size; the 380 x 20-line default of the API is the old window. */
+    static @NotNull Sheet sheet(@NotNull DialogArt art) {
+        return new Sheet(art, W, LINES).limits(LINES, W);
+    }
+
+    private static void window(Painter p) {
+        Sheet s = p.sheet;
+        int[] x = {0, 197, 393};
+        for (int i = 0; i < 6; i++) s.base(x[i % 3], "v3_fr_" + i);
+        s.base(MONSTER_LEFT_X, "v3_monstro_e");
+        s.base(MONSTER_RIGHT_X, "v3_monstro_d");
+    }
+
+    /** Draws the window and the page of {@code p.state.tab()} onto the sheet. */
     static void draw(@NotNull Painter p) {
+        window(p);
         boolean detail = p.state.detail() != null && p.state.confirm() == null && (p.state.tab() == Tab.LOJA || p.state.tab() == Tab.COLECAO);
         if (detail) {
             DetailPage.draw(p);
@@ -63,8 +92,8 @@ final class Pages {
 
     // ---- navigation (CDR-18): tabs as wide as their text, the balance alone on the right
 
-    /** Inner padding of a tab: 4 left of the icon, 3 between icon and label, 6 right of the label. */
-    private static final int TAB_PAD = 4 + 3 + 6;
+    /** Inner padding of a tab: 12 left of the icon, 3 between icon and label (the widget's), 12 right of the label. */
+    private static final int TAB_PAD = 12 + 3 + 12;
 
     /** The width of a tab: its icon, its label as the game draws it and the padding. Never cut, never wider than needed. */
     static int tabWidth(@NotNull DialogArt art, @NotNull Tab tab) {
@@ -79,8 +108,8 @@ final class Pages {
             tabs.add(new Widgets.Tab(tab.title(), "v2_ic_tab_" + tab.id(), s.art(), tabWidth(s.art(), tab), on,
                     on ? null : p.go(p.state.withTab(tab)), on ? null : p.hint("aba." + tab.id())));
         }
-        Widgets.tabs(s, TAB_Y, LEFT, tabs, TAB_H, TAB_GAP);
-        balance(p, TAB_Y + 1, RIGHT);
+        Widgets.tabs(s, TAB_Y, TABS_X, tabs, TAB_H, TAB_GAP);
+        balance(p);
     }
 
     /** The full balance as the tooltip shows it (the box shows the compact form). */
@@ -90,27 +119,47 @@ final class Pages {
 
     /** x where the tabs end for the current art (a test asserts the balance starts after it). */
     static int tabsEnd(@NotNull DialogArt art) {
-        int at = LEFT;
+        int at = TABS_X;
         for (Tab tab : Tab.values()) at += tabWidth(art, tab) + TAB_GAP;
         return at - TAB_GAP;
     }
 
     /**
-     * The balance in a box of its own ending at {@code right}: the Cash star of the API and the amount, compact when it
-     * is big (the tab row is never shortened for it); the full value is the tooltip. Returns the x it starts at.
+     * The balance in a box of its own on the right of the header: the Cash star of the API and the amount, compact when
+     * it is big; the full value is the tooltip. Returns the x it starts at.
      */
-    static int balance(@NotNull Painter p, int y, int right) {
+    static int balance(@NotNull Painter p) {
         Sheet s = p.sheet;
         DialogArt ui = DialogArt.ui();
         long amount = p.snap.balance();
         String text = Format.compact(amount);
-        int w = 6 + ui.width("cash") + 4 + TextWidth.visible(text, false) + 6;
-        int x = right - w;
-        s.stretchAt(y, x, w, ui, "sd");
-        s.centeredAt(y, Widgets.BALANCE_HEIGHT, x + 6, ui, "cash");
-        s.textAt(y + (Widgets.BALANCE_HEIGHT - 9) / 2 + 1, x + 6 + ui.width("cash") + 4, text, F_CASH);
-        s.hit(y, x, w, Widgets.BALANCE_HEIGHT, p.go(p.state), p.hint("saldo", Widgets.cash(amount), p.snap.symbol()));
+        int inner = ui.width("cash") + 4 + TextWidth.visible(text, false);
+        int x = BALANCE_RIGHT - BALANCE_W;
+        int from = x + (BALANCE_W - inner) / 2;
+        s.plateAt(TAB_Y, x, "v3_sd");
+        s.centeredAt(TAB_Y, BALANCE_H, from, ui, "cash");
+        s.textAt(TAB_Y + 5, from + ui.width("cash") + 4, text, F_CASH);
+        s.hit(TAB_Y, x, BALANCE_W, BALANCE_H, p.go(p.state), p.hint("saldo", Widgets.cash(amount), p.snap.symbol()));
         return x;
+    }
+
+    /**
+     * A pager of two 18-px arrows and "page/pages" between them: unlike the 16-px one of the API it sits on the line
+     * grid, so each arrow is clickable exactly where it is drawn.
+     */
+    static void pager(@NotNull Painter p, int y, int x, int w, int page, int pages, @NotNull GuiState prev, @NotNull GuiState next) {
+        arrow(p, y, x, "esq", page > 1 ? p.go(prev) : null);
+        arrow(p, y, x + w - ARROW, "dir", page < pages ? p.go(next) : null);
+        p.sheet.centerAt(y + 5, x + ARROW, x + w - ARROW, page + "/" + pages, F_TEXT);
+    }
+
+    static final int ARROW = 18;
+
+    private static void arrow(Painter p, int y, int x, String side, @Nullable net.kyori.adventure.text.event.ClickEvent<?> click) {
+        DialogArt ui = DialogArt.ui();
+        Widgets.button(p.sheet, y, x, ARROW, Widgets.Button.of(Widgets.Tone.NEUTRO, ARROW), "", click, null);
+        String icon = "ar_" + side + (click == null ? "_off" : "");
+        p.sheet.centeredAt(y, ARROW, x + (ARROW - ui.width(icon)) / 2, ui, icon);
     }
 
     /**
@@ -165,10 +214,10 @@ final class Pages {
                 lines.add(Texts.t("gui.confirmar.sobrescreve"));
             }
         }
-        int w = 260;
+        int w = 320;
         List<String> wrapped = new ArrayList<>();
         for (String line : lines) wrapped.addAll(TextWidth.lines(line, w - 16, false, 3));
-        Widgets.confirm(p.sheet, 48, (380 - w) / 2, w, title, wrapped, Texts.t("gui.acao.confirmar"), Texts.t("gui.acao.voltar"),
+        Widgets.confirm(p.sheet, 108, (W - w) / 2, w, title, wrapped, Texts.t("gui.acao.confirmar"), Texts.t("gui.acao.voltar"),
                 p.click(player -> p.actions.confirm(player, p.state)), p.go(p.state.withConfirm(null)));
     }
 
