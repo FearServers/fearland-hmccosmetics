@@ -29,6 +29,8 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
+import com.hibiscusmc.hmccosmetics.user.CosmeticUsers;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -174,8 +176,11 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         notices.remove(player.getUniqueId());
         try {
             preview.begin();
+            UUID id = player.getUniqueId();
+            PreviewConceal.add(id);
+            session.onClose(() -> PreviewConceal.remove(id));
+            hideLeash(player);
             if (cosmetic.getSlot() == CosmeticSlot.TRAIL) { // never the worn trail and the previewed one together
-                UUID id = player.getUniqueId();
                 TrailFeature.suppress(id);
                 session.onClose(() -> TrailFeature.release(id));
             }
@@ -185,6 +190,14 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             return refuse(player, cosmeticId, "unavailable");
         }
         return true;
+    }
+
+    /** The rope of the worn balloon crosses the view in first person; the balloon's next update brings it back. */
+    private static void hideLeash(Player player) {
+        CosmeticUser user = CosmeticUsers.getUser(player.getUniqueId());
+        if (user != null && user.getBalloonManager() != null) {
+            user.getBalloonManager().sendRemoveLeashPacket(List.of(player));
+        }
     }
 
     /** The one way a session ends. */
