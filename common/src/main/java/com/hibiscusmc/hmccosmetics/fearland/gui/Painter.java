@@ -66,7 +66,7 @@ final class Painter {
     final Snapshot snap;
     final GuiState state;
     final UUID owner;
-    /** The skins the portraits are drawn from (the API's cache); null for a player whose skin is not ready: the page draws a head. */
+    /** The skins the portraits are drawn from (the API's cache); null for a player whose skin is not ready: the page draws the neutral one. */
     final java.util.function.Function<UUID, br.fearland.paper.dialog.PlayerSkins.Skin> skins;
 
     Painter(@NotNull Sheet sheet, @NotNull SampleArt samples, @NotNull Tips tips, @NotNull Actions actions,
