@@ -110,13 +110,13 @@ class EffectLogicTest {
     }
 
     @Test
-    void trailStepsAreLeftBehindTheWalkerAndKeepItsYaw() {
+    void trailStepsAreLeftBehindTheWalkerFacingTheWayItGoes() {
         org.bukkit.Location from = new org.bukkit.Location(null, 0, 64, 0);
         org.bukkit.Location to = new org.bukkit.Location(null, 0, 64, 1, 30, 0);
         org.bukkit.Location at = TrailFeature.behind(from, to);
         assertEquals(1 - TrailFeature.BEHIND, at.getZ(), 1e-9);
         assertEquals(64, at.getY(), 1e-9);
-        assertEquals(30, at.getYaw());
+        assertEquals(0, at.getYaw(), 1e-4); // moving +z, whatever the walker looks at
         assertEquals(1, TrailFeature.behind(to, to).getZ(), 1e-9);
         assertEquals(1, to.getZ(), 1e-9); // the move itself is not touched
     }

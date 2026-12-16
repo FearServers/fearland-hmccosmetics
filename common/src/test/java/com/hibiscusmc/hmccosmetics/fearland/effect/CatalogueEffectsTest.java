@@ -100,6 +100,25 @@ class CatalogueEffectsTest {
 
     /** Writes the cost table to {@code build/reports/effect-costs.tsv} and checks the limits. */
     @Test
+    void trailDisplaysAreReadable() throws IOException {
+        ConfigurationNode trails = load("rastros.yml");
+        for (var entry : trails.childrenMap().entrySet()) {
+            for (ConfigurationNode step : entry.getValue().node("effects").childrenList()) {
+                DisplaySpec display = DisplaySpec.parse(step.node("display"));
+                if (display == null) continue;
+                if (display.type() == DisplaySpec.Type.TEXT) assertEquals(0, display.roll(), "tilted text " + entry.getKey());
+                if (display.type() == DisplaySpec.Type.ITEM && display.item().startsWith("minecraft:")) {
+                    // a flat model seen edge-on is a streak
+                    assertEquals(org.bukkit.entity.Display.Billboard.CENTER, display.billboard(), "flat item " + entry.getKey());
+                    assertEquals(0, display.spin(), "flat item " + entry.getKey());
+                }
+            }
+        }
+        ConfigurationNode sixSeven = trails.node("rastro_67", "effects").childrenList().getFirst().node("display");
+        for (String text : DisplaySpec.parse(sixSeven).variants()) assertTrue(text.endsWith("67"), "a lone digit: " + text);
+    }
+
+    @Test
     void everyAuraAndTrailIsWithinItsCostLimits() throws IOException {
         StringBuilder out = new StringBuilder("id\tkind\tdisplays\tparticles_per_tick\tdisplay_packets_per_tick\n");
         for (var entry : load("auras.yml").childrenMap().entrySet()) {

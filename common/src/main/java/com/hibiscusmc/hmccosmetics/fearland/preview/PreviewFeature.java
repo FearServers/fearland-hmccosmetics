@@ -174,6 +174,11 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         notices.remove(player.getUniqueId());
         try {
             preview.begin();
+            if (cosmetic.getSlot() == CosmeticSlot.TRAIL) { // never the worn trail and the previewed one together
+                UUID id = player.getUniqueId();
+                TrailFeature.suppress(id);
+                session.onClose(() -> TrailFeature.release(id));
+            }
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.WARNING, "Preview of " + cosmeticId + " failed", e);
             end(player.getUniqueId(), Reason.FAILURE);

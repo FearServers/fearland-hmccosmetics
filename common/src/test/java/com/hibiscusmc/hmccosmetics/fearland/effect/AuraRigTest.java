@@ -147,4 +147,12 @@ class AuraRigTest {
         spawned.getFirst().valid = false;
         assertFalse(rig.healthy(feet(0)));
     }
+    @Test
+    void walkingIsDetectedAndSettlesAfterAShortStop() {
+        int left = AuraRig.walking(0, 0.4, 0);
+        assertEquals(AuraRig.SETTLE_UPDATES, left);
+        for (int i = 1; i < AuraRig.SETTLE_UPDATES; i++) left = AuraRig.walking(left, 0, 0.05);
+        assertEquals(1, left);
+        assertEquals(0, AuraRig.walking(left, 0, 0));
+    }
 }
