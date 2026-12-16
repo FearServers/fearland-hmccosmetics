@@ -118,7 +118,7 @@ final class ShopPage {
         }
         p.rarity(y + 79, x + 4, e.rarity());
         status(p, card, e, y + 79, x + CARD_W - 6);
-        p.nameLines(y + 89, x + 3, x + CARD_W - 3, e.name(), TEXT, 1);
+        p.nameLines(y + 88, x + 3, x + CARD_W - 3, e.name(), TEXT, 1);
         s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
