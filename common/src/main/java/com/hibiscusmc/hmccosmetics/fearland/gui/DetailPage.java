@@ -15,7 +15,7 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
  * "Ver mais" (CDR-20): the one page of a cosmetic, opened from the Loja and from the Coleção. Voltar top left, the
- * balance top right, the enlarged showcase on the left with the description under it, and on the right the name,
+ * balance top right, the enlarged demonstration on the left with the description under it, and on the right the name,
  * category, rarity, price or state, "Experimentar no jogo" and the main action of the state. It replaces the tab row;
  * the state keeps everything else, so Voltar is {@code withDetail(null)}.
  */
@@ -43,9 +43,8 @@ final class DetailPage {
         p.panel(LEFT_X, "v3_pn_dte");
         p.panel(RIGHT_X, "v3_pn_dtd");
 
-        // left: the showcase, then the description
+        // left: the demonstration, then the description
         int cx = LEFT_X + (LEFT_W - 181) / 2;
-        s.plateAt(PANEL_Y + 9, cx, "v3_vdest_" + e.rarity().id());
         Pages.demo(p, e, cx, PANEL_Y + 9, 181, 90);
         int dy = PANEL_Y + 9 + 90 + 12;
         String description = e.description().isBlank() ? Texts.t("gui.detalhe.sem-descricao") : e.description();

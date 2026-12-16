@@ -21,38 +21,29 @@ import java.util.Locale;
 import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
- * What the pages share: the window (FearLand red outline and the two monsters of the ESC menu), navigation (tabs,
- * balance), the confirmation card and the action of a cosmetic. The body is 590 x 297 (33 lines): at GUI scale 2 on a
+ * What the pages share: navigation (tabs, balance), the confirmation card and the action of a cosmetic. Like /vip there
+ * is no window and no ornament, only plain panels on the world. The body is 590 x 297 (33 lines): at GUI scale 2 on a
  * 1280x720 client (640x360) the vanilla dialog shows up to H - 56 = 304 px of body without a scroll bar and the widget
  * is 44 px wider than the body. Everything that can be clicked starts on a 9-px line and is a multiple of 9 tall, so
  * the click area is exactly the drawing. Controls (buttons, tabs, bars, confirmation) come from the API's
- * {@link Widgets}; only the art of the cosmetics (window, showcases, labels, icons, panels) is the plugin's.
+ * {@link Widgets}; only the plain panels, slots and rarity labels are the plugin's art.
  */
 final class Pages {
 
     static final int W = 590;
     static final int LINES = 33;
 
-    /** The window drawn around the page: its outline is {@link #OUTLINE} px thick and it is {@code W - 1} wide. */
-    static final int OUTLINE = 5;
-
-    /** The header: the tabs between the two monsters, then the page from {@link #TOP}. */
+    /** The header: the tabs on the left, the balance on the right, then the page from {@link #TOP}. */
     static final int TAB_Y = 18;
     static final int TAB_H = 18;
     static final int TAB_GAP = 9;
-    static final int TABS_X = 58;
-    static final int TOP = 45;
     static final int LEFT = 10;
     static final int RIGHT = 579;
+    static final int TABS_X = LEFT;
+    static final int TOP = 45;
 
-    /** The monsters of the ESC menu, at their baked y. */
-    static final int MONSTER_LEFT_X = 10;
-    static final int MONSTER_RIGHT_X = 550;
-
-    /** The balance box ends here, before the right monster. */
-    static final int BALANCE_RIGHT = 540;
-    static final int BALANCE_W = 96;
-    static final int BALANCE_H = 18;
+    /** The balance box of the API, centered on the tab row. */
+    static final int BALANCE_Y = TAB_Y + (TAB_H - Widgets.BALANCE_HEIGHT) / 2;
 
     private Pages() {}
 
@@ -61,17 +52,8 @@ final class Pages {
         return new Sheet(art, W, LINES).limits(LINES, W);
     }
 
-    private static void window(Painter p) {
-        Sheet s = p.sheet;
-        int[] x = {0, 197, 393};
-        for (int i = 0; i < 6; i++) s.base(x[i % 3], "v3_fr_" + i);
-        s.base(MONSTER_LEFT_X, "v3_monstro_e");
-        s.base(MONSTER_RIGHT_X, "v3_monstro_d");
-    }
-
-    /** Draws the window and the page of {@code p.state.tab()} onto the sheet. */
+    /** Draws the page of {@code p.state.tab()} onto the sheet. */
     static void draw(@NotNull Painter p) {
-        window(p);
         boolean detail = p.state.detail() != null && p.state.confirm() == null && (p.state.tab() == Tab.LOJA || p.state.tab() == Tab.COLECAO);
         if (detail) {
             DetailPage.draw(p);
@@ -90,14 +72,14 @@ final class Pages {
         }
     }
 
-    // ---- navigation (CDR-18): tabs as wide as their text, the balance alone on the right
+    // ---- navigation (CDR-18): text tabs as wide as their label, the balance alone on the right
 
-    /** Inner padding of a tab: 12 left of the icon, 3 between icon and label (the widget's), 12 right of the label. */
-    private static final int TAB_PAD = 12 + 3 + 12;
+    /** Inner padding of a tab: 12 on each side of the label. */
+    private static final int TAB_PAD = 12 + 12;
 
-    /** The width of a tab: its icon, its label as the game draws it and the padding. Never cut, never wider than needed. */
-    static int tabWidth(@NotNull DialogArt art, @NotNull Tab tab) {
-        return TAB_PAD + art.width("v2_ic_tab_" + tab.id()) + TextWidth.visible(tab.title(), false);
+    /** The width of a tab: its label as the game draws it and the padding. Never cut, never wider than needed. */
+    static int tabWidth(@NotNull Tab tab) {
+        return TAB_PAD + TextWidth.visible(tab.title(), false);
     }
 
     static void nav(@NotNull Painter p) {
@@ -105,42 +87,32 @@ final class Pages {
         List<Widgets.Tab> tabs = new ArrayList<>();
         for (Tab tab : Tab.values()) {
             boolean on = tab == p.state.tab();
-            tabs.add(new Widgets.Tab(tab.title(), "v2_ic_tab_" + tab.id(), s.art(), tabWidth(s.art(), tab), on,
+            tabs.add(new Widgets.Tab(tab.title(), null, null, tabWidth(tab), on,
                     on ? null : p.go(p.state.withTab(tab)), on ? null : p.hint("aba." + tab.id())));
         }
         Widgets.tabs(s, TAB_Y, TABS_X, tabs, TAB_H, TAB_GAP);
         balance(p);
     }
 
-    /** The full balance as the tooltip shows it (the box shows the compact form). */
+    /** The full balance as the tooltip shows it. */
     static @NotNull String balanceTip(@NotNull Snapshot snap) {
         return Texts.t("gui.dica.saldo", Widgets.cash(snap.balance()), snap.symbol());
     }
 
-    /** x where the tabs end for the current art (a test asserts the balance starts after it). */
-    static int tabsEnd(@NotNull DialogArt art) {
+    /** x where the tabs end (a test asserts the balance starts after it). */
+    static int tabsEnd() {
         int at = TABS_X;
-        for (Tab tab : Tab.values()) at += tabWidth(art, tab) + TAB_GAP;
+        for (Tab tab : Tab.values()) at += tabWidth(tab) + TAB_GAP;
         return at - TAB_GAP;
     }
 
-    /**
-     * The balance in a box of its own on the right of the header: the Cash star of the API and the amount, compact when
-     * it is big; the full value is the tooltip. Returns the x it starts at.
-     */
+    /** The balance box of the API on the right of the header, with its tooltip. Returns the x it starts at. */
     static int balance(@NotNull Painter p) {
         Sheet s = p.sheet;
-        DialogArt ui = DialogArt.ui();
         long amount = p.snap.balance();
-        String text = Format.compact(amount);
-        int inner = ui.width("cash") + 4 + TextWidth.visible(text, false);
-        int x = BALANCE_RIGHT - BALANCE_W;
-        int from = x + (BALANCE_W - inner) / 2;
-        s.plateAt(TAB_Y, x, "v3_sd");
-        s.centeredAt(TAB_Y, BALANCE_H, from, ui, "cash");
-        s.textAt(TAB_Y + 5, from + ui.width("cash") + 4, text, F_CASH);
-        s.hit(TAB_Y, x, BALANCE_W, BALANCE_H, p.go(p.state), p.hint("saldo", Widgets.cash(amount), p.snap.symbol()));
-        return x;
+        int w = Widgets.balance(s, BALANCE_Y, RIGHT, amount);
+        s.hit(BALANCE_Y, RIGHT - w, w, Widgets.BALANCE_HEIGHT, p.go(p.state), p.hint("saldo", Widgets.cash(amount), p.snap.symbol()));
+        return RIGHT - w;
     }
 
     /**
@@ -242,15 +214,6 @@ final class Pages {
         };
     }
 
-    static String stateDot(OwnState state) {
-        return "v2_pt_" + switch (state) {
-            case LOCKED -> "bloqueado";
-            case OWNED -> "adquirido";
-            case ACCESS -> "acesso";
-            case EQUIPPED -> "equipado";
-        };
-    }
-
     /** The state's color on a light panel. */
     static Sheet.Style stateStyle(OwnState state) {
         return state == OwnState.LOCKED ? DIM : GREEN;
@@ -263,8 +226,8 @@ final class Pages {
     }
 
     /**
-     * The demonstration of a cosmetic in a showcase of {@code w x h} whose top left is at {@code x, y}: the real sample
-     * of a physical one (104 x 72, centered) or, for a message cosmetic, its line in a chat between two others.
+     * The demonstration of a cosmetic in {@code w x h} whose top left is at {@code x, y}: the real sample of a physical
+     * one (104 x 72, centered, nothing behind it) or, for a message cosmetic, its line in a dark chat box.
      */
     static void demo(Painter p, CatalogEntry e, int x, int y, int w, int h) {
         Sheet s = p.sheet;
@@ -272,6 +235,7 @@ final class Pages {
             s.pieceAt(y + (h - SampleArt.SAMPLE_H) / 2, x + (w - SampleArt.SAMPLE_W) / 2, p.samples.pieces(), p.samples.sampleId(e.id()));
             return;
         }
+        s.plateAt(y, x, "v3_chat_" + w + "x" + h);
         int left = x + 8;
         int right = x + w - 8;
         s.centerAt(y + 12, left, right, Texts.t("gui.colecao.mensagem-exemplo"), F_DIM);
