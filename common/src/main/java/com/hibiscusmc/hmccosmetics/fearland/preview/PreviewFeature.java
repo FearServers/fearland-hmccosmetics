@@ -42,6 +42,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
@@ -80,7 +81,7 @@ import java.util.logging.Level;
  * {@code close(reason)}. Nothing is equipped, bought or persisted.
  *
  * <p>Config ({@code fearland.yml > preview}): {@code distance} (3.0, where the character stands), {@code view-radius}
- * (8, how far from it the owner may walk), {@code max-seconds} (600, safety end for an idle player; 0 = none),
+ * (8, how far from it the owner may walk), {@code max-seconds} (180, safety end for an idle player; 0 = none),
  * {@code messages.<key>} (MiniMessage).
  */
 public final class PreviewFeature implements FearlandFeature, Listener {
@@ -163,7 +164,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         double radius = Math.max(5, section.node("view-radius").getDouble(8.0));
         PreviewSession session = new PreviewSession(player.getUniqueId(), spot.getWorld().getUID(), spot.getX(), spot.getY(), spot.getZ(),
             radius, radius, onFinish == null ? null : () -> reopen(player, onFinish), plugin.getLogger());
-        Preview preview = new Preview(player, cosmetic, spot, session, Math.max(0, section.node("max-seconds").getInt(600)) * 20);
+        Preview preview = new Preview(player, cosmetic, spot, session, Math.max(0, section.node("max-seconds").getInt(180)) * 20);
         previews.put(player.getUniqueId(), preview);
         notices.remove(player.getUniqueId());
         try {
@@ -401,6 +402,12 @@ public final class PreviewFeature implements FearlandFeature, Listener {
 
     private boolean previewing(Object who) {
         return who instanceof Player player && previews.containsKey(player.getUniqueId());
+    }
+
+    /** Damage from anything (also mobs, which may not tag combat) ends the preview so the owner can react. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDamaged(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player player) end(player.getUniqueId(), PreviewSession.Reason.BUSY);
     }
 
     @EventHandler(ignoreCancelled = true)

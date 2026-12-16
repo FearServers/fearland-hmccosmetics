@@ -141,8 +141,8 @@ class AuraRigTest {
     @Test
     void teleportsAndRemovedDisplaysAskForARespawn() throws IOException {
         AuraRig rig = AuraRig.open(plugin, "t", spec(), feet(0), null, player("owner"), false, 16);
-        assertTrue(rig.healthy(feet(1)));
-        assertFalse(rig.healthy(feet(10)));
+        assertTrue(rig.healthy(feet(10))); // elytra or riptide
+        assertFalse(rig.healthy(feet(40)));
         assertFalse(rig.healthy(new Location(null, 0, 64, 0)));
         spawned.getFirst().valid = false;
         assertFalse(rig.healthy(feet(0)));

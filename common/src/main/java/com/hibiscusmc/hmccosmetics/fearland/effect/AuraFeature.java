@@ -131,6 +131,7 @@ public final class AuraFeature implements FearlandFeature, Listener {
             UUID id = player.getUniqueId();
             gone.remove(id);
             AuraRig rig = rigs.get(id);
+            AuraRig replaced = null;
             if (rig != null) {
                 // a rig short of displays (server cap) is rebuilt once there is room again
                 boolean starved = ticks % 100 == 0 && rig.entities() < spec.entities()
@@ -138,12 +139,14 @@ public final class AuraFeature implements FearlandFeature, Listener {
                 if (starved || !rig.cosmeticId().equals(cosmetic.getId()) || !rig.healthy(base)) {
                     live -= rig.entities();
                     rig.close();
+                    if (rig.cosmeticId().equals(cosmetic.getId())) replaced = rig;
                     rig = null;
                 }
             }
             if (rig == null) {
                 rig = AuraRig.open(plugin, cosmetic.getId(), spec, base, null, player, !toOwner,
                     Math.max(0, maxDisplays - live));
+                if (replaced != null) rig.resume(replaced);
                 live += rig.entities();
                 rigs.put(id, rig);
             }

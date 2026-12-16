@@ -40,8 +40,11 @@ public final class AuraRig implements AutoCloseable {
 
     public static final int UPDATE_TICKS = 2;
     private static final int PARTICLE_REACH = 32;
-    /** A bigger jump of the anchor than this between updates (teleport) respawns instead of sliding across. */
-    private static final double MAX_STEP_SQUARED = 16;
+    /**
+     * A bigger jump of the anchor than this between updates (teleport) respawns instead of sliding across. Twelve
+     * blocks, so elytra, riptide and launch pads keep the same displays.
+     */
+    private static final double MAX_STEP_SQUARED = 144;
 
     private static final class Element {
         final AuraLayer layer;
@@ -110,6 +113,7 @@ public final class AuraRig implements AutoCloseable {
             int count = Math.min(layer.count(), left);
             if (count > 0) left -= rig.spawn(layer, count, anchor);
         }
+        rig.syncVisibility(anchor);
         return rig;
     }
 
@@ -321,9 +325,9 @@ public final class AuraRig implements AutoCloseable {
         for (Player player : world.getPlayers()) {
             if (player == wearer) continue;
             boolean hide = !player.canSee(wearer);
-            if (hide == hiddenFrom.contains(player.getUniqueId())) continue;
+            // hidden again on every pass: a relogged viewer starts without the hidden state
             if (hide) hiddenFrom.add(player.getUniqueId());
-            else hiddenFrom.remove(player.getUniqueId());
+            else if (!hiddenFrom.remove(player.getUniqueId())) continue;
             for (Element element : elements) {
                 if (hide) player.hideEntity(plugin, element.display);
                 else player.showEntity(plugin, element.display);
@@ -336,6 +340,11 @@ public final class AuraRig implements AutoCloseable {
         last.setX(anchor.getX());
         last.setY(anchor.getY());
         last.setZ(anchor.getZ());
+    }
+
+    /** Continues the animation of the rig this one replaces, so effect rounds and slow layers are not restarted. */
+    void resume(@NotNull AuraRig previous) {
+        ticks = previous.ticks;
     }
 
     public @NotNull String cosmeticId() {
