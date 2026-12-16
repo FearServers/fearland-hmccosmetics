@@ -72,8 +72,23 @@ public final class TrailFeature implements FearlandFeature, Listener {
         Location to = event.getTo();
         TrailThrottle throttle = throttles.computeIfAbsent(player.getUniqueId(), id -> new TrailThrottle());
         if (throttle.step(to.getWorld(), to.getX(), to.getY(), to.getZ(), trail.minDistance())) {
-            trail.sequence().playBehind(plugin, to, player);
+            trail.sequence().playBehind(plugin, behind(event.getFrom(), to), player);
         }
+    }
+
+    /** How far behind the walker a step of the trail is left, in blocks. */
+    static final double BEHIND = 0.6;
+
+    /**
+     * Where a trail step lands: {@value #BEHIND} blocks back along the movement {@code from} to {@code to}, so it stays
+     * on the path instead of inside the walker's body. Height and yaw (footprints) are those of {@code to}.
+     */
+    public static @NotNull Location behind(@NotNull Location from, @NotNull Location to) {
+        Location at = to.clone();
+        double dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
+        double length = Math.hypot(dx, dz);
+        if (length > 1e-4) at.add(-dx / length * BEHIND, 0, -dz / length * BEHIND);
+        return at;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

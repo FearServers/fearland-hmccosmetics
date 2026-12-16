@@ -205,18 +205,15 @@ public final class EffectDisplays {
                 }, 1L + (long) (k - 1) * each);
             }
         }
-        if (spec.fade()) {
+        if (spec.fade() && display instanceof TextDisplay text) {
+            fadeText(plugin, text, spec, variation);
+        } else if (spec.fade()) {
             int half = Math.max(2, life / 2);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (!display.isValid()) return;
                 display.setInterpolationDelay(0);
                 display.setInterpolationDuration(life - half);
-                if (display instanceof TextDisplay text) {
-                    text.setTextOpacity((byte) 8); // under the client's cut-off: invisible at the end
-                    display.setTransformation(transformation(spec, 1, variation));
-                } else {
-                    display.setTransformation(transformation(spec, 1, new Variation(0, variation.roll())));
-                }
+                display.setTransformation(transformation(spec, 1, new Variation(0, variation.roll())));
             }, half);
         }
         if (spec.flicker() > 0 && spec.variants().size() > 1 && display instanceof TextDisplay text) {
@@ -232,6 +229,39 @@ public final class EffectDisplays {
             LIVE.remove(display);
             FearlandEntities.remove(display);
         }, life);
+    }
+
+    /**
+     * The fade of a text over the second half of its life. The client interpolates the opacity as a SIGNED byte: going
+     * straight from 255 (-1) to 8 runs through 0, so the text would vanish (or flash) at once. Instead it fades 255 to
+     * 128, jumps to 127 in one tick without interpolation, and fades 127 to 8 (under the shader's cut-off).
+     */
+    private static void fadeText(Plugin plugin, TextDisplay text, DisplaySpec spec, Variation variation) {
+        int life = spec.life();
+        Fade fade = Fade.of(life);
+        step(plugin, text, fade.start(), fade.first(), (byte) -128, transformation(spec, fade.jump() / (float) life, variation));
+        step(plugin, text, fade.jump(), 0, (byte) 127, null);
+        step(plugin, text, fade.jump() + 1, fade.second(), (byte) 8, transformation(spec, 1, variation));
+    }
+
+    private static void step(Plugin plugin, TextDisplay text, int at, int duration, byte opacity,
+                             @Nullable Transformation transformation) {
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!text.isValid()) return;
+            text.setInterpolationDelay(0);
+            text.setInterpolationDuration(duration);
+            text.setTextOpacity(opacity);
+            if (transformation != null) text.setTransformation(transformation);
+        }, at);
+    }
+
+    /** Ticks of a text fade: first ramp from {@code start} lasting {@code first}, jump at {@code jump}, then {@code second}. */
+    record Fade(int start, int first, int jump, int second) {
+        static Fade of(int life) {
+            int start = Math.max(2, life / 2);
+            int first = Math.max(1, (life - start) / 2);
+            return new Fade(start, first, start + first, Math.max(1, life - start - first - 1));
+        }
     }
 
     /** Transformation at {@code fraction} (0..1) of the life: scale lerp, rise and spin. */
