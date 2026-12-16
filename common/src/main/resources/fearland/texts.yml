@@ -187,7 +187,7 @@ gui:
     preco-mudou: "O preço mudou. Confira de novo."
     rotacao-acabou: "A seleção da vitrine acabou. {0} não está mais à venda."
     equipado: "{0} equipado."
-    removido: "{0} removido."
+    removido: "Removido: {0}."
     removidos: "{0} cosméticos removidos."
     nada-equipado: "Você não está usando nenhum cosmético."
     sem-cosmetico: "Você ainda não tem {0}."
