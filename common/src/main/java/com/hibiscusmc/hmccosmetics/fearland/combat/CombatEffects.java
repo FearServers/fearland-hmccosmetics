@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 
-/** The one playback of kill/death effects, shared by real eliminations and the preview's demonstration. */
+/** The playback of kill/death effects of real eliminations (the preview runs the same sequence, cancellably). */
 public final class CombatEffects {
 
     public enum Kind { KILL, DEATH }

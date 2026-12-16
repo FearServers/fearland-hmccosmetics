@@ -209,7 +209,9 @@ public class CosmeticUser implements CosmeticHolder {
 
         this.updateCosmetic();
 
-        if(isHidden() && !playerCosmetics.isEmpty()) {
+        // FearLand: a preview's instruction or refusal owns the action bar
+        if(isHidden() && !playerCosmetics.isEmpty()
+                && !com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService.holdsActionBar(uniqueId)) {
             MessagesUtil.sendActionBar(getPlayer(), "hidden-cosmetics");
         }
     }

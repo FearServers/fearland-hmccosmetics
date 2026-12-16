@@ -13,14 +13,14 @@ import java.util.logging.Logger;
 
 /**
  * The state of one player's private preview (CDR-26): who owns it, which virtual entity ids answer a click, where the
- * owner started and how far they may walk, and the one idempotent {@link #close}. No Bukkit and no packets here, so the
+ * character stands and how far from it the owner may walk, and the one idempotent {@link #close}. No Bukkit and no packets here, so the
  * lifecycle is unit-tested without a server; {@link PreviewPackets} and {@link PreviewFeature} hang their cleanups on it.
  */
 final class PreviewSession {
 
     /** Why a session ended. {@code normal} reasons reopen the dialog; the others end in silence. */
     enum Reason {
-        CLICK(true), TIMEOUT(true),
+        CLICK(true), TIMEOUT(true), EXIT(true),
         LEFT_ZONE(false), REPLACED(false), COMMAND(false), QUIT(false), DEATH(false), TELEPORT(false), WORLD(false),
         TRANSFER(false), RELOAD(false), DISABLE(false), BUSY(false), FAILURE(false);
 
@@ -63,7 +63,12 @@ final class PreviewSession {
         return closed;
     }
 
-    /** Entity ids (NPC, hologram zone) whose click ends the session. */
+    /** Whether a normal end brings something back (the dialog). */
+    boolean reopens() {
+        return onNormalEnd != null;
+    }
+
+    /** Entity ids (character, click zone) whose click ends the session. */
     void clickable(int entityId) {
         clickable.add(entityId);
     }

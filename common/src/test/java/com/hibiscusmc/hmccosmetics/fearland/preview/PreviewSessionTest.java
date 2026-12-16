@@ -97,4 +97,12 @@ class PreviewSessionTest {
         assertFalse(s.inZone(world, 4.1, 64, 0));
         assertFalse(s.inZone(UUID.randomUUID(), 0, 64, 0));
     }
+
+    @Test
+    void leavingByCommandReopensLikeAClick() {
+        PreviewSession s = session();
+        assertTrue(s.reopens());
+        s.close(Reason.EXIT);
+        assertEquals(List.of("reopen"), events);
+    }
 }

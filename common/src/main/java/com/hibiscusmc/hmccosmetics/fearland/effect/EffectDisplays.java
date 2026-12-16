@@ -58,6 +58,7 @@ public final class EffectDisplays {
     /** Displays still allowed in one playback (a sequence and its delayed steps). */
     public static final class Budget {
         private int left;
+        private final java.util.List<Entity> spawned = new java.util.ArrayList<>();
 
         public Budget(int left) {
             this.left = left;
@@ -75,6 +76,16 @@ public final class EffectDisplays {
 
         public int left() {
             return left;
+        }
+
+        /** Removes what this playback spawned before its life ends and refuses anything more (a closed preview). */
+        public void discard() {
+            left = 0;
+            for (Entity entity : spawned) {
+                LIVE.remove(entity);
+                FearlandEntities.remove(entity);
+            }
+            spawned.clear();
         }
     }
 
@@ -131,6 +142,7 @@ public final class EffectDisplays {
         };
         if (display == null) return;
         LIVE.put(display, wearer == null ? null : wearer.getUniqueId());
+        budget.spawned.add(display);
         if (only != null) {
             for (Player viewer : only) viewer.showEntity(plugin, display);
         } else {

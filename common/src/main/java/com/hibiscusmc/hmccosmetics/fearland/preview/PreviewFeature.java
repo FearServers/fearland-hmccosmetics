@@ -11,12 +11,11 @@ import com.hibiscusmc.hmccosmetics.cosmetic.types.CosmeticBalloonType;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
-import com.hibiscusmc.hmccosmetics.fearland.combat.CombatEffects;
-import com.hibiscusmc.hmccosmetics.fearland.effect.AuraFeature;
+import com.hibiscusmc.hmccosmetics.fearland.effect.AuraRig;
 import com.hibiscusmc.hmccosmetics.fearland.effect.EffectCatalog;
-import com.hibiscusmc.hmccosmetics.fearland.effect.Orbit;
-import com.hibiscusmc.hmccosmetics.fearland.effect.OrbitSpec;
+import com.hibiscusmc.hmccosmetics.fearland.effect.EffectDisplays;
 import com.hibiscusmc.hmccosmetics.fearland.effect.TrailFeature;
+import com.hibiscusmc.hmccosmetics.fearland.effect.TrailThrottle;
 import com.hibiscusmc.hmccosmetics.fearland.entity.CommandBinding;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewSession.Reason;
@@ -27,13 +26,15 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
@@ -61,6 +62,8 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -68,34 +71,42 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
-import java.util.logging.Logger;
 
 /**
- * PRÉVIA (COS-16, CDR-24..27): a private demonstration of one cosmetic. Everything is packets sent to the owner only
- * ({@link PreviewPackets}): an NPC with the owner's real skin wearing the real cosmetic, a two-line hologram above it,
- * a large click zone, helpers, particles and sounds. Nothing exists in the world and nothing is persisted. One
- * {@link PreviewSession} per player ends through a single idempotent {@code close(reason)}. Nothing is equipped or bought.
+ * PRÉVIA: a private demonstration of one cosmetic. A character with the owner's real skin stands in front of them,
+ * with nothing written above it: packets to the owner only ({@link PreviewPackets}), plus the real aura and effect
+ * engines restricted to the owner. It loops until the owner clicks the character or runs {@code /cosmeticos} (which
+ * reopens the dialog where it was). One {@link PreviewSession} per player ends through a single idempotent
+ * {@code close(reason)}. Nothing is equipped, bought or persisted.
  *
- * <p>Config ({@code fearland.yml > preview}): {@code duration-ticks} (160), {@code distance} (3.0, where the NPC
- * stands), {@code zone-radius} (4.0, how far from the start the owner may walk), {@code hologram.name/action/time},
- * {@code hologram.show-time}, {@code messages.<key>} (MiniMessage).
+ * <p>Config ({@code fearland.yml > preview}): {@code distance} (3.0, where the character stands), {@code view-radius}
+ * (8, how far from it the owner may walk), {@code max-seconds} (600, safety end for an idle player; 0 = none),
+ * {@code messages.<key>} (MiniMessage).
  */
 public final class PreviewFeature implements FearlandFeature, Listener {
 
-    private static final Map<String, String> MESSAGES = Map.of(
-        "chat", "<#fcc850>✦ Cosméticos <#848c94>» <#cbd1d7>A demonstrar: <#fcc850><kind><name>",
-        "unknown", "<#e22c27>Este cosmético não existe.",
-        "space", "<#e22c27>Não há espaço à tua frente para a prévia.",
-        "busy", "<#e22c27>Não podes ver uma prévia agora."
+    private static final Map<String, String> MESSAGES = Map.ofEntries(
+        Map.entry("chat", "<#fcc850>✦ Cosméticos <#848c94>» <#cbd1d7>Prévia: <#fcc850><kind><name>"),
+        Map.entry("exit", "<#848c94>Clique no personagem ou use <#cbd1d7>/cosmeticos</#cbd1d7> para sair"),
+        Map.entry("left", "<#848c94>A prévia terminou porque você se afastou."),
+        Map.entry("unknown", "<#e22c27>Este cosmético não existe."),
+        Map.entry("space", "<#e22c27>Não há espaço livre à sua volta para a prévia."),
+        Map.entry("dead", "<#e22c27>Você não pode ver uma prévia morto ou como espectador."),
+        Map.entry("combat", "<#e22c27>Você não pode ver uma prévia em combate."),
+        Map.entry("duel", "<#e22c27>Você não pode ver uma prévia na fila ou em um duelo."),
+        Map.entry("unavailable", "<#e22c27>A prévia está indisponível neste servidor.")
     );
 
-    /** Commands that open the cosmetics (or preview again): the current preview ends first, in silence. */
+    /** Commands that open the cosmetics (or preview again): the current preview ends first. */
     private static final Set<String> COMMANDS = Set.of("cosmeticos", "cosmetics", "cosmetic", "hmccosmetics", "previa");
 
     /** Ticks of one kill/death demonstration round. */
-    static final int COMBAT_CYCLE = 60;
+    static final int COMBAT_CYCLE = 70;
+    /** How long a refusal stays protected from other action bars. */
+    private static final long NOTICE_MILLIS = 3_000;
 
     private final Map<UUID, Preview> previews = new java.util.concurrent.ConcurrentHashMap<>(); // read by the packet thread too
+    private final Map<UUID, Long> notices = new HashMap<>();
     private Object guard; // PacketListener that stops clicks on other plugins' virtual NPCs during a preview
     private Plugin plugin;
     private BukkitTask task;
@@ -119,6 +130,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         if (guard != null) PreviewGuard.unregister(guard);
         guard = null;
         closeAll(Reason.DISABLE);
+        notices.clear();
     }
 
     @Override
@@ -134,34 +146,32 @@ public final class PreviewFeature implements FearlandFeature, Listener {
 
     boolean start(Player player, String cosmeticId, @Nullable Runnable onFinish) {
         Cosmetic cosmetic = Cosmetics.getCosmetic(cosmeticId);
-        if (cosmetic == null) return notice(player, "unknown");
+        if (cosmetic == null) return refuse(player, cosmeticId, "unknown");
         end(player.getUniqueId(), Reason.REPLACED);
         if (!ChatPreview.physical(cosmetic.getSlot())) {
             player.sendMessage(message("chat", Placeholder.unparsed("kind", kindPrefix(cosmetic)), Placeholder.unparsed("name", name(cosmetic))));
             ChatPreview.send(player, cosmetic); // chat categories: the formatted sample, only to the player; no NPC, no session
             return true;
         }
-        if (busy(player)) return notice(player, "busy");
-        if (!PreviewPackets.available()) {
-            plugin.getLogger().warning("Preview refused: the packetevents plugin is not enabled (no real entities are used as a fallback)");
-            return notice(player, "busy");
-        }
+        String busy = busy(player);
+        if (busy != null) return refuse(player, cosmeticId, busy);
+        if (!PreviewPackets.available()) return refuse(player, cosmeticId, "unavailable");
         ConfigurationNode section = FearlandSettings.get().section("preview");
-        Location spot = spot(player, section.node("distance").getDouble(3.0));
-        if (spot == null) return notice(player, "space");
+        Location spot = spot(player, Math.max(2, section.node("distance").getDouble(3.0)));
+        if (spot == null) return refuse(player, cosmeticId, "space");
         player.sendMessage(message("chat", Placeholder.unparsed("kind", kindPrefix(cosmetic)), Placeholder.unparsed("name", name(cosmetic))));
-        Location here = player.getLocation();
-        double radius = Math.max(2, section.node("zone-radius").getDouble(4.0));
-        PreviewSession session = new PreviewSession(player.getUniqueId(), here.getWorld().getUID(), here.getX(), here.getY(), here.getZ(),
-            radius, radius + 2, onFinish == null ? null : () -> reopen(player, onFinish), plugin.getLogger());
-        Preview preview = new Preview(player, cosmetic, spot, session, Math.max(40, section.node("duration-ticks").getInt(160)));
+        double radius = Math.max(5, section.node("view-radius").getDouble(8.0));
+        PreviewSession session = new PreviewSession(player.getUniqueId(), spot.getWorld().getUID(), spot.getX(), spot.getY(), spot.getZ(),
+            radius, radius, onFinish == null ? null : () -> reopen(player, onFinish), plugin.getLogger());
+        Preview preview = new Preview(player, cosmetic, spot, session, Math.max(0, section.node("max-seconds").getInt(600)) * 20);
         previews.put(player.getUniqueId(), preview);
+        notices.remove(player.getUniqueId());
         try {
             preview.begin();
         } catch (RuntimeException | LinkageError e) {
             plugin.getLogger().log(Level.WARNING, "Preview of " + cosmeticId + " failed", e);
             end(player.getUniqueId(), Reason.FAILURE);
-            return notice(player, "busy");
+            return refuse(player, cosmeticId, "unavailable");
         }
         return true;
     }
@@ -169,28 +179,45 @@ public final class PreviewFeature implements FearlandFeature, Listener {
     /** The one way a session ends. */
     void end(UUID owner, Reason reason) {
         Preview preview = previews.remove(owner);
-        if (preview != null) preview.session.close(reason);
+        if (preview == null) return;
+        Player viewer = preview.viewer;
+        if (viewer.isOnline()) viewer.sendActionBar(Component.empty()); // drop the instruction
+        preview.session.close(reason);
+        if (viewer.isOnline() && reason == Reason.LEFT_ZONE) hold(viewer, message("left"));
     }
 
     private static void reopen(Player player, Runnable onFinish) {
         if (player.isOnline()) onFinish.run();
     }
 
-    /** In combat, in a duel queue or match, dead or spectating: no preview (the contracts come from FearLandAPI). */
-    private static boolean busy(Player player) {
-        if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) return true;
+    /** Why this player may not preview now, or null (the combat and duel contracts come from FearLandAPI). */
+    private static @Nullable String busy(Player player) {
+        if (player.isDead() || player.getGameMode() == GameMode.SPECTATOR) return "dead";
         try {
             UUID id = player.getUniqueId();
-            return Services.find(CombatStatus.class).map(c -> c.isEnabled() && c.isInCombat(id)).orElse(false)
-                || Services.find(DuelStatus.class).map(d -> d.isQueued(id) || d.isInMatch(id)).orElse(false);
+            if (Services.find(CombatStatus.class).map(c -> c.isEnabled() && c.isInCombat(id)).orElse(false)) return "combat";
+            if (Services.find(DuelStatus.class).map(d -> d.isQueued(id) || d.isInMatch(id)).orElse(false)) return "duel";
         } catch (LinkageError e) {
-            return false; // the contracts are not on this server: nothing to check
+            return null; // the contracts are not on this server: nothing to check
         }
+        return null;
     }
 
-    private boolean notice(Player player, String key) {
-        player.sendActionBar(message(key));
+    /** Tells why, in the chat (it survives the dialog) and in the action bar; logged so a report can be traced. */
+    private boolean refuse(Player player, String cosmeticId, String key) {
+        plugin.getLogger().info("Preview of " + cosmeticId + " refused for " + player.getName() + ": " + key);
+        player.sendMessage(message(key));
+        hold(player, message(key));
         return false;
+    }
+
+    private void hold(Player player, Component text) {
+        notices.put(player.getUniqueId(), System.currentTimeMillis() + NOTICE_MILLIS);
+        player.sendActionBar(text);
+    }
+
+    boolean holdsActionBar(UUID player) {
+        return previews.containsKey(player) || notices.getOrDefault(player, 0L) > System.currentTimeMillis();
     }
 
     private static Component message(String key, TagResolver... resolvers) {
@@ -201,7 +228,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
     /** The category word and a space, or nothing when the name already starts with it («Balão Azul»). */
     private static String kindPrefix(Cosmetic cosmetic) {
         String kind = kind(cosmetic.getSlot());
-        return name(cosmetic).toLowerCase(java.util.Locale.ROOT).startsWith(kind.toLowerCase(java.util.Locale.ROOT)) ? "" : kind + " ";
+        return name(cosmetic).toLowerCase(Locale.ROOT).startsWith(kind.toLowerCase(Locale.ROOT)) ? "" : kind + " ";
     }
 
     static @NotNull String kind(@NotNull CosmeticSlot slot) {
@@ -228,27 +255,58 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         return name == null ? cosmetic.getId() : PlainTextComponentSerializer.plainText().serialize(name);
     }
 
-    /** Ground in front of the player, {@code distance} blocks along the look direction: feet and head free. */
+    /**
+     * Where the character stands: on the ground in a free place the player can see, preferably straight ahead; else in
+     * the air at the player's height (flying, ledges). Null only when the player is walled in.
+     */
     private static @Nullable Location spot(Player player, double distance) {
-        Location eye = player.getLocation();
-        Vector forward = eye.getDirection().setY(0);
-        if (forward.lengthSquared() < 1e-6) forward = new Vector(0, 0, 1);
-        forward.normalize();
-        World world = player.getWorld();
-        double x = eye.getX() + forward.getX() * distance;
-        double z = eye.getZ() + forward.getZ() * distance;
-        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
-        int top = (int) Math.floor(eye.getY()) + 1;
-        for (int y = top; y >= top - 4; y--) {
-            Block feet = world.getBlockAt(bx, y, bz);
-            if (!feet.isPassable() || !feet.getRelative(0, 1, 0).isPassable()) continue;
-            Block below = feet.getRelative(0, -1, 0);
-            if (below.isPassable()) continue;
-            double ground = below.getY();
-            for (BoundingBox box : below.getCollisionShape().getBoundingBoxes()) ground = Math.max(ground, below.getY() + box.getMaxY());
-            return new Location(world, x, ground, z, eye.getYaw() + 180f, 0);
+        Location feet = player.getLocation();
+        List<double[]> offsets = PreviewMotion.spots(feet.getYaw(), distance);
+        if (!player.isFlying()) {
+            for (double[] offset : offsets) {
+                Location at = ground(feet, offset);
+                if (at != null && visible(player, at)) return facing(at, offset);
+            }
+        }
+        for (double[] offset : offsets) {
+            Location at = feet.clone().add(offset[0], 0, offset[1]);
+            if (free(at.getBlock()) && visible(player, at)) return facing(at, offset);
         }
         return null;
+    }
+
+    /** Turns {@code at} back towards the player it is offset from. */
+    private static Location facing(Location at, double[] offset) {
+        at.setYaw((float) Math.toDegrees(Math.atan2(offset[0], -offset[1])));
+        at.setPitch(0);
+        return at;
+    }
+
+    private static boolean free(Block feet) {
+        return feet.isPassable() && feet.getRelative(0, 1, 0).isPassable();
+    }
+
+    private static @Nullable Location ground(Location feet, double[] offset) {
+        World world = feet.getWorld();
+        double x = feet.getX() + offset[0], z = feet.getZ() + offset[1];
+        int top = (int) Math.floor(feet.getY()) + 1;
+        for (int y = top; y >= top - 4; y--) {
+            Block block = world.getBlockAt((int) Math.floor(x), y, (int) Math.floor(z));
+            Block below = block.getRelative(0, -1, 0);
+            if (!free(block) || below.isPassable()) continue;
+            double ground = below.getY();
+            for (BoundingBox box : below.getCollisionShape().getBoundingBoxes()) ground = Math.max(ground, below.getY() + box.getMaxY());
+            return new Location(world, x, ground, z);
+        }
+        return null;
+    }
+
+    /** No wall between the player's eyes and the character's chest. */
+    private static boolean visible(Player player, Location at) {
+        Location eye = player.getEyeLocation();
+        Vector to = at.toVector().add(new Vector(0, 1.2, 0)).subtract(eye.toVector());
+        double length = to.length();
+        return length < 0.01 || eye.getWorld().rayTraceBlocks(eye, to.multiply(1 / length), length, FluidCollisionMode.NEVER, true) == null;
     }
 
     // ---- ticking
@@ -268,11 +326,11 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                 end(id, at.getWorld() != preview.origin.getWorld() ? Reason.WORLD : Reason.LEFT_ZONE);
                 continue;
             }
-            if (preview.tick >= preview.duration) {
+            if (preview.duration > 0 && preview.tick >= preview.duration) {
                 end(id, Reason.TIMEOUT);
                 continue;
             }
-            if (preview.tick % 20 == 19 && busy(player)) { // a fight or a queue started meanwhile
+            if (preview.tick % 20 == 19 && busy(player) != null) { // a fight or a queue started meanwhile
                 end(id, Reason.BUSY);
                 continue;
             }
@@ -302,6 +360,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         end(event.getPlayer().getUniqueId(), Reason.QUIT);
+        notices.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -319,12 +378,23 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         end(event.getEntity().getUniqueId(), Reason.DEATH);
     }
 
-    /** {@code /cosmeticos} (and the rest) ends the current preview first; the command then runs as usual. */
+    /**
+     * {@code /cosmeticos} leaves the preview: the dialog comes back where it was (the command is then not run). The
+     * other commands of the cosmetics end it in silence and run as usual.
+     */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onCommand(PlayerCommandPreprocessEvent event) {
-        String label = event.getMessage().substring(1).split(" ", 2)[0].toLowerCase(Locale.ROOT);
-        int colon = label.indexOf(':');
-        if (COMMANDS.contains(colon < 0 ? label : label.substring(colon + 1))) end(event.getPlayer().getUniqueId(), Reason.COMMAND);
+        String[] parts = event.getMessage().substring(1).trim().split(" ", 2);
+        String label = parts[0].toLowerCase(Locale.ROOT);
+        label = label.substring(label.indexOf(':') + 1);
+        Preview preview = previews.get(event.getPlayer().getUniqueId());
+        if (preview == null || !COMMANDS.contains(label)) return;
+        if (label.equals("cosmeticos") && parts.length == 1 && preview.session.reopens()) {
+            event.setCancelled(true);
+            end(event.getPlayer().getUniqueId(), Reason.EXIT);
+        } else {
+            end(event.getPlayer().getUniqueId(), Reason.COMMAND);
+        }
     }
 
     // ---- events: what a preview blocks (CDR-27); never the game mode, inventory contents, permissions or speed
@@ -380,162 +450,199 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         final Cosmetic cosmetic;
         final Location origin;
         final PreviewSession session;
-        final PreviewPackets packets;
         final int duration;
-        final boolean showTime;
-        final Component title, action;
-        final String timeFormat;
-        int npc, text, zone, victim = -1, carried = -1, anchor = -1;
         int tick;
-        @Nullable PreviewOrbit orbit;
-        boolean airborne;
-        double walked;
-        Location npcAt;
+        private final PreviewPackets packets;
+        private final @Nullable FearlandCosmetic fearland;
+        private final Deque<EffectDisplays.Budget> playbacks = new ArrayDeque<>();
+        private final TrailThrottle throttle = new TrailThrottle();
+        private final Component exit = message("exit");
+        private @Nullable AuraRig aura;
+        private int npc, zone, dummy = -1, carried = -1, anchor = -1;
+        private Location npcAt;
+        private Vector balloonAt;
 
         Preview(Player viewer, Cosmetic cosmetic, Location origin, PreviewSession session, int duration) {
             this.viewer = viewer;
             this.cosmetic = cosmetic;
+            this.fearland = cosmetic instanceof FearlandCosmetic f ? f : null;
             this.origin = origin;
             this.npcAt = origin.clone();
             this.session = session;
             this.packets = new PreviewPackets(viewer);
             this.duration = duration;
-            ConfigurationNode holo = FearlandSettings.get().section("preview").node("hologram");
-            MiniMessage mm = MiniMessage.miniMessage();
-            this.title = mm.deserialize(holo.node("name").getString("<#fcc850><bold><name>"), Placeholder.unparsed("name", name(cosmetic)));
-            this.action = mm.deserialize(holo.node("action").getString("<#cbd1d7>Clique para finalizar"));
-            this.showTime = holo.node("show-time").getBoolean(false);
-            this.timeFormat = holo.node("time").getString("<#848c94><seconds>s");
-        }
-
-        private Component hologramText() {
-            Component lines = title.append(Component.newline()).append(action);
-            if (!showTime) return lines;
-            int seconds = Math.max(0, (duration - tick + 19) / 20);
-            return lines.append(Component.newline()).append(MiniMessage.miniMessage().deserialize(timeFormat, Placeholder.unparsed("seconds", String.valueOf(seconds))));
         }
 
         void begin() {
             session.onClose(packets::destroyAll); // runs last: every other cleanup may still address its entities
-            npc = packets.mannequin(origin, PreviewPackets.skinOf(viewer));
-            session.clickable(npc);
-            text = packets.hologram(origin, hologramText(), 0.45f);
-            zone = packets.interaction(origin, 1.4f, 2.9f);
+            session.onClose(() -> playbacks.forEach(EffectDisplays.Budget::discard));
+            session.onClose(() -> {
+                if (aura != null) aura.close();
+            });
+            zone = packets.interaction(origin, 1.4f, 2.4f);
             session.clickable(zone);
-            CosmeticSlot slot = cosmetic.getSlot();
-            FearlandCosmetic fc = cosmetic instanceof FearlandCosmetic f ? f : null;
-            switch (slot.getName()) {
-                case "HELMET" -> packets.equip(npc, EquipmentSlot.HEAD, cosmetic.getItem());
-                case "OFFHAND" -> packets.equip(npc, EquipmentSlot.OFF_HAND, cosmetic.getItem());
-                case "BACKPACK" -> carried = packets.stand(origin, false, cosmetic.getItem()); // like HMCC's: an invisible stand riding the wearer
+            character();
+            switch (cosmetic.getSlot().getName()) {
                 case "BALLOON" -> balloon();
-                case "AURA" -> {
-                    OrbitSpec spec = fc == null ? null : AuraFeature.orbitOf(fc);
-                    if (spec != null) orbit = PreviewOrbit.spawn(packets, spec, npcAt);
-                }
-                case "KILL_EFFECT" -> {
-                    packets.equip(npc, EquipmentSlot.HAND, new ItemStack(org.bukkit.Material.IRON_SWORD));
-                    face(npc, victimSpot(), npcAt);
-                }
+                case "AURA" -> aura();
                 default -> {
                 }
             }
-            riders();
+            viewer.sendActionBar(exit);
         }
 
-        /** The hologram (and a backpack) ride the NPC, so they follow every jump and walk. */
-        private void riders() {
-            if (carried >= 0 && cosmetic.getSlot().getName().equals("BACKPACK")) packets.passengers(npc, text, carried);
-            else packets.passengers(npc, text);
+        /** The character at {@link #origin}, wearing the cosmetic when it is something to wear. */
+        private void character() {
+            npcAt = origin.clone();
+            npc = packets.mannequin(origin, PreviewPackets.skinOf(viewer));
+            session.clickable(npc);
+            switch (cosmetic.getSlot().getName()) {
+                case "HELMET" -> packets.equip(npc, EquipmentSlot.HEAD, cosmetic.getItem());
+                case "OFFHAND" -> packets.equip(npc, EquipmentSlot.OFF_HAND, cosmetic.getItem());
+                case "BACKPACK" -> { // like HMCC's: an invisible stand riding the wearer
+                    carried = packets.stand(origin, false, cosmetic.getItem());
+                    packets.passengers(npc, carried);
+                }
+                case "KILL_EFFECT" -> packets.equip(npc, EquipmentSlot.HAND, new ItemStack(Material.IRON_SWORD));
+                default -> {
+                }
+            }
+            packets.rotate(npc, origin.getYaw());
         }
 
         void step() {
             tick++;
-            if (showTime && tick % 20 == 0) packets.setText(text, hologramText());
+            if (tick % 30 == 0) viewer.sendActionBar(exit);
             CosmeticSlot slot = cosmetic.getSlot();
-            FearlandCosmetic fc = cosmetic instanceof FearlandCosmetic f ? f : null;
-            if (fc != null && (slot == CosmeticSlot.KILL_EFFECT || slot == CosmeticSlot.DEATH_EFFECT)) {
-                combat(fc, slot == CosmeticSlot.KILL_EFFECT);
+            if (slot == CosmeticSlot.KILL_EFFECT || slot == CosmeticSlot.DEATH_EFFECT) {
+                combat(slot == CosmeticSlot.KILL_EFFECT);
                 return;
             }
             switch (slot.getName()) {
-                case "HELMET", "BACKPACK", "OFFHAND" -> turn(3f); // show it from every side
-                case "BALLOON" -> {
-                    turn(1.5f);
-                    bob();
-                }
-                case "AURA" -> {
-                    if (fc != null && tick % AuraFeature.PERIOD_TICKS == 0) AuraFeature.playRound(fc, npcAt, tick / AuraFeature.PERIOD_TICKS, viewer);
-                    if (orbit != null && tick % Orbit.UPDATE_TICKS == 0) orbit.update(npcAt);
-                }
-                case "TRAIL" -> trail(fc);
-                case "JUMP" -> jump(fc);
+                case "HELMET", "OFFHAND" -> turn(origin.getYaw() + PreviewMotion.TURN_SPEED * tick);
+                case "BACKPACK" -> turn(origin.getYaw() + PreviewMotion.frontBackYaw(tick));
+                case "BALLOON" -> stroll();
+                case "AURA" -> aura();
+                case "TRAIL" -> trail();
+                case "JUMP" -> jump();
                 default -> {
                 }
             }
         }
 
-        /** A computed arc of teleports every 30 ticks (a packet entity has no physics): 20 ticks in the air, 1.1 blocks high. */
-        private void jump(@Nullable FearlandCosmetic fc) {
-            if (fc == null) return;
-            boolean land = TrailFeature.landTrigger(fc);
-            int phase = tick % 30;
-            if (phase == 10) {
-                airborne = true;
-                if (!land) EffectCatalog.sequence(fc).playAt(plugin, npcAt, List.of(viewer));
+        /** The same rig the wearer's aura uses, around the character, seen by the owner only. */
+        private void aura() {
+            if (fearland == null || tick % AuraRig.UPDATE_TICKS != 0) return;
+            if (aura != null && !aura.healthy(npcAt)) {
+                aura.close();
+                aura = null;
             }
-            if (airborne) {
-                double t = (phase + 30 - 10) % 30 / 20.0;
-                Location at = origin.clone().add(0, t >= 1 ? 0 : 4 * 1.1 * t * (1 - t), 0);
-                npcAt = at;
-                packets.teleport(npc, at);
-                if (t >= 1) {
-                    airborne = false;
-                    if (land) EffectCatalog.sequence(fc).playAt(plugin, origin, List.of(viewer));
-                }
+            if (aura == null) aura = AuraRig.preview(plugin, fearland, npcAt, viewer);
+            aura.tick(npcAt);
+        }
+
+        /** The cosmetic's own effect sequence at {@code at}, for the owner only; nothing of it outlives the session. */
+        private void effect(Location at) {
+            if (fearland == null) return;
+            Location fixed = at.clone();
+            EffectDisplays.Budget budget = EffectDisplays.Budget.sequence();
+            playbacks.add(budget);
+            if (playbacks.size() > 64) playbacks.remove(); // long expired
+            EffectCatalog.sequence(fearland).run(plugin, spec -> {
+                if (session.active()) spec.play(plugin, fixed, null, List.of(viewer), budget);
+            });
+        }
+
+        /** Moves the character and what answers its click. */
+        private void move(Location to) {
+            npcAt = to;
+            packets.teleport(npc, to);
+            packets.teleport(zone, to);
+            packets.rotate(npc, to.getYaw());
+        }
+
+        private void turn(float yaw) {
+            if (tick % 2 != 0) return; // half the packets
+            packets.rotate(npc, yaw);
+            if (carried >= 0) packets.rotate(carried, yaw);
+        }
+
+        private Location onCircle(double distance, double radius) {
+            PreviewMotion.Step step = PreviewMotion.circle(distance, radius, origin.getYaw());
+            Location to = origin.clone().add(step.dx(), 0, step.dz());
+            to.setYaw(step.yaw());
+            return to;
+        }
+
+        /** Walks in a circle at a player's pace, leaving the trail behind exactly as {@code min-distance} asks. */
+        private void trail() {
+            move(onCircle(tick * 0.18, 1.6));
+            if (fearland != null && throttle.step(npcAt.getWorld(), npcAt.getX(), npcAt.getY(), npcAt.getZ(),
+                Math.max(0.1, fearland.node("min-distance").getDouble(0.5)))) {
+                effect(npcAt);
             }
         }
 
+        private void jump() {
+            if (fearland == null) return;
+            boolean land = TrailFeature.landTrigger(fearland);
+            int phase = tick % PreviewMotion.JUMP_CYCLE;
+            if (phase > PreviewMotion.JUMP_TAKEOFF && phase <= PreviewMotion.JUMP_LANDING) {
+                move(origin.clone().add(0, PreviewMotion.jumpHeight(tick), 0));
+            }
+            if (phase == (land ? PreviewMotion.JUMP_LANDING : PreviewMotion.JUMP_TAKEOFF)) effect(origin);
+        }
+
         /**
-         * A true demonstration of a kill/death effect, repeated every {@value #COMBAT_CYCLE} ticks. Kill: the NPC
-         * swings and a second mannequin (default skin) is hurt and falls. Death: the NPC itself is hurt and falls, then
-         * a new one stands up (the hologram rides it again). Particles and sounds only to the owner; nobody is damaged.
+         * A simulated fight, repeated every {@value #COMBAT_CYCLE} ticks: the attacker closes in, hits twice and the
+         * third blow eliminates. Kill: the character attacks a stranger (default skin). Death: the stranger attacks the
+         * character, who falls and stands up again. Sounds and effects only for the owner; nobody is damaged.
          */
-        private void combat(FearlandCosmetic fc, boolean kill) {
+        private void combat(boolean kill) {
             int phase = tick % COMBAT_CYCLE;
-            int target = kill ? victim : npc;
+            if (phase == 1 && dummy < 0) {
+                Location beside = victimSpot();
+                dummy = packets.mannequin(beside, null);
+                if (!kill) packets.equip(dummy, EquipmentSlot.HAND, new ItemStack(Material.IRON_SWORD));
+                packets.rotate(dummy, yaw(beside, origin));
+                if (kill) packets.rotate(npc, yaw(origin, beside));
+            }
+            if (dummy < 0) return;
+            int attacker = kill ? npc : dummy, target = kill ? dummy : npc;
+            Location home = kill ? origin : victimSpot(), struck = kill ? victimSpot() : origin;
+            // closes in over ticks 6..14 and steps back over 52..60
+            if ((phase >= 6 && phase <= 14) || (phase >= 52 && phase <= 60)) {
+                double reach = phase <= 14 ? (phase - 6) / 8.0 : (60 - phase) / 8.0;
+                Location to = home.clone().add(struck.toVector().subtract(home.toVector()).multiply(0.4 * reach));
+                to.setYaw(yaw(home, struck));
+                if (kill) {
+                    move(to);
+                } else {
+                    packets.teleport(attacker, to);
+                    packets.rotate(attacker, to.getYaw());
+                }
+            }
             switch (phase) {
-                case 1 -> {
-                    if (kill && victim < 0) {
-                        victim = packets.mannequin(victimSpot(), null);
-                        face(victim, origin, victimSpot());
-                    }
+                case 18, 28 -> {
+                    packets.swing(attacker);
+                    packets.hurt(target);
+                    sound(struck, Sound.ENTITY_PLAYER_HURT);
                 }
-                case 12 -> {
-                    if (kill) packets.swing(npc);
-                }
-                case 14 -> {
-                    if (target >= 0) packets.hurt(target);
-                }
-                case 18 -> {
-                    if (target < 0) return;
+                case 38 -> {
+                    packets.swing(attacker);
+                    packets.hurt(target);
                     packets.die(target);
-                    CombatEffects.play(plugin, kill ? CombatEffects.Kind.KILL : CombatEffects.Kind.DEATH, fc,
-                        kill ? victimSpot() : npcAt, List.of(viewer));
+                    sound(struck, Sound.ENTITY_PLAYER_DEATH);
+                    effect(struck);
                 }
-                case 40 -> {
+                case 60 -> {
+                    viewer.spawnParticle(Particle.POOF, struck.clone().add(0, 0.6, 0), 8, 0.25, 0.3, 0.25, 0.02);
                     if (kill) {
-                        if (victim >= 0) {
-                            viewer.spawnParticle(Particle.POOF, victimSpot().add(0, 0.6, 0), 8, 0.25, 0.3, 0.25, 0.02);
-                            packets.destroy(victim);
-                            victim = -1;
-                        }
+                        packets.destroy(dummy);
+                        dummy = -1;
                     } else {
-                        viewer.spawnParticle(Particle.POOF, npcAt.clone().add(0, 0.6, 0), 8, 0.25, 0.3, 0.25, 0.02);
                         int old = npc;
-                        npc = packets.mannequin(origin, PreviewPackets.skinOf(viewer));
-                        session.clickable(npc);
-                        riders();
+                        character();
                         packets.destroy(old);
                     }
                 }
@@ -544,44 +651,20 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             }
         }
 
-        /** Where the kill demonstration's victim stands: beside the NPC, both seen from the side by the viewer. */
+        private void sound(Location at, Sound sound) {
+            viewer.playSound(at, sound, 0.6f, 1f);
+        }
+
+        /** The other fighter's place, beside the character so the owner sees both from the side. */
         private Location victimSpot() {
-            return side(1.6);
-        }
-
-        private Location side(double blocks) {
             double yaw = Math.toRadians(origin.getYaw());
-            // right-hand side of the mannequin (which faces the player)
-            return origin.clone().add(-Math.cos(yaw) * blocks, 0, -Math.sin(yaw) * blocks);
+            Location at = origin.clone().add(-Math.cos(yaw) * 1.8, 0, -Math.sin(yaw) * 1.8);
+            at.setYaw(yaw(at, origin));
+            return at;
         }
 
-        private void face(int entity, Location target, Location from) {
-            float yaw = (float) Math.toDegrees(Math.atan2(-(target.getX() - from.getX()), target.getZ() - from.getZ()));
-            packets.rotate(entity, yaw);
-        }
-
-        private void turn(float degrees) {
-            if (tick % 2 != 0) return; // half the packets: 6 degrees every second tick
-            float yaw = origin.getYaw() + degrees * tick;
-            packets.rotate(npc, yaw);
-            if (carried >= 0 && cosmetic.getSlot().getName().equals("BACKPACK")) packets.rotate(carried, yaw);
-        }
-
-        private void trail(@Nullable FearlandCosmetic fc) {
-            // a short walk sideways and back (2 blocks each way in 40 ticks)
-            int phase = tick % 80;
-            double offset = phase < 40 ? phase / 20.0 : (80 - phase) / 20.0;
-            Location to = side(offset - 1.0);
-            to.setYaw(origin.getYaw() + (phase < 40 ? -90f : 90f));
-            Location from = npcAt;
-            packets.teleport(npc, to);
-            packets.rotate(npc, to.getYaw());
-            walked += from.distance(to);
-            npcAt = to;
-            if (fc != null && walked >= Math.max(0.1, fc.node("min-distance").getDouble(0.5))) {
-                walked = 0;
-                EffectCatalog.sequence(fc).playAt(plugin, to, List.of(viewer));
-            }
+        private static float yaw(Location from, Location to) {
+            return (float) Math.toDegrees(Math.atan2(-(to.getX() - from.getX()), to.getZ() - from.getZ()));
         }
 
         private Vector balloonOffset() {
@@ -591,7 +674,8 @@ public final class PreviewFeature implements FearlandFeature, Listener {
 
         private void balloon() {
             CosmeticBalloonType type = cosmetic instanceof CosmeticBalloonType b ? b : null;
-            Location at = origin.clone().add(balloonOffset());
+            balloonAt = origin.toVector().add(balloonOffset());
+            Location at = balloonAt.toLocation(origin.getWorld());
             carried = packets.stand(at, true, cosmetic.getItem());
             if (type == null || type.isShowLead()) {
                 // the lead needs a leashable mob: an invisible chicken at the balloon
@@ -600,9 +684,22 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             }
         }
 
-        private void bob() {
+        /** The balloon's owner strolls and stops; the balloon trails behind on its rope and bobs. */
+        private void stroll() {
+            if (PreviewMotion.walking(tick)) {
+                move(onCircle(PreviewMotion.walkedTicks(tick) * 0.07, 1.2));
+            } else if (tick % PreviewMotion.STROLL_CYCLE == PreviewMotion.STROLL_WALK) {
+                Location rest = npcAt.clone();
+                rest.setYaw(origin.getYaw());
+                move(rest);
+            }
             if (carried < 0) return;
-            Location at = origin.clone().add(balloonOffset()).add(0, Math.sin(tick * 0.12) * 0.12, 0);
+            Vector target = npcAt.toVector().add(balloonOffset());
+            target.setY(target.getY() + Math.sin(tick * 0.12) * 0.12);
+            balloonAt.setX(PreviewMotion.follow(balloonAt.getX(), target.getX(), 0.12));
+            balloonAt.setY(PreviewMotion.follow(balloonAt.getY(), target.getY(), 0.2));
+            balloonAt.setZ(PreviewMotion.follow(balloonAt.getZ(), target.getZ(), 0.12));
+            Location at = balloonAt.toLocation(origin.getWorld());
             packets.teleport(carried, at);
             if (anchor >= 0) packets.teleport(anchor, at.clone().add(0, 0.6, 0));
         }
@@ -615,7 +712,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                                  @NotNull String label, @NotNull String[] args) {
             if (!(sender instanceof Player player)) return true;
             if (args.length == 0) {
-                end(player.getUniqueId(), Reason.COMMAND);
+                end(player.getUniqueId(), Reason.EXIT);
                 return true;
             }
             start(player, args[0], null);
