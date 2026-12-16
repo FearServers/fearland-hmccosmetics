@@ -17,7 +17,7 @@ import java.util.Locale;
 import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
- * The Coleção (CDR-06..09): the eleven categories as a stack of buttons with their icon, the catalog of the open one
+ * The Coleção (CDR-06..09): the eleven categories as a stack of text buttons, the catalog of the open one
  * three by two (thumbnail above name, rarity and state) with a pager and the Todos/Adquiridos filter, and the
  * demonstration of the chosen cosmetic on the right with its actions.
  */
@@ -97,7 +97,6 @@ final class CollectionPage {
         int owned = 0, total = 0;
         for (Snapshot.Count n : p.snap.counts().values()) { owned += n.owned(); total += n.total(); }
         s.centerAt(Pages.TOP + 6, Pages.LEFT + 4, Pages.LEFT + CAT_PANEL_W - 4, Texts.t("gui.colecao.progresso", owned, total), TEXT2);
-        // no icon: "Equipados (12)" is never cut
         Widgets.button(s, CAT_Y, CAT_X, CAT_W, Widgets.Button.of(Widgets.Tone.VERDE, CAT_H),
                 Texts.t("gui.colecao.equipados", p.snap.equipped().size()), p.go(p.state.withEquipped(true)), p.hint("equipados", p.snap.equipped().size()));
         int pages = categoryPages();
@@ -111,7 +110,7 @@ final class CollectionPage {
             String line = count == null ? "" : count.owned() + "/" + count.total();
             var hover = here ? p.hint("categoria", categoryName(c), line) : p.hint("categoria-off", categoryName(c), line);
             // a Tab: the open category is AZUL with no click, the others NEUTRO (a plain button without a click would be OFF)
-            Widgets.tabs(s, CAT_Y + CAT_STEP * (1 + i), CAT_X, List.of(new Widgets.Tab(categoryName(c), "v2_ic_" + c.id().replace('-', '_'), s.art(),
+            Widgets.tabs(s, CAT_Y + CAT_STEP * (1 + i), CAT_X, List.of(new Widgets.Tab(categoryName(c), null, null,
                     CAT_W, on, on ? null : p.go(p.state.withCategory(c)), on ? null : hover)), CAT_H, 0);
         }
         if (pages > 1) {
@@ -149,26 +148,27 @@ final class CollectionPage {
         }
     }
 
-    // A catalog card: the thumbnail on its rarity showcase, then a row with the rarity label and the state dot (equipped
-    // is green), then the name in up to two lines. The whole card is the click area.
+    // A catalog card on a plain slot: the thumbnail, the name, the rarity label and the state in words. The whole card
+    // is the click area.
     private static void card(Painter p, Card card, int x, int y, @Nullable Card sel) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
         boolean on = sel != null && sel.entry().id().equals(e.id());
-        s.plateAt(y + 2, x + 1, "v3_vcard_" + e.rarity().id() + (on ? "_s" : ""));
+        s.plateAt(y, x, on ? "v3_carta_s" : "v3_carta");
         if (e.physical()) {
-            s.pieceAt(y + 12, x + 2, p.samples.pieces(), p.samples.cardId(e.id()));
+            s.pieceAt(y + 8, x + 2, p.samples.pieces(), p.samples.cardId(e.id()));
         } else {
-            Pages.chatLine(p, e, y + 20, x + 7, x + CARD_W - 7, 2);
+            s.plateAt(y + 8, x + 2, "v3_chat_80x36");
+            Pages.chatLine(p, e, y + 17, x + 7, x + CARD_W - 7, 2);
         }
-        p.rarity(y + 62, x + 2, e.rarity());
-        s.artAt(y + 63, x + CARD_W - 10, Pages.stateDot(card.state()));
         Sheet.Style look = card.state() == OwnState.EQUIPPED ? GREEN : card.state() == OwnState.LOCKED ? TEXT2 : TEXT;
-        p.nameLines(y + 76, x + 1, x + CARD_W - 1, e.name(), look, 1);
+        p.nameLines(y + 49, x + 3, x + CARD_W - 3, e.name(), look, 1);
+        p.rarity(y + 61, x + (CARD_W - Painter.rarityWidth(s.art(), e.rarity())) / 2, e.rarity());
+        s.centerAt(y + 75, x + 3, x + CARD_W - 3, TextWidth.fit(Pages.stateTitle(card.state()), CARD_W - 6, false), Pages.stateStyle(card.state()));
         s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withSelected(e.id())), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
-    // The right panel: the demonstration of the chosen cosmetic on its showcase, its name, rarity and state, and the
+    // The right panel: the demonstration of the chosen cosmetic, its name, rarity and state, and the
     // three buttons (Ver mais, Pré-visualizar, the action of the state).
     private static void detail(Painter p, @Nullable Card sel) {
         Sheet s = p.sheet;
@@ -176,13 +176,11 @@ final class CollectionPage {
         int w = DEMO_W - 10;
         int top = Pages.TOP + 5;
         if (sel == null) {
-            s.plateAt(top, x, "v3_vdemo_comum");
-            s.centerAt(top + 49, x, x + w, Texts.t("gui.loja.nada"), F_DIM);
+            s.centerAt(top + 49, x, x + w, Texts.t("gui.loja.nada"), DIM);
             return;
         }
         CatalogEntry e = sel.entry();
-        s.plateAt(top, x, "v3_vdemo_" + e.rarity().id());
-        Pages.demo(p, e, x, top, w, 100);
+        Pages.demo(p, e, x, top, w, 99);
         p.nameLines(top + 105, x, x + w, e.name(), TEXT_B, 2);
         int ry = top + 128;
         p.rarity(ry, x, e.rarity());

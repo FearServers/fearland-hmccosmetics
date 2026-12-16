@@ -26,6 +26,7 @@ final class TopPage {
     private static final int[] SHOW_X = {10, 203, 396};
     static final int SHOW_W = 183;
     private static final int[] TOP_Y = {0, 45, 54, 54};
+    private static final String[] PODIUM = {"", "v3_pn_pod1", "v3_pn_pod", "v3_pn_pod"};
     static final int LIST_Y = 135;
     /** The list's rows: a line every other one from here, 18 px each. */
     static final int ROW_Y = 144;
@@ -65,13 +66,13 @@ final class TopPage {
     private static void showcase(Painter p, int x, int place, @Nullable RankEntry e, @Nullable Ranking ranking) {
         Sheet s = p.sheet;
         int top = TOP_Y[place];
-        s.base(x, "v3_tpv_" + place);
-        Sheet.Style medal = place == 1 ? F_GOLD_B : F_TEXT_B;
+        p.panel(x, PODIUM[place]);
+        Sheet.Style medal = place == 1 ? GOLD_B : TEXT_B;
         int tx = x + PORTRAIT_X + Widgets.PORTRAIT_3Q_W + 10;
         int air = place == 1 ? 4 : 0;
         s.textAt(top + 10 + air, tx, "#" + place, medal);
         if (e == null) {
-            s.textAt(top + 26 + air, tx, TextWidth.fit(Texts.t("gui.top.livre"), TEXT_W, false), F_DIM);
+            s.textAt(top + 26 + air, tx, TextWidth.fit(Texts.t("gui.top.livre"), TEXT_W, false), DIM);
             return;
         }
         int py = top + 3 + air;
@@ -79,16 +80,13 @@ final class TopPage {
             s.head((py + 30) / 9, x + PORTRAIT_X + (Widgets.PORTRAIT_3Q_W - Sheet.HEAD_ADVANCE) / 2, e.player()); // until the skin is ready
         }
         boolean mine = ranking != null && ranking.viewer() != null && ranking.viewer().player().equals(e.player());
-        s.textAt(top + 24 + air, tx, TextWidth.fit(e.name(), TEXT_W, true), mine ? PURPLE_L.asBold() : F_TEXT_B);
-        s.textAt(top + 39 + air, tx, Format.number(e.total()), place == 1 ? F_GOLD_B : F_TEXT_B);
-        s.textAt(top + 50 + air, tx, TextWidth.fit(e.total() == 1 ? Texts.t("gui.top.cosmetico-palavra") : Texts.t("gui.top.cosmeticos-palavra"), TEXT_W, false), F_TEXT2);
+        s.textAt(top + 24 + air, tx, TextWidth.fit(e.name(), TEXT_W, true), mine ? PURPLE.asBold() : TEXT_B);
+        s.textAt(top + 39 + air, tx, Format.number(e.total()), medal);
+        s.textAt(top + 50 + air, tx, TextWidth.fit(e.total() == 1 ? Texts.t("gui.top.cosmetico-palavra") : Texts.t("gui.top.cosmeticos-palavra"), TEXT_W, false), TEXT2);
         s.hit(top, x, SHOW_W, TOPS_H[place], p.go(p.state), p.hint("podio", place, e.name(), e.total()));
     }
 
     private static final int[] TOPS_H = {0, 81, 72, 72};
-
-    /** The own highlight on a dark showcase: light lilac. */
-    static final Sheet.Style PURPLE_L = Sheet.Style.of(net.kyori.adventure.text.format.TextColor.color(0xC9A2F5), true);
 
     private static void row(Painter p, RankEntry e, int i, boolean mine) {
         Sheet s = p.sheet;

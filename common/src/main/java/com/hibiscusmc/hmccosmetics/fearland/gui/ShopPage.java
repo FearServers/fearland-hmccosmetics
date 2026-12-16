@@ -17,21 +17,21 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
  * The Loja (CDR-04, CDR-05): the rotation strip (title, time left, progress bar, pager when the selection has more than
- * six), the products three by two on rarity showcases, and the Destaque of the one chosen on the right with its actions.
- * Buying goes through a confirmation (CDR-16).
+ * four), the products two by two on plain cards, and the large Destaque of the one chosen on the right with its name,
+ * rarity, price, description and actions. Buying goes through a confirmation (CDR-16).
  */
 final class ShopPage {
 
-    static final int PER_PAGE = 6;
+    static final int PER_PAGE = 4;
     static final int STRIP_Y = Pages.TOP;
     static final int STRIP_H = 18;
-    static final int[] CARD_X = {10, 136, 262};
+    static final int[] CARD_X = {10, 175};
     static final int[] CARD_Y = {72, 180};
-    static final int CARD_W = 114;
+    static final int CARD_W = 156;
     static final int CARD_H = 99;
-    static final int DEST_X = 388;
+    static final int DEST_X = 340;
     static final int DEST_Y = 72;
-    static final int DEST_W = 191;
+    static final int DEST_W = 239;
     static final int PAGER_W = 72;
     private static final int STRIP_END = Pages.RIGHT - 4;
 
@@ -101,24 +101,23 @@ final class ShopPage {
         }
     }
 
-    // A product card: the real thumbnail (or its message) alone on its rarity showcase, then a row with the rarity
-    // label and the price (or the state), then the name in up to two lines.
+    // A product card: the sample (or its chat box) alone on the plain card, then the rarity label and the price (or the
+    // state), then the name in one line.
     private static void card(Painter p, Card card, int i, boolean selected) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
         int x = CARD_X[i % CARD_X.length];
         int y = CARD_Y[i / CARD_X.length];
         p.panel(x, "v3_pn_lc" + (i / CARD_X.length) + (selected ? "s" : ""));
-        // the same showcase and big sample the Colecao's demonstration shows
-        s.plateAt(y + 2, x + 4, "v2_vdemo_" + e.rarity().id());
         if (e.physical()) {
-            s.pieceAt(y + 4, x + 5, p.samples.pieces(), p.samples.sampleId(e.id()));
+            s.pieceAt(y + 3, x + (CARD_W - SampleArt.SAMPLE_W) / 2, p.samples.pieces(), p.samples.sampleId(e.id()));
         } else {
-            Pages.chatLine(p, e, y + 27, x + 10, x + CARD_W - 10, 3);
+            s.plateAt(y + 3, x + 6, "v3_chat_144x72");
+            Pages.chatLine(p, e, y + 27, x + 12, x + CARD_W - 12, 3);
         }
-        p.rarity(y + 79, x + 4, e.rarity());
-        status(p, card, e, y + 79, x + CARD_W - 6);
-        p.nameLines(y + 88, x + 3, x + CARD_W - 3, e.name(), TEXT, 1);
+        p.rarity(y + 76, x + 6, e.rarity());
+        status(p, card, e, y + 76, x + CARD_W - 8);
+        p.nameLines(y + 87, x + 6, x + CARD_W - 6, e.name(), TEXT, 1);
         s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
     }
 
@@ -134,23 +133,24 @@ final class ShopPage {
 
     private static void detail(Painter p, Card sel) {
         Sheet s = p.sheet;
-        int x = DEST_X + 5;
-        int w = DEST_W - 10;
+        int x = DEST_X + 10;
+        int w = DEST_W - 20;
         if (sel == null) {
-            s.plateAt(DEST_Y + 5, x, "v3_vdest_comum");
-            s.centerAt(DEST_Y + 46, x, x + w, Texts.t("gui.loja.nada"), F_DIM);
+            s.centerAt(DEST_Y + 90, x, x + w, Texts.t("gui.loja.nada"), DIM);
             return;
         }
         CatalogEntry e = sel.entry();
-        s.plateAt(DEST_Y + 5, x, "v3_vdest_" + e.rarity().id());
-        Pages.demo(p, e, x, DEST_Y + 5, w, 90);
-        int ry = DEST_Y + 104;
-        s.textAt(ry, x + 2, TextWidth.fit(e.name(), w - 4, true), TEXT_B);
-        p.rarity(ry + 16, x, e.rarity());
-        status(p, sel, e, ry + 16, x + w);
+        Pages.demo(p, e, x, DEST_Y + 9, w, 90);
+        s.centerAt(DEST_Y + 105, x, x + w, TextWidth.fit(e.name(), w, true), TEXT_B);
+        p.rarity(DEST_Y + 118, x, e.rarity());
+        status(p, sel, e, DEST_Y + 118, x + w);
+        if (!e.description().isBlank()) {
+            List<String> lines = TextWidth.lines(e.description(), w, false, 2);
+            for (int i = 0; i < lines.size(); i++) s.centerAt(DEST_Y + 133 + i * 10, x, x + w, lines.get(i), TEXT2);
+        }
         int half = (w - 9) / 2;
-        Pages.moreButton(p, e, DEST_Y + 144, x, half, 18);
-        Pages.previewButton(p, e, DEST_Y + 144, x + half + 9, w - half - 9, 18);
-        Pages.actionButton(p, Pages.action(p, sel), DEST_Y + 171, x, w, 18);
+        Pages.moreButton(p, e, DEST_Y + 153, x, half, 18);
+        Pages.previewButton(p, e, DEST_Y + 153, x + half + 9, w - half - 9, 18);
+        Pages.actionButton(p, Pages.action(p, sel), DEST_Y + 180, x, w, 18);
     }
 }

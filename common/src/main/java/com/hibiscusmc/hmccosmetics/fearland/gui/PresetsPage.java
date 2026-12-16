@@ -69,7 +69,7 @@ final class PresetsPage {
         int ax = cx + (CELL_W - ARM_W) / 2;
         p.panel(cx, "v3_pn_pc");
         String state = !v.unlocked() ? "locked" : v.empty() ? "empty" : "saved";
-        s.plateAt(ARM_Y, ax, "v3_arm_" + state);
+        s.plateAt(ARM_Y, ax, "v3_roupeiro");
         if (state.equals("saved")) {
             int total = v.cosmetics().size();
             int thumbs = miniatures(total);
@@ -80,7 +80,7 @@ final class PresetsPage {
                 int mx = ax + 65;
                 int my = THUMB_Y + THUMB_STEP;
                 s.plateAt(my, mx, "v3_mais");
-                s.centerAt(my + 14, mx, mx + SampleArt.THUMB_W, "+" + (total - thumbs), F_GOLD_B);
+                s.centerAt(my + 14, mx, mx + SampleArt.THUMB_W, "+" + (total - thumbs), GOLD_B);
                 s.hit(my, mx, SampleArt.THUMB_W, 36, p.go(p.state), p.tip(names(p, v)));
             }
         } else if (state.equals("locked")) {

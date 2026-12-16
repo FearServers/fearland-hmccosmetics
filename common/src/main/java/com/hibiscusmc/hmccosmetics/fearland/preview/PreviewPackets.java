@@ -9,7 +9,6 @@ import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.player.Equipment;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
 import com.github.retrooper.packetevents.util.Vector3d;
-import com.github.retrooper.packetevents.util.Vector3f;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerAttachEntity;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerDestroyEntities;
@@ -27,10 +26,8 @@ import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemSwi
 import com.github.retrooper.packetevents.protocol.player.InteractionHand;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -51,10 +48,6 @@ final class PreviewPackets {
 
     // LivingEntity 8..14, Avatar 15 (main hand), 16 (skin parts), Mannequin 17..19
     private static final int SKIN_PARTS = 16, PROFILE = 17, IMMOVABLE = 18, DESCRIPTION = 19;
-    // Display 8..22
-    private static final int INTERPOLATION = 10, TRANSLATION = 11, SCALE = 12, BILLBOARD = 15, VIEW_RANGE = 17;
-    // TextDisplay 23.., ItemDisplay / BlockDisplay 23
-    private static final int CONTENT = 23, BACKGROUND = 25;
     // Interaction 8, 9
     private static final int WIDTH = 8, HEIGHT = 9;
 
@@ -166,21 +159,7 @@ final class PreviewPackets {
         send(new WrapperPlayServerDestroyEntities(ids));
     }
 
-    // ---- hologram and click zone
-
-    /** A text display (centred towards the viewer); {@code lift} raises it, as a passenger, above the NPC's head. */
-    int hologram(@NotNull Location at, @NotNull Component text, float lift) {
-        List<EntityData<?>> data = new ArrayList<>();
-        data.add(new EntityData<>(TRANSLATION, EntityDataTypes.VECTOR3F, new Vector3f(0, lift, 0)));
-        data.add(new EntityData<>(BILLBOARD, EntityDataTypes.BYTE, (byte) 3));
-        data.add(new EntityData<>(CONTENT, EntityDataTypes.ADV_COMPONENT, text));
-        data.add(new EntityData<>(BACKGROUND, EntityDataTypes.INT, 0x40000000));
-        return spawn(EntityTypes.TEXT_DISPLAY, at, data);
-    }
-
-    void setText(int id, @NotNull Component text) {
-        meta(id, new EntityData<>(CONTENT, EntityDataTypes.ADV_COMPONENT, text));
-    }
+    // ---- click zone
 
     /** An invisible, generous click box. */
     int interaction(@NotNull Location at, float width, float height) {
@@ -207,34 +186,5 @@ final class PreviewPackets {
 
     void leash(int mob, int holder) {
         send(new WrapperPlayServerAttachEntity(mob, holder, true));
-    }
-
-    /** One element of an orbit: an item, block or text display that interpolates its teleports over {@code ticks}. */
-    int orbitElement(@NotNull com.hibiscusmc.hmccosmetics.fearland.effect.DisplaySpec.Type type, @Nullable ItemStack item,
-                     @Nullable BlockData block, @Nullable Component text, float scale, int ticks, @NotNull Location at) {
-        List<EntityData<?>> data = new ArrayList<>();
-        data.add(new EntityData<>(INTERPOLATION, EntityDataTypes.INT, ticks));
-        data.add(new EntityData<>(VIEW_RANGE, EntityDataTypes.FLOAT, 0.5f));
-        float shift = type == com.hibiscusmc.hmccosmetics.fearland.effect.DisplaySpec.Type.BLOCK ? -scale / 2 : 0;
-        data.add(new EntityData<>(TRANSLATION, EntityDataTypes.VECTOR3F, new Vector3f(shift, shift, shift)));
-        data.add(new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, new Vector3f(scale, scale, scale)));
-        EntityType entity;
-        switch (type) {
-            case ITEM -> {
-                entity = EntityTypes.ITEM_DISPLAY;
-                data.add(new EntityData<>(CONTENT, EntityDataTypes.ITEMSTACK, SpigotConversionUtil.fromBukkitItemStack(item)));
-            }
-            case BLOCK -> {
-                entity = EntityTypes.BLOCK_DISPLAY;
-                data.add(new EntityData<>(CONTENT, EntityDataTypes.BLOCK_STATE, SpigotConversionUtil.fromBukkitBlockData(block).getGlobalId()));
-            }
-            default -> {
-                entity = EntityTypes.TEXT_DISPLAY;
-                data.add(new EntityData<>(BILLBOARD, EntityDataTypes.BYTE, (byte) 3));
-                data.add(new EntityData<>(CONTENT, EntityDataTypes.ADV_COMPONENT, text == null ? Component.empty() : text));
-                data.add(new EntityData<>(BACKGROUND, EntityDataTypes.INT, 0));
-            }
-        }
-        return spawn(entity, at, data);
     }
 }

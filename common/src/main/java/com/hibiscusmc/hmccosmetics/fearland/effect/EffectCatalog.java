@@ -1,6 +1,7 @@
 package com.hibiscusmc.hmccosmetics.fearland.effect;
 
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
+import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetics;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import org.jetbrains.annotations.NotNull;
@@ -21,11 +22,11 @@ public final class EffectCatalog {
     }
 
     /**
-     * Parses every loaded effect and orbit once, so a bad entry is reported at start/reload instead of the first time
+     * Parses every loaded effect and aura once, so a bad entry is reported at start/reload instead of the first time
      * someone uses it. Bad steps are already logged one by one by the parsers; this logs the summary.
      */
     public static void validate(@NotNull Logger log) {
-        int effects = 0, empty = 0, orbits = 0, badOrbits = 0;
+        int effects = 0, empty = 0, auras = 0;
         for (Cosmetic cosmetic : Cosmetics.values()) {
             if (!(cosmetic instanceof FearlandCosmetic fc)) continue;
             boolean declared = !fc.node().node("effects").virtual() || !fc.node().node("effect").virtual();
@@ -36,21 +37,14 @@ public final class EffectCatalog {
                     log.warning("Cosmetic " + fc.getId() + ": no valid effect step");
                 }
             }
-            if (!fc.node().node("orbit").virtual()) {
-                orbits++;
-                try {
-                    if (OrbitSpec.parse(fc.node().node("orbit")) == null) {
-                        badOrbits++;
-                        log.warning("Cosmetic " + fc.getId() + ": invalid orbit");
-                    }
-                } catch (RuntimeException e) {
-                    badOrbits++;
-                    log.warning("Cosmetic " + fc.getId() + ": invalid orbit: " + e.getMessage());
-                }
+            if (fc.getSlot() == CosmeticSlot.AURA) {
+                auras++;
+                AuraSpec aura = AuraSpec.parse(fc.node(), message -> log.warning("Cosmetic " + fc.getId() + ": " + message));
+                if (aura.isEmpty()) log.warning("Cosmetic " + fc.getId() + ": aura with nothing to show");
             }
         }
-        if (effects + orbits > 0) {
-            log.info("Effects checked: " + effects + " sequences (" + empty + " empty), " + orbits + " orbits (" + badOrbits + " invalid)");
+        if (effects + auras > 0) {
+            log.info("Effects checked: " + effects + " sequences (" + empty + " empty), " + auras + " auras");
         }
     }
 

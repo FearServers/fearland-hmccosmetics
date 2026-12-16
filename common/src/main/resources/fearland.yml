@@ -30,6 +30,7 @@ presets:
 # Per-feature limits (defaults live in the code).
 auras:
   show-to-owner: true          # false: the wearer does not see their own aura
+  max-displays: 320            # Display entities of all auras alive at once on this server (16 per wearer)
 combat:
   cooldown-ms: 500             # each victim plays its kill/death effects at most once in this time (vanilla death + duel elimination)
 effects:
@@ -41,13 +42,8 @@ quit-messages:
   enabled: true
   repeat-after-minutes: 30
 
-preview:                       # PRÉVIA: a private NPC (packets, only to the owner) with the player's skin shows the cosmetic
-  duration-ticks: 160
-  distance: 3.0                # where the NPC stands, in front of the player
-  zone-radius: 4.0             # how far from where the preview started the player may walk; further ends it without reopening the dialog
-  hologram:                    # two lines above the NPC (MiniMessage); <name> is the cosmetic's name
-    name: "<#fcc850><bold><name>"
-    action: "<#cbd1d7>Clique para finalizar"
-    show-time: false           # a third line with the time left
-    time: "<#848c94><seconds>s"
-  # messages: { chat, chat-intro, unknown, space, busy }
+preview:                       # PRÉVIA: a private character (packets, only to the owner) with the player's skin shows the cosmetic
+  distance: 3.0                # where the character stands, in front of the player
+  view-radius: 8.0             # how far from the character the player may walk; further ends it without reopening the dialog
+  max-seconds: 180             # safety end for an idle player (0 = none); it loops until a click or /cosmeticos
+  # messages: { chat, chat-intro, exit, left, unknown, space, dead, combat, duel, unavailable }
