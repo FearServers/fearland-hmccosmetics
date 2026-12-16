@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.cosmetic.types;
 
+import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewConceal;
 import com.hibiscusmc.hmccosmetics.config.Settings;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.behavior.CosmeticMovementBehavior;
@@ -74,6 +75,7 @@ public class CosmeticBalloonType extends Cosmetic implements CosmeticUpdateBehav
 
         if (!user.isHidden() && showLead) {
             List<Player> sendTo = userBalloonManager.getPufferfish().refreshViewers(newLocation);
+            sendTo = withoutPreviewing(sendTo, user);
             if (sendTo.isEmpty()) return;
             user.getBalloonManager().getPufferfish().spawnPufferfish(newLocation, sendTo);
             HMCCPacketManager.sendLeashPacket(userBalloonManager.getPufferfishBalloonId(), entity.getEntityId(), sendTo);
@@ -113,7 +115,13 @@ public class CosmeticBalloonType extends Cosmetic implements CosmeticUpdateBehav
         MessagesUtil.sendDebugMessages("Balloon location set to " + newLocation);
 
         HMCCPacketManager.sendTeleportPacket(userBalloonManager.getPufferfishBalloonId(), newLocation, false, viewers);
-        HMCCPacketManager.sendLeashPacket(userBalloonManager.getPufferfishBalloonId(), entity.getEntityId(), viewers);
+        HMCCPacketManager.sendLeashPacket(userBalloonManager.getPufferfishBalloonId(), entity.getEntityId(),
+            withoutPreviewing(viewers, user));
+    }
+
+    private static List<Player> withoutPreviewing(List<Player> viewers, CosmeticUser user) {
+        if (!PreviewConceal.active(user.getUniqueId())) return viewers;
+        return viewers.stream().filter(viewer -> !viewer.getUniqueId().equals(user.getUniqueId())).toList();
     }
 
     public boolean isDyeablePart(String name) {

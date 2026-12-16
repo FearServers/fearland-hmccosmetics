@@ -4,6 +4,7 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandEntities;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewConceal;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -90,6 +91,8 @@ public final class AuraRig implements AutoCloseable {
     private long ticks;
     private boolean viewersReady;
     private int walking;
+    /** The wearer does not see the aura now: they walk, or watch a preview. */
+    private boolean concealed;
 
     private AuraRig(Plugin plugin, String cosmeticId, AuraSpec spec, @Nullable Player only, @Nullable Player wearer,
                     boolean hideFromWearer) {
@@ -221,10 +224,13 @@ public final class AuraRig implements AutoCloseable {
     public void tick(@NotNull Location anchor) {
         ticks += UPDATE_TICKS;
         viewersReady = false;
-        boolean walked = walking > 0;
         walking = walking(walking, anchor.getX() - last.getX(), anchor.getZ() - last.getZ());
         remember(anchor);
-        if (walked != walking > 0) showToWearer(walking == 0);
+        boolean conceal = walking > 0 || wearer != null && PreviewConceal.active(wearer.getUniqueId());
+        if (conceal != concealed) {
+            concealed = conceal;
+            showToWearer(!conceal);
+        }
         for (int i = 0; i < elements.size(); i++) {
             Element element = elements.get(i);
             AuraLayer layer = element.layer;
@@ -301,7 +307,7 @@ public final class AuraRig implements AutoCloseable {
      */
     private void effectRound(@NotNull Location anchor, long round) {
         if (spec.effect().isEmpty() || round % spec.everyRounds() != 0) return;
-        Player hidden = hideFromWearer || walking > 0 ? wearer : null;
+        Player hidden = hideFromWearer || concealed ? wearer : null;
         List<Player> restricted = only == null ? null : List.of(only);
         if (!spec.ring()) {
             spec.effect().play(null, anchor, hidden, restricted, null, wearer);
@@ -341,7 +347,7 @@ public final class AuraRig implements AutoCloseable {
             return viewers;
         }
         for (Player player : world.getPlayers()) {
-            if ((hideFromWearer || walking > 0) && player == wearer) continue;
+            if ((hideFromWearer || concealed) && player == wearer) continue;
             player.getLocation(center);
             if (center.distanceSquared(anchor) > PARTICLE_REACH * PARTICLE_REACH) continue;
             if (wearer != null && player != wearer && !player.canSee(wearer)) continue;
