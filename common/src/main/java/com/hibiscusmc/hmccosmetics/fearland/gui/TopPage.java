@@ -37,7 +37,7 @@ final class TopPage {
     static final int BAR_LINE = BAR_Y / 9 + 1;
     static final int PAGER_W = 80;
     static final int PAGER_X = Pages.RIGHT - PAGER_W;
-    static final int PORTRAIT_X = 8;
+    static final int PORTRAIT_X = 6;
     static final int HEAD_X = 68;
     static final int TEXT_W = 113;
 
@@ -69,7 +69,7 @@ final class TopPage {
         int top = TOP_Y[place];
         p.panel(x, PODIUM[place]);
         Sheet.Style medal = place == 1 ? GOLD_B : TEXT_B;
-        int tx = x + PORTRAIT_X + Heads.BIG_W + 8;
+        int tx = x + PORTRAIT_X + Heads.BIG_W + 6;
         int air = place == 1 ? 4 : 0;
         s.textAt(top + 10 + air, tx, "#" + place, medal);
         if (e == null) {
