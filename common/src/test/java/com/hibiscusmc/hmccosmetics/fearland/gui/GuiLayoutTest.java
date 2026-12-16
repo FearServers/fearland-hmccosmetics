@@ -148,7 +148,7 @@ class GuiLayoutTest {
 
     @Test
     void nothingIsDrawnBehindTheCosmeticsButPlainPanels() {
-        java.util.regex.Pattern plainArt = java.util.regex.Pattern.compile("v3_pn_[a-z0-9_]+|v3_carta(_s)?|v3_roupeiro|v3_mais|v3_chat_.*|v2_etq_.*");
+        java.util.regex.Pattern plainArt = java.util.regex.Pattern.compile("v3_pn_[a-z0-9_]+|v3_carta(_s_[a-z]+)?|v3_roupeiro|v3_mais|v3_chat_.*|v2_etq_.*");
         for (Sheet sheet : everyPage()) {
             for (Sheet.Placed pl : sheet.placed()) {
                 if (ART.has(pl.id())) assertTrue(plainArt.matcher(pl.id()).matches(), "ornament " + pl.id());
@@ -356,9 +356,9 @@ class GuiLayoutTest {
     }
 
     @Test
-    void thePodiumUsesTheNativeHeadOnTheNickLine() {
+    void thePodiumStandsWithoutAnySkin() {
         Sheet sheet = drawTop(new FakeCosmetics(14), GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, 8));
-        // CDR-22: three independent showcases, no skin yet so the native head stands in for the portrait
+        // CDR-22: three independent showcases, no skin yet so the neutral heads stand in
         assertTrue(ids(sheet).containsAll(Set.of("v3_pn_pod1", "v3_pn_pod")), ids(sheet).toString());
         assertSound(sheet, "podium");
     }
@@ -538,8 +538,12 @@ class GuiLayoutTest {
     @Test
     void everyPieceTheCodeAsksForIsInTheCharmap() {
         List<String> missing = new ArrayList<>();
-        for (var r : com.hibiscusmc.hmccosmetics.fearland.model.Rarity.values()) if (!ART.has("v2_etq_" + r.id())) missing.add("label " + r);
-        for (String id : List.of("v3_carta", "v3_carta_s", "v3_roupeiro", "v3_mais", "v3_chat_144x72", "v3_chat_219x90", "v3_chat_80x36",
+        for (var r : com.hibiscusmc.hmccosmetics.fearland.model.Rarity.values()) {
+            for (String id : List.of("v2_etq_" + r.id(), "v3_carta_s_" + r.id(), "v3_pn_lc0s_" + r.id(), "v3_pn_lc1s_" + r.id())) {
+                if (!ART.has(id)) missing.add(id);
+            }
+        }
+        for (String id : List.of("v3_carta", "v3_roupeiro", "v3_mais", "v3_chat_144x72", "v3_chat_219x90", "v3_chat_80x36",
                 "v3_chat_146x99", "v3_chat_181x90", "r_alvo_1", "r_alvo_128")) {
             if (!ART.has(id)) missing.add(id);
         }

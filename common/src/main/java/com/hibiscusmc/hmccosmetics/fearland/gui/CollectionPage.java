@@ -154,7 +154,7 @@ final class CollectionPage {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
         boolean on = sel != null && sel.entry().id().equals(e.id());
-        s.plateAt(y, x, on ? "v3_carta_s" : "v3_carta");
+        s.plateAt(y, x, on ? "v3_carta_s_" + e.rarity().id() : "v3_carta");
         if (e.physical()) {
             s.pieceAt(y + 8, x + 2, p.samples.pieces(), p.samples.cardId(e.id()));
         } else {
@@ -165,7 +165,7 @@ final class CollectionPage {
         p.nameLines(y + 49, x + 3, x + CARD_W - 3, e.name(), look, 1);
         p.rarity(y + 61, x + (CARD_W - Painter.rarityWidth(s.art(), e.rarity())) / 2, e.rarity());
         s.centerAt(y + 75, x + 3, x + CARD_W - 3, TextWidth.fit(Pages.stateTitle(card.state()), CARD_W - 6, false), Pages.stateStyle(card.state()));
-        s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withSelected(e.id())), p.tips.entry(e, card.state(), p.snap.symbol()));
+        s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withSelected(e.id())), p.tips.entry(card, p.snap, on));
     }
 
     // The right panel: the demonstration of the chosen cosmetic, its name, rarity and state, and the
@@ -183,12 +183,7 @@ final class CollectionPage {
         Pages.demo(p, e, x, top, w, 99);
         p.nameLines(top + 105, x, x + w, e.name(), TEXT_B, 2);
         int ry = top + 128;
-        p.rarity(ry, x, e.rarity());
-        if (sel.state() == OwnState.LOCKED && e.sold()) {
-            p.priceRight(ry, x + w - 5, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
-        } else {
-            s.rightAt(ry, x + 38, x + w - 5, Pages.stateTitle(sel.state()), Pages.stateStyle(sel.state()));
-        }
+        Pages.tagLine(p, sel, ry, x, x + w);
         Pages.moreButton(p, e, Pages.TOP + 153, x, w, 18);
         Pages.previewButton(p, e, Pages.TOP + 180, x, w, 18);
         Pages.actionButton(p, Pages.action(p, sel), Pages.TOP + 207, x, w, 18);

@@ -6,7 +6,6 @@ import br.fearland.paper.dialog.Widgets;
 
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
-import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import org.jetbrains.annotations.NotNull;
 
@@ -101,34 +100,23 @@ final class ShopPage {
         }
     }
 
-    // A product card: the sample (or its chat box) alone on the plain card, then the rarity label and the price (or the
-    // state), then the name in one line.
+    // A product card: the sample (or its chat box) alone on the plain card, then the name in one line, then the rarity
+    // tag with the price (or the state), everything centered.
     private static void card(Painter p, Card card, int i, boolean selected) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
         int x = CARD_X[i % CARD_X.length];
         int y = CARD_Y[i / CARD_X.length];
-        p.panel(x, "v3_pn_lc" + (i / CARD_X.length) + (selected ? "s" : ""));
+        p.panel(x, "v3_pn_lc" + (i / CARD_X.length) + (selected ? "s_" + e.rarity().id() : ""));
         if (e.physical()) {
             s.pieceAt(y + 3, x + (CARD_W - SampleArt.SAMPLE_W) / 2, p.samples.pieces(), p.samples.sampleId(e.id()));
         } else {
             s.plateAt(y + 3, x + 6, "v3_chat_144x72");
             Pages.chatLine(p, e, y + 27, x + 12, x + CARD_W - 12, 3);
         }
-        p.rarity(y + 76, x + 6, e.rarity());
-        status(p, card, e, y + 76, x + CARD_W - 8);
-        p.nameLines(y + 87, x + 6, x + CARD_W - 6, e.name(), TEXT, 1);
-        s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(e, card.state(), p.snap.symbol()));
-    }
-
-    /** The price (or the state) with its right edge at {@code right}. */
-    private static void status(Painter p, Card card, CatalogEntry e, int y, int right) {
-        if (card.state() == OwnState.LOCKED) {
-            if (e.sold()) p.priceRight(y, right, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
-            else p.sheet.rightAt(y, right - 46, right, Texts.t("gui.estado.bloqueado"), DIM);
-        } else {
-            p.sheet.rightAt(y, right - 46, right, Pages.stateTitle(card.state()), GREEN);
-        }
+        p.nameLines(y + 76, x + 6, x + CARD_W - 6, e.name(), TEXT, 1);
+        Pages.tagLine(p, card, y + 87, x, x + CARD_W);
+        s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(card, p.snap, selected));
     }
 
     private static void detail(Painter p, Card sel) {
@@ -142,8 +130,7 @@ final class ShopPage {
         CatalogEntry e = sel.entry();
         Pages.demo(p, e, x, DEST_Y + 9, w, 90);
         s.centerAt(DEST_Y + 105, x, x + w, TextWidth.fit(e.name(), w, true), TEXT_B);
-        p.rarity(DEST_Y + 118, x, e.rarity());
-        status(p, sel, e, DEST_Y + 118, x + w);
+        Pages.tagLine(p, sel, DEST_Y + 118, x, x + w);
         if (!e.description().isBlank()) {
             List<String> lines = TextWidth.lines(e.description(), w, false, 2);
             for (int i = 0; i < lines.size(); i++) s.centerAt(DEST_Y + 133 + i * 10, x, x + w, lines.get(i), TEXT2);

@@ -21,7 +21,7 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
  */
 final class PresetsPage {
 
-    static final int CELL_X0 = Pages.LEFT;
+    static final int CELL_X0 = Pages.LEFT + 1; // four cells centered between the margins
     static final int CELL_STEP = 144;
     static final int CELL_W = 135;
     static final int ARM_Y = Pages.TOP + 9;

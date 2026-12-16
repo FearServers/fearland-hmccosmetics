@@ -52,6 +52,15 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
     private BukkitTask sweep;
     private BukkitTask adminPoll;
     private ChatPlaceholders placeholders;
+    private com.hibiscusmc.hmccosmetics.fearland.skin.SkinRecorder skinRecorder;
+    private static volatile java.util.function.Supplier<CosmeticStore> skinStore;
+
+    /** The name and last texture of a player, for the dialog's heads. Blocks on JDBC; empty while the store is off. */
+    public static @NotNull java.util.Optional<CosmeticStore.SavedPlayer> savedPlayer(@NotNull java.util.UUID player) {
+        var current = skinStore;
+        CosmeticStore db = current == null ? null : current.get();
+        return db == null || !db.available() ? java.util.Optional.empty() : db.savedPlayer(player);
+    }
 
     @Override
     public void start(@NotNull Plugin owner) {
@@ -74,6 +83,9 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
         OwnershipGate.set(service);
         CosmeticsService.Holder.set(service);
         Bukkit.getPluginManager().registerEvents(this, owner);
+        skinStore = store::get;
+        skinRecorder = new com.hibiscusmc.hmccosmetics.fearland.skin.SkinRecorder(store::get, executor, owner.getLogger());
+        Bukkit.getPluginManager().registerEvents(skinRecorder, owner);
         // fearland.cosmetics.all lost: worn cosmetics that are not owned come off (main thread, cheap checks)
         sweep = Bukkit.getScheduler().runTaskTimer(owner, service::sweepAccess, SWEEP_TICKS, SWEEP_TICKS);
         // the shared Vitrine admin row: read at start and every few seconds, off the main thread
@@ -137,6 +149,8 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
     @Override
     public void stop() {
         HandlerList.unregisterAll(this);
+        if (skinRecorder != null) HandlerList.unregisterAll(skinRecorder);
+        skinStore = null;
         if (retry != null) retry.cancel();
         retry = null;
         if (sweep != null) sweep.cancel();

@@ -66,7 +66,7 @@ final class Painter {
     final Snapshot snap;
     final GuiState state;
     final UUID owner;
-    /** The skins the portraits are drawn from (the API's cache); null for a player whose skin is not ready: the page draws a head. */
+    /** The skins the portraits are drawn from (the API's cache); null for a player whose skin is not ready: the page draws the neutral one. */
     final java.util.function.Function<UUID, br.fearland.paper.dialog.PlayerSkins.Skin> skins;
 
     Painter(@NotNull Sheet sheet, @NotNull SampleArt samples, @NotNull Tips tips, @NotNull Actions actions,
@@ -144,11 +144,9 @@ final class Painter {
         return STAR_W + 2 + TextWidth.visible(Widgets.cash(amount), false);
     }
 
-    /** A rarity on its plate ({@code v2_etq_*}, as wide as its text, 9 tall), the plate's top left at {@code x, y}. */
+    /** The rarity tag ({@code v2_etq_*}, the name baked in, 11 tall) beside a text row at {@code y}, its left at {@code x}. */
     void rarity(int y, int x, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {
-        int w = rarityWidth(sheet.art(), rarity);
-        sheet.plateAt(y, x, "v2_etq_" + rarity.id());
-        sheet.centerAt(y + 1, x + 1, x + w - 1, rarity.title().toUpperCase(java.util.Locale.ROOT), F_TEXT);
+        sheet.plateAt(y - 1, x, "v2_etq_" + rarity.id()); // drawn 2 px above its own dy: 11 tall around the row
     }
 
     static int rarityWidth(@NotNull DialogArt art, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {

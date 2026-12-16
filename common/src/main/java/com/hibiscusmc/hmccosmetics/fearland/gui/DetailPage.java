@@ -56,25 +56,25 @@ final class DetailPage {
         int w = RIGHT_W - 24;
         int y = PANEL_Y + 12;
         List<String> name = TextWidth.lines(e.name(), w, true, 2);
-        for (int i = 0; i < name.size(); i++) s.textAt(y + i * 9, x, name.get(i), TEXT_B);
+        for (int i = 0; i < name.size(); i++) s.centerAt(y + i * 9, x, x + w, name.get(i), TEXT_B);
         y += name.size() * 9 + 6;
-        s.textAt(y, x, Texts.t("gui.detalhe.categoria", CollectionPage.categoryName(e.category())), DIM);
+        s.centerAt(y, x, x + w, Texts.t("gui.detalhe.categoria", CollectionPage.categoryName(e.category())), DIM);
         y += 18;
-        p.rarity(y, x, e.rarity());
+        p.rarity(y, x + (w - Painter.rarityWidth(s.art(), e.rarity())) / 2, e.rarity());
         y += 20;
         if (card.state() == OwnState.LOCKED && e.sold()) {
-            int w1 = s.textAt(y, x, Texts.t("gui.loja.preco") + " ", TEXT2);
-            p.price(y, x + w1, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
-        } else if (card.state() == OwnState.LOCKED) {
-            s.textAt(y, x, Texts.t("gui.estado.bloqueado"), DIM);
+            String label = Texts.t("gui.loja.preco") + " ";
+            int left = x + (w - br.fearland.paper.dialog.TextWidth.of(label) - Painter.priceWidth(e.price())) / 2;
+            int w1 = s.textAt(y, left, label, TEXT2);
+            p.price(y, left + w1, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
         } else {
-            s.textAt(y, x, Pages.stateTitle(card.state()), Pages.stateStyle(card.state()));
+            s.centerAt(y, x, x + w, Pages.stateTitle(card.state()), card.state() == OwnState.LOCKED ? DIM : Pages.stateStyle(card.state()));
         }
         Pages.Action action = Pages.action(p, card);
         if (action.tone() == Widgets.Tone.OFF && action.hint() != null) {
             // a condition (special requirement): said in words, since a disabled button has no tooltip
             List<String> why = TextWidth.lines(action.hint(), w, false, 3);
-            for (int i = 0; i < why.size(); i++) s.textAt(y + 13 + i * 9, x, why.get(i), TEXT2);
+            for (int i = 0; i < why.size(); i++) s.centerAt(y + 13 + i * 9, x, x + w, why.get(i), TEXT2);
         }
         Pages.previewButton(p, e, PANEL_Y + 171, x, w, 18, Texts.t("gui.acao.experimentar"));
         Pages.actionButton(p, action, PANEL_Y + 198, x, w, 18);
