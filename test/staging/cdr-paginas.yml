@@ -14,17 +14,17 @@ players: 1
 - hover: {x: 4, y: 4}
 - screenshot: 01-loja
 - section: Coleção
-- click: {x: 188, y: 72}
+- click: {x: 121, y: 70}
 - sleep: 2000
 - hover: {x: 4, y: 4}
 - screenshot: 02-colecao
 - section: Presets
-- click: {x: 271, y: 72}
+- click: {x: 193, y: 70}
 - sleep: 2000
 - hover: {x: 4, y: 4}
 - screenshot: 03-presets
 - section: Top
-- click: {x: 345, y: 72}
+- click: {x: 254, y: 70}
 - sleep: 2000
 - hover: {x: 4, y: 4}
 - screenshot: 04-top

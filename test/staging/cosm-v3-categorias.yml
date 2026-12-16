@@ -1,0 +1,103 @@
+# /cosmeticos v3 em STAGING (change cosmeticos-v3). `fl test --staging test/staging/cosm-v3-categorias.yml`. Só leitura: não compra nem equipa. Cliques em px de GUI, janela 1280x720, escala 2.
+players: 1
+- section: Entrada
+- wait: {connected: true, timeoutMs: 60000}
+- wait: {settled: true, timeoutMs: 60000}
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 95, y: 142}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: acessorios
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: acessorios-hover
+- click: {x: 95, y: 169}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: baloes
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: baloes-hover
+- click: {x: 95, y: 196}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: auras
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: auras-hover
+- click: {x: 95, y: 223}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: rastros
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: rastros-hover
+- click: {x: 95, y: 250}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: saltos
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: saltos-hover
+- click: {x: 95, y: 277}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: chat
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: chat-hover
+- click: {x: 133, y: 304}
+- sleep: 2500
+- click: {x: 95, y: 142}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: entrada
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: entrada-hover
+- click: {x: 95, y: 169}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: saida
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: saida-hover
+- click: {x: 95, y: 196}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: tag-ultra
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: tag-ultra-hover
+- click: {x: 95, y: 223}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: kills
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: kills-hover
+- click: {x: 95, y: 250}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: mortes
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: mortes-hover
+- click: {x: 55, y: 304}
+- sleep: 2500
+- key: ESCAPE
