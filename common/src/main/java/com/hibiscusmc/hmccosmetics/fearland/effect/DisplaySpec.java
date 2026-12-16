@@ -26,11 +26,23 @@ import java.util.Locale;
  *   glow: "#ffd866"
  *   brightness: 15             # 0..15
  * </pre>
+ * Trails and sequences may also vary and fade each spawn:
+ * <pre>
+ *   texts: ["6", "7"]          # or items: [...]; one is picked at random (instead of text/item)
+ *   scatter: [0.4, 0.3, 0.4]   # random offset, +/- blocks per axis
+ *   scale-random: 0.3          # +/- fraction of the scale
+ *   roll: 30                   # random roll, +/- degrees (also with billboard center)
+ *   follow-yaw: true           # keep the anchor's yaw (footprints); default: random yaw when fixed
+ *   fade: true                 # second half of the life: text fades out, items and blocks shrink away
+ *   flicker: 4                 # pick another text every N ticks (glitch)
+ * </pre>
  * Only strings are kept; items and blocks are resolved on first use ({@link EffectMaterials}).
  */
 public record DisplaySpec(@NotNull Type type, @Nullable String item, @Nullable String block, @Nullable String text,
                           float @NotNull [] scale, float @NotNull [] toScale, double rise, double spin, int life,
-                          @NotNull Display.Billboard billboard, @Nullable Color glow, int brightness) {
+                          @NotNull Display.Billboard billboard, @Nullable Color glow, int brightness,
+                          @NotNull List<String> variants, double @NotNull [] scatter, double scaleRandom, double roll,
+                          boolean followYaw, boolean fade, int flicker) {
 
     public static final int MIN_LIFE = 5;
     public static final int MAX_LIFE = 100;
@@ -42,14 +54,21 @@ public record DisplaySpec(@NotNull Type type, @Nullable String item, @Nullable S
     public static @Nullable DisplaySpec parse(@NotNull ConfigurationNode node) {
         if (node.virtual()) return null;
         Type type = Type.valueOf(node.node("type").getString("item").toUpperCase(Locale.ROOT));
-        String item = node.node("item").getString();
+        List<String> variants = node.node(type == Type.TEXT ? "texts" : "items").childrenList().stream()
+            .map(child -> child.getString("")).filter(v -> !v.isBlank()).toList();
+        String first = variants.isEmpty() ? null : variants.getFirst();
+        String item = node.node("item").getString(type == Type.ITEM && first != null ? first : "");
         String block = node.node("block").getString();
-        String text = node.node("text").getString();
+        String text = node.node("text").getString(type == Type.TEXT && first != null ? first : "");
         switch (type) {
             case ITEM -> require(item, "display.item");
             case BLOCK -> require(block, "display.block");
             case TEXT -> require(text, "display.text");
         }
+        if (variants.isEmpty() && type != Type.BLOCK) variants = List.of(type == Type.ITEM ? item : text);
+        double[] scatter = new double[3];
+        List<? extends ConfigurationNode> spread = node.node("scatter").childrenList();
+        for (int i = 0; i < Math.min(3, spread.size()); i++) scatter[i] = Math.max(0, Math.min(4, spread.get(i).getDouble()));
         float[] scale = vector(node.node("scale"), type == Type.TEXT ? 1f : 0.5f);
         float[] toScale = node.node("to-scale").virtual() ? scale.clone() : vector(node.node("to-scale"), scale[0]);
         String glowText = node.node("glow").getString();
@@ -60,7 +79,9 @@ public record DisplaySpec(@NotNull Type type, @Nullable String item, @Nullable S
             Math.max(-MAX_SPIN, Math.min(MAX_SPIN, node.node("spin").getDouble(0))),
             Math.max(MIN_LIFE, Math.min(MAX_LIFE, node.node("life").getInt(30))),
             Display.Billboard.valueOf(node.node("billboard").getString(type == Type.TEXT ? "center" : "fixed").toUpperCase(Locale.ROOT)),
-            glow, brightness);
+            glow, brightness, variants, scatter, Math.max(0, Math.min(0.9, node.node("scale-random").getDouble(0))),
+            Math.max(0, Math.min(180, node.node("roll").getDouble(0))), node.node("follow-yaw").getBoolean(false),
+            node.node("fade").getBoolean(false), Math.max(0, Math.min(MAX_LIFE, node.node("flicker").getInt(0))));
     }
 
     private static void require(String value, String key) {

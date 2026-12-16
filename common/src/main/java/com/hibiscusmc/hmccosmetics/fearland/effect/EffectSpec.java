@@ -120,11 +120,18 @@ public record EffectSpec(@Nullable Particle particle, int count, double ox, doub
      */
     public void play(@Nullable Plugin plugin, @NotNull Location anchor, @Nullable Player hiddenFrom,
                      @Nullable Collection<? extends Player> only, @Nullable EffectDisplays.Budget budget) {
+        play(plugin, anchor, hiddenFrom, only, budget, null);
+    }
+
+    /** Like above for an effect that follows {@code wearer} (trails): players who cannot see them see nothing. */
+    void play(@Nullable Plugin plugin, @NotNull Location anchor, @Nullable Player hiddenFrom,
+              @Nullable Collection<? extends Player> only, @Nullable EffectDisplays.Budget budget, @Nullable Player wearer) {
         World world = anchor.getWorld();
         if (world == null) return;
         Location at = anchor.clone().add(0, y, 0);
         List<Player> viewers = world.getNearbyPlayers(at, radius).stream()
             .filter(viewer -> viewer != hiddenFrom && (only == null || only.contains(viewer)))
+            .filter(viewer -> wearer == null || viewer == wearer || ((Player) viewer).canSee(wearer))
             .map(Player.class::cast).toList();
         if (particle != null && count > 0 && !viewers.isEmpty()) particles(at, viewers);
         if (sound != null && !viewers.isEmpty()) {
@@ -136,7 +143,7 @@ public record EffectSpec(@Nullable Particle particle, int count, double ox, doub
             Location point = at.clone();
             for (int i = 0; i < displayCount(); i++) {
                 point.set(at.getX() + offsets[i * 3], at.getY() + offsets[i * 3 + 1], at.getZ() + offsets[i * 3 + 2]);
-                EffectDisplays.spawn(plugin, display, point, only, hiddenFrom, budget);
+                EffectDisplays.spawn(plugin, display, point, only, hiddenFrom, budget, wearer);
             }
         }
     }
@@ -161,6 +168,19 @@ public record EffectSpec(@Nullable Particle particle, int count, double ox, doub
             } else {
                 builder.count(perPoint).offset(ox, oy, oz).extra(speed).spawn();
             }
+        }
+    }
+
+    /**
+     * One emission at a point for {@code viewers} (aura layers, which lay out the points themselves). {@code count: 0}
+     * keeps the vanilla meaning: the offset is a direction and {@code speed} the velocity.
+     */
+    void emit(@NotNull List<Player> viewers, double x, double py, double z) {
+        if (particle == null) return;
+        Object data = data();
+        if (data == UNSUPPORTED) return;
+        for (int i = 0; i < viewers.size(); i++) {
+            viewers.get(i).spawnParticle(particle, x, py, z, Math.min(count, 4), ox, oy, oz, speed, data);
         }
     }
 

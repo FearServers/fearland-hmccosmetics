@@ -23,9 +23,11 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Temporary Display entities of effect steps. Each is spawned through {@link FearlandEntities} (not persistent,
@@ -39,7 +41,16 @@ public final class EffectDisplays {
     public static final int PER_SEQUENCE = 24;
     public static final int PER_STEP = 12;
 
-    private static final Set<Entity> LIVE = new HashSet<>();
+    /** Live displays one wearer's trail may have. */
+    public static final int PER_OWNER = 20;
+
+    /** Display to the wearer it follows (null: kill, death, previews...). */
+    private static final Map<Entity, UUID> LIVE = new HashMap<>();
+
+    /** One spawn's random look. */
+    record Variation(float scale, float roll) {
+        static final Variation NONE = new Variation(1, 0);
+    }
 
     private EffectDisplays() {
     }
@@ -77,47 +88,88 @@ public final class EffectDisplays {
      */
     public static void spawn(@NotNull Plugin plugin, @NotNull DisplaySpec spec, @NotNull Location at,
                              @Nullable Collection<? extends Player> only, @Nullable Player hiddenFrom, @NotNull Budget budget) {
+        spawn(plugin, spec, at, only, hiddenFrom, budget, null);
+    }
+
+    /** Like above for a display that belongs to {@code wearer}: counted, hidden with them and removed with them. */
+    static void spawn(@NotNull Plugin plugin, @NotNull DisplaySpec spec, @NotNull Location at,
+                      @Nullable Collection<? extends Player> only, @Nullable Player hiddenFrom, @NotNull Budget budget,
+                      @Nullable Player wearer) {
         if (!plugin.isEnabled() || at.getWorld() == null) return;
-        LIVE.removeIf(entity -> !entity.isValid());
+        LIVE.keySet().removeIf(entity -> !entity.isValid());
+        if (wearer != null && ownedBy(wearer.getUniqueId()) >= PER_OWNER) return;
         if (LIVE.size() >= maxDisplays() || !budget.take()) return;
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Variation variation = new Variation((float) (1 + spec.scaleRandom() * (random.nextDouble() * 2 - 1)),
+            (float) (spec.roll() * (random.nextDouble() * 2 - 1)));
+        Location place = at.clone().add(spread(random, spec.scatter()[0]), spread(random, spec.scatter()[1]),
+            spread(random, spec.scatter()[2]));
+        place.setPitch(0);
+        if (!spec.followYaw() && spec.billboard() == Display.Billboard.FIXED) place.setYaw((float) (random.nextDouble() * 360));
+        String variant = spec.variants().isEmpty() ? null : spec.variants().get(random.nextInt(spec.variants().size()));
         Display display = switch (spec.type()) {
             case ITEM -> {
-                ItemStack item = EffectMaterials.item(spec.item());
-                yield item == null ? null : FearlandEntities.spawn(at, ItemDisplay.class, d -> {
-                    init(d, spec, only);
+                ItemStack item = EffectMaterials.item(variant);
+                yield item == null ? null : FearlandEntities.spawn(place, ItemDisplay.class, d -> {
+                    init(d, spec, only, variation);
                     d.setItemStack(item);
                 });
             }
             case BLOCK -> {
                 BlockData block = EffectMaterials.block(spec.block());
-                yield block == null ? null : FearlandEntities.spawn(at, BlockDisplay.class, d -> {
-                    init(d, spec, only);
+                yield block == null ? null : FearlandEntities.spawn(place, BlockDisplay.class, d -> {
+                    init(d, spec, only, variation);
                     d.setBlock(block);
                 });
             }
-            case TEXT -> FearlandEntities.spawn(at, TextDisplay.class, d -> {
-                init(d, spec, only);
-                d.text(MiniMessage.miniMessage().deserialize(spec.text()));
+            case TEXT -> FearlandEntities.spawn(place, TextDisplay.class, d -> {
+                init(d, spec, only, variation);
+                d.text(MiniMessage.miniMessage().deserialize(variant));
                 d.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
                 d.setShadowed(true);
             });
         };
         if (display == null) return;
-        LIVE.add(display);
+        LIVE.put(display, wearer == null ? null : wearer.getUniqueId());
         if (only != null) {
             for (Player viewer : only) viewer.showEntity(plugin, display);
-        } else if (hiddenFrom != null) {
-            hiddenFrom.hideEntity(plugin, display);
+        } else {
+            if (hiddenFrom != null) hiddenFrom.hideEntity(plugin, display);
+            if (wearer != null) {
+                for (Player viewer : place.getWorld().getPlayers()) {
+                    if (viewer != wearer && !viewer.canSee(wearer)) viewer.hideEntity(plugin, display);
+                }
+            }
         }
-        animate(plugin, display, spec);
+        animate(plugin, display, spec, variation);
     }
 
-    private static void init(Display display, DisplaySpec spec, @Nullable Collection<? extends Player> only) {
+    private static double spread(ThreadLocalRandom random, double amount) {
+        return amount == 0 ? 0 : (random.nextDouble() * 2 - 1) * amount;
+    }
+
+    private static int ownedBy(UUID owner) {
+        int count = 0;
+        for (UUID id : LIVE.values()) if (owner.equals(id)) count++;
+        return count;
+    }
+
+    /** Removes the displays following {@code owner} (quit, world change, death). */
+    public static void removeOwned(@NotNull UUID owner) {
+        LIVE.entrySet().removeIf(entry -> {
+            if (!owner.equals(entry.getValue())) return false;
+            FearlandEntities.remove(entry.getKey());
+            return true;
+        });
+    }
+
+    private static void init(Display display, DisplaySpec spec, @Nullable Collection<? extends Player> only,
+                             Variation variation) {
         if (only != null) display.setVisibleByDefault(false);
         display.setBillboard(spec.billboard());
         display.setViewRange(0.6f); // 0.6 * 64 blocks, like particles' default reach
         display.setShadowRadius(0);
-        display.setTransformation(transformation(spec, 0));
+        display.setTransformation(transformation(spec, 0, variation));
         if (spec.glow() != null) {
             display.setGlowing(true);
             display.setGlowColorOverride(spec.glow());
@@ -125,9 +177,9 @@ public final class EffectDisplays {
         if (spec.brightness() >= 0) display.setBrightness(new Display.Brightness(spec.brightness(), spec.brightness()));
     }
 
-    private static void animate(Plugin plugin, Display display, DisplaySpec spec) {
+    private static void animate(Plugin plugin, Display display, DisplaySpec spec, Variation variation) {
         int segments = spec.segments();
-        boolean moves = segments > 1 || spec.rise() != 0 || !java.util.Arrays.equals(spec.scale(), spec.toScale());
+        boolean moves = segments > 1 || spec.rise() != 0 || spec.fade() || !java.util.Arrays.equals(spec.scale(), spec.toScale());
         int life = spec.life();
         if (moves) {
             int each = Math.max(1, (life - 1) / segments);
@@ -137,8 +189,31 @@ public final class EffectDisplays {
                     if (!display.isValid()) return;
                     display.setInterpolationDelay(0);
                     display.setInterpolationDuration(each);
-                    display.setTransformation(transformation(spec, fraction));
+                    display.setTransformation(transformation(spec, fraction, variation));
                 }, 1L + (long) (k - 1) * each);
+            }
+        }
+        if (spec.fade()) {
+            int half = Math.max(2, life / 2);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!display.isValid()) return;
+                display.setInterpolationDelay(0);
+                display.setInterpolationDuration(life - half);
+                if (display instanceof TextDisplay text) {
+                    text.setTextOpacity((byte) 8); // under the client's cut-off: invisible at the end
+                    display.setTransformation(transformation(spec, 1, variation));
+                } else {
+                    display.setTransformation(transformation(spec, 1, new Variation(0, variation.roll())));
+                }
+            }, half);
+        }
+        if (spec.flicker() > 0 && spec.variants().size() > 1 && display instanceof TextDisplay text) {
+            for (int at = spec.flicker(); at < life; at += spec.flicker()) {
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (!text.isValid()) return;
+                    String next = spec.variants().get(ThreadLocalRandom.current().nextInt(spec.variants().size()));
+                    text.text(MiniMessage.miniMessage().deserialize(next));
+                }, at);
             }
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -149,23 +224,29 @@ public final class EffectDisplays {
 
     /** Transformation at {@code fraction} (0..1) of the life: scale lerp, rise and spin. */
     static Transformation transformation(DisplaySpec spec, float fraction) {
+        return transformation(spec, fraction, Variation.NONE);
+    }
+
+    static Transformation transformation(DisplaySpec spec, float fraction, Variation variation) {
         float[] a = spec.scale(), b = spec.toScale();
-        Vector3f scale = new Vector3f(a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction, a[2] + (b[2] - a[2]) * fraction);
+        Vector3f scale = new Vector3f(a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction, a[2] + (b[2] - a[2]) * fraction)
+            .mul(variation.scale());
         Vector3f translation = new Vector3f(0, (float) (spec.rise() * fraction), 0);
         Quaternionf spin = new Quaternionf(new AxisAngle4f((float) Math.toRadians(spec.spin() * fraction), 0, 1, 0));
         // item/text models are centred on the point; a block model has its corner there: spin it around its centre
         if (spec.type() == DisplaySpec.Type.BLOCK) translation.add(spin.transform(new Vector3f(-scale.x / 2, 0, -scale.z / 2)));
+        if (variation.roll() != 0) spin.rotateZ((float) Math.toRadians(variation.roll()));
         return new Transformation(translation, spin, scale, new Quaternionf());
     }
 
     /** Removes every live effect display (disable). */
     public static void clear() {
-        for (Entity entity : List.copyOf(LIVE)) FearlandEntities.remove(entity);
+        for (Entity entity : List.copyOf(LIVE.keySet())) FearlandEntities.remove(entity);
         LIVE.clear();
     }
 
     public static int live() {
-        LIVE.removeIf(entity -> !entity.isValid());
+        LIVE.keySet().removeIf(entity -> !entity.isValid());
         return LIVE.size();
     }
 }

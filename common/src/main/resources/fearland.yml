@@ -30,6 +30,7 @@ presets:
 # Per-feature limits (defaults live in the code).
 auras:
   show-to-owner: true          # false: the wearer does not see their own aura
+  max-displays: 320            # Display entities of all auras alive at once on this server (16 per wearer)
 combat:
   cooldown-ms: 500             # each victim plays its kill/death effects at most once in this time (vanilla death + duel elimination)
 effects:

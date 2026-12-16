@@ -82,6 +82,18 @@ public final class EffectSequence {
         }
     }
 
+    /** A trail emission of {@code wearer} at {@code anchor} (their position: its yaw orients footprints). */
+    public void playBehind(@NotNull Plugin plugin, @NotNull Location anchor, @NotNull Player wearer) {
+        if (steps.isEmpty()) return;
+        Location fixed = anchor.clone();
+        EffectDisplays.Budget budget = EffectDisplays.Budget.sequence();
+        run(plugin, spec -> {
+            if (wearer.isOnline() && wearer.getWorld() == fixed.getWorld()) {
+                spec.play(plugin, fixed, null, null, budget, wearer);
+            }
+        });
+    }
+
     /** Plays every step at a fixed anchor ({@code anchor} is copied: later delayed steps ignore its movement). */
     public void playAt(@NotNull Plugin plugin, @NotNull Location anchor) {
         playAt(plugin, anchor, null);

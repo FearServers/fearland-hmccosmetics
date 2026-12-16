@@ -11,6 +11,8 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
@@ -24,7 +26,9 @@ import java.util.UUID;
  * TRAIL: emitted from {@link PlayerMoveEvent} only when the position changed and the player travelled at least
  * {@code min-distance} (default 0.5) since the last emission; nothing while standing still. JUMP: Paper's
  * {@link PlayerJumpEvent} ({@code trigger: jump}, default) or the landing after it ({@code trigger: land},
- * {@link LandTracker}); visual only. Both accept {@code effect} or {@code effects}.
+ * {@link LandTracker}); visual only. Both accept {@code effect} or {@code effects}. Previews call
+ * {@code EffectCatalog.sequence(cosmetic).playAt(plugin, location, viewers)} on each emission (the location's yaw
+ * orients footprints).
  */
 public final class TrailFeature implements FearlandFeature, Listener {
 
@@ -68,7 +72,7 @@ public final class TrailFeature implements FearlandFeature, Listener {
         Location to = event.getTo();
         TrailThrottle throttle = throttles.computeIfAbsent(player.getUniqueId(), id -> new TrailThrottle());
         if (throttle.step(to.getWorld(), to.getX(), to.getY(), to.getZ(), trail.minDistance())) {
-            trail.sequence().playAt(plugin, to);
+            trail.sequence().playBehind(plugin, to, player);
         }
     }
 
@@ -97,5 +101,16 @@ public final class TrailFeature implements FearlandFeature, Listener {
     public void onQuit(PlayerQuitEvent event) {
         throttles.remove(event.getPlayer().getUniqueId());
         lands.forget(event.getPlayer().getUniqueId());
+        EffectDisplays.removeOwned(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onWorld(PlayerChangedWorldEvent event) {
+        EffectDisplays.removeOwned(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onDeath(PlayerDeathEvent event) {
+        EffectDisplays.removeOwned(event.getEntity().getUniqueId());
     }
 }
