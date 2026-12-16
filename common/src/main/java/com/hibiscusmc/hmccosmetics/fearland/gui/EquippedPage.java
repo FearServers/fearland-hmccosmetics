@@ -50,9 +50,8 @@ final class EquippedPage {
         s.centerAt(Pages.TOP + 9, LEFT_X + 4, LEFT_X + LEFT_W - 4, Texts.t("gui.colecao.equipados", n), TEXT_B);
         int px = LEFT_X + (LEFT_W - Widgets.PORTRAIT_3Q_W) / 2;
         int py = Pages.TOP + 36;
-        if (!Widgets.portraitAngled(s, py, px, p.skins.apply(p.owner))) {
-            s.head(py / 9 + 2, LEFT_X + LEFT_W / 2 - Sheet.HEAD_ADVANCE / 2, p.owner); // until the skin is ready: the head
-        }
+        var skin = p.skins.apply(p.owner);
+        Widgets.portraitAngled(s, py, px, skin == null ? Heads.NEUTRAL : skin); // same size while the skin loads
         String nick = snap.nick() == null ? "" : snap.nick();
         s.centerAt(py + Widgets.PORTRAIT_3Q_H + 12, LEFT_X + 4, LEFT_X + LEFT_W - 4, TextWidth.fit(nick, LEFT_W - 8, false), TEXT);
         Widgets.button(s, FOOT_Y, LEFT_X + 9, LEFT_W - 18, Widgets.Button.of(Widgets.Tone.NEUTRO, 18),

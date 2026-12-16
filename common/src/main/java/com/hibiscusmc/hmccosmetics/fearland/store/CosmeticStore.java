@@ -26,6 +26,16 @@ public interface CosmeticStore {
         }
     }
 
+    /** What the dialog knows of a player for their head: the ranking name and the last texture seen (both may be absent). */
+    record SavedPlayer(@org.jetbrains.annotations.Nullable String name, @org.jetbrains.annotations.Nullable String url, boolean slim) {}
+
+    /** Remembers the texture the player wears now. */
+    default void saveSkin(@NotNull UUID player, @NotNull String url, boolean slim) {}
+
+    default @NotNull java.util.Optional<SavedPlayer> savedPlayer(@NotNull UUID player) {
+        return java.util.Optional.empty();
+    }
+
     /** False when no PostgreSQL pool is configured: nothing can be read or written. */
     boolean available();
 

@@ -46,7 +46,9 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     private SampleArt samples;
     private Tips tips;
     /** One cache of skins for every page and player (the portraits of Equipados and of the Top). */
-    private final br.fearland.paper.dialog.PlayerSkins skins = br.fearland.paper.dialog.PlayerSkins.mojang();
+    private final br.fearland.paper.dialog.PlayerSkins skins = new br.fearland.paper.dialog.PlayerSkins(
+            com.hibiscusmc.hmccosmetics.fearland.skin.NetworkSkins.server(com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsFeature::savedPlayer),
+            System::currentTimeMillis);
     private final java.util.Map<java.util.UUID, Integer> drawn = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The running GUI, or null before the plugin enabled it. */
@@ -134,14 +136,17 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     }
 
     /**
-     * A portrait whose skin was not ready is drawn as a head; when the skins arrive the page is drawn once more, only if
-     * the player did not move on and only within the redraw window (a failed skin is not retried here: no loop).
+     * A skin that was not ready is drawn neutral; when the skins arrive (or after {@value #SKIN_WAIT_MILLIS} ms, with the
+     * ones that did) the page is drawn once more, only if the player did not move on and only within the redraw window
+     * (the client does not tell when a dialog is closed, hence the short window). A failed skin is not retried here.
      */
     private void warmSkins(@NotNull Player player, @NotNull GuiState state, @NotNull Snapshot snap, int generation) {
         List<java.util.UUID> missing = new ArrayList<>();
         if (state.tab() == Tab.TOP && snap.ranking() != null) {
-            var top = snap.ranking().top();
-            for (int i = 0; i < Math.min(3, top.size()); i++) missing.add(top.get(i).player());
+            TopModel model = TopModel.of(snap.ranking(), state.topStart());
+            model.podium().forEach(e -> missing.add(e.player()));
+            model.rows().forEach(e -> missing.add(e.player()));
+            if (snap.ranking().viewer() != null) missing.add(snap.ranking().viewer().player());
         } else if (state.tab() == Tab.COLECAO && state.equipped()) {
             missing.add(player.getUniqueId());
         }
@@ -149,8 +154,9 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         if (missing.isEmpty()) return;
         long shown = System.nanoTime();
         CompletableFuture<?>[] loads = missing.stream().map(id -> skins.future(id).handle((skin, error) -> skin)).toArray(CompletableFuture[]::new);
-        CompletableFuture.allOf(loads).thenRun(() -> mainThread(() -> {
-            if (drawn.getOrDefault(player.getUniqueId(), 0) == generation && System.nanoTime() - shown <= REDRAW_WINDOW_NANOS) {
+        CompletableFuture.allOf(loads).completeOnTimeout(null, SKIN_WAIT_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS).thenRun(() -> mainThread(() -> {
+            if (drawn.getOrDefault(player.getUniqueId(), 0) == generation && System.nanoTime() - shown <= REDRAW_WINDOW_NANOS
+                    && missing.stream().anyMatch(id -> skins.cached(id) != null)) {
                 show(player, state, false);
             }
         }));
@@ -312,6 +318,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     }
 
     /** An answer later than this after the click is told in the chat: the player may have closed the dialog meanwhile. */
+    private static final long SKIN_WAIT_MILLIS = 1500;
     private static final long REDRAW_WINDOW_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
 
     /**

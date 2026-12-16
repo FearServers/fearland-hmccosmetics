@@ -92,6 +92,34 @@ public final class JdbcCosmeticStore implements CosmeticStore {
     }
 
     @Override
+    public void saveSkin(@NotNull UUID player, @NotNull String url, boolean slim) {
+        query("skin " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_skins (uuid, url, slim, seen_at) VALUES (?, ?, ?, now())"
+                + " ON CONFLICT (uuid) DO UPDATE SET url = EXCLUDED.url, slim = EXCLUDED.slim, seen_at = EXCLUDED.seen_at")) {
+                ps.setObject(1, player);
+                ps.setString(2, url);
+                ps.setBoolean(3, slim);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public @NotNull java.util.Optional<SavedPlayer> savedPlayer(@NotNull UUID player) {
+        return query("saved skin of " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT p.name, s.url, s.slim FROM (SELECT ?::uuid AS uuid) q"
+                + " LEFT JOIN fearland_cosmetics_players p ON p.uuid = q.uuid LEFT JOIN fearland_cosmetics_skins s ON s.uuid = q.uuid")) {
+                ps.setObject(1, player);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? java.util.Optional.of(new SavedPlayer(rs.getString(1), rs.getString(2), rs.getBoolean(3)))
+                        : java.util.Optional.<SavedPlayer>empty();
+                }
+            }
+        });
+    }
+
+    @Override
     public @NotNull Map<Integer, List<String>> presets(@NotNull UUID player) {
         return query("presets of " + player, c -> {
             Map<Integer, List<String>> presets = new HashMap<>();

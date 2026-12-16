@@ -15,7 +15,7 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
  * The Top (CDR-22): three independent showcases (2nd left, 1st in the middle and taller, 3rd right; silver, gold and
- * bronze) with the player's portrait (the skin system of the VIP dialogs, the head until the skin is ready), nick,
+ * bronze) with the player's isometric head ({@link Heads}, the neutral one until the skin is ready), nick,
  * number of cosmetics and place; the list from #4 in pages of six on the light panel of the VIP history; and the
  * viewer's own bar, always there and clickable. The ranking counts acquisitions, never the access of the Coleção.
  */
@@ -38,7 +38,8 @@ final class TopPage {
     static final int PAGER_W = 80;
     static final int PAGER_X = Pages.RIGHT - PAGER_W;
     static final int PORTRAIT_X = 8;
-    static final int TEXT_W = 120;
+    static final int HEAD_X = 68;
+    static final int TEXT_W = 113;
 
     private TopPage() {}
 
@@ -68,17 +69,14 @@ final class TopPage {
         int top = TOP_Y[place];
         p.panel(x, PODIUM[place]);
         Sheet.Style medal = place == 1 ? GOLD_B : TEXT_B;
-        int tx = x + PORTRAIT_X + Widgets.PORTRAIT_3Q_W + 10;
+        int tx = x + PORTRAIT_X + Heads.BIG_W + 8;
         int air = place == 1 ? 4 : 0;
         s.textAt(top + 10 + air, tx, "#" + place, medal);
         if (e == null) {
             s.textAt(top + 26 + air, tx, TextWidth.fit(Texts.t("gui.top.livre"), TEXT_W, false), DIM);
             return;
         }
-        int py = top + 3 + air;
-        if (!Widgets.portraitAngled(s, py, x + PORTRAIT_X, p.skins.apply(e.player()))) {
-            s.head((py + 30) / 9, x + PORTRAIT_X + (Widgets.PORTRAIT_3Q_W - Sheet.HEAD_ADVANCE) / 2, e.player()); // until the skin is ready
-        }
+        Heads.big(s, top + (TOPS_H[place] - Heads.BIG_H) / 2, x + PORTRAIT_X, p.skins.apply(e.player()));
         boolean mine = ranking != null && ranking.viewer() != null && ranking.viewer().player().equals(e.player());
         s.textAt(top + 24 + air, tx, TextWidth.fit(e.name(), TEXT_W, true), mine ? PURPLE.asBold() : TEXT_B);
         s.textAt(top + 39 + air, tx, Format.number(e.total()), medal);
@@ -92,7 +90,7 @@ final class TopPage {
         Sheet s = p.sheet;
         int line = (ROW_Y + i * ROW_H) / 9;
         s.text(line, 24, "#" + e.rank(), mine ? GOLD_B : DIM);
-        s.head(line, 72, e.player());
+        Heads.small(s, ROW_Y + i * ROW_H - 5, HEAD_X, p.skins.apply(e.player()));
         s.text(line, 90, TextWidth.fit(e.name(), 280, mine), mine ? PURPLE.asBold() : TEXT);
         s.right(line, 390, 560, e.total() == 1 ? Texts.t("gui.top.cosmetico") : Texts.t("gui.top.cosmeticos", e.total()), mine ? TEXT : TEXT2);
     }
@@ -112,7 +110,7 @@ final class TopPage {
         }
         int line = BAR_LINE;
         s.text(line, 24, "#" + me.rank(), GOLD_B);
-        s.head(line, 72, me.player());
+        Heads.small(s, BAR_Y + (BAR_H - Heads.SMALL_H) / 2, HEAD_X, p.skins.apply(me.player()));
         s.text(line, 90, Texts.t("gui.top.posicao"), TEXT_B);
         String total = me.total() == 1 ? Texts.t("gui.top.cosmetico") : Texts.t("gui.top.cosmeticos", me.total());
         if (me.rank() > Ranking.SIZE) {

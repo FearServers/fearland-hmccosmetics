@@ -356,9 +356,9 @@ class GuiLayoutTest {
     }
 
     @Test
-    void thePodiumUsesTheNativeHeadOnTheNickLine() {
+    void thePodiumStandsWithoutAnySkin() {
         Sheet sheet = drawTop(new FakeCosmetics(14), GuiState.of(Tab.TOP), FakeCosmetics.ranking(150, 8));
-        // CDR-22: three independent showcases, no skin yet so the native head stands in for the portrait
+        // CDR-22: three independent showcases, no skin yet so the neutral heads stand in
         assertTrue(ids(sheet).containsAll(Set.of("v3_pn_pod1", "v3_pn_pod")), ids(sheet).toString());
         assertSound(sheet, "podium");
     }
