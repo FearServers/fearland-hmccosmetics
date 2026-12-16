@@ -44,7 +44,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     private Plugin plugin;
     private DialogArt art;
     private SampleArt samples;
-    private final Tips tips = new ItemTips();
+    private Tips tips;
     /** One cache of skins for every page and player (the portraits of Equipados and of the Top). */
     private final br.fearland.paper.dialog.PlayerSkins skins = br.fearland.paper.dialog.PlayerSkins.mojang();
     private final java.util.Map<java.util.UUID, Integer> drawn = new java.util.concurrent.ConcurrentHashMap<>();
@@ -59,6 +59,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         this.plugin = plugin;
         this.art = GuiArt.bundled();
         this.samples = SampleArt.bundled();
+        this.tips = new ItemTips(samples, art);
         PluginCommand command = plugin.getServer().getPluginCommand("cosmeticos");
         if (command == null) {
             plugin.getLogger().warning("The /cosmeticos command is not declared; the dialog cannot be opened.");

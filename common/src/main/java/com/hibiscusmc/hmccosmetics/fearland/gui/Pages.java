@@ -209,7 +209,7 @@ final class Pages {
         return switch (state) {
             case LOCKED -> Texts.t("gui.estado.bloqueado");
             case OWNED -> Texts.t("gui.estado.adquirido");
-            case ACCESS -> Texts.t("gui.estado.acesso");
+            case ACCESS -> ""; // usable without owning: nothing is said
             case EQUIPPED -> Texts.t("gui.estado.equipado");
         };
     }
@@ -323,6 +323,25 @@ final class Pages {
         Widgets.button(p.sheet, y, x, w, Widgets.Button.of(Widgets.Tone.AZUL, h), Texts.t("gui.acao.ver-mais"),
                 p.go(p.state.withDetail(e.id())), p.hint("ver-mais"));
     }
+
+    /**
+     * The rarity tag and, beside it, the price (locked and sold) or the state, centered together between {@code left}
+     * and {@code right}; the tag alone when there is nothing to say.
+     */
+    static void tagLine(Painter p, Card card, int y, int left, int right) {
+        CatalogEntry e = card.entry();
+        boolean price = card.state() == OwnState.LOCKED && e.sold();
+        String state = price ? "" : stateTitle(card.state());
+        int tag = Painter.rarityWidth(p.sheet.art(), e.rarity());
+        int beside = price ? Painter.priceWidth(e.price()) : TextWidth.visible(state, false);
+        int x = left + (right - left - tag - (beside == 0 ? 0 : TAG_GAP + beside)) / 2;
+        p.rarity(y, x, e.rarity());
+        int at = x + tag + TAG_GAP;
+        if (price) p.price(y, at, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
+        else if (!state.isEmpty()) p.text(y, at, state, stateStyle(card.state()));
+    }
+
+    static final int TAG_GAP = 6;
 
     static String lower(String s) {
         return s.toLowerCase(Locale.ROOT);

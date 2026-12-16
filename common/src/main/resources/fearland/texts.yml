@@ -42,6 +42,27 @@ gui:
     sem-posicao: "Sem posição ainda\nO Top conta cosméticos adquiridos: compra, evento ou presente.\nEquipar ou ter acesso na Coleção não conta.\nAdquira o seu primeiro para entrar"
     minha-posicao: "Sua posição\nO Top conta cosméticos adquiridos.\nClique para ir até você na lista"
     minha-posicao-fora: "Sua posição\nO Top conta cosméticos adquiridos.\nClique para atualizar"
+  dica-item:
+    obtencao: "Obtenção:"
+    moeda: "Cash"
+    gratis: "Grátis para todos"
+    fora-da-rotacao: "Fora da rotação atual"
+    saldo: "Saldo insuficiente: faltam {0}"
+    exclusivo: "Exclusivo, não está à venda"
+    evento: "Entregue só em eventos"
+    selecionar: "Clique para selecionar!"
+    categoria:
+      acessorios: "Acessório"
+      baloes: "Balão"
+      auras: "Aura"
+      rastros: "Rastro"
+      saltos: "Efeito de salto"
+      cores-chat: "Cor do chat"
+      entrada: "Mensagem de entrada"
+      saida: "Mensagem de saída"
+      tag-ultra: "Cor da tag Ultra"
+      kill: "Efeito de kill"
+      morte: "Efeito de morte"
   abas:
     loja: { titulo: "Loja", sub: "Vitrine rotativa" }
     colecao: { titulo: "Coleção", sub: "Personalize seu visual" }
@@ -50,7 +71,6 @@ gui:
   estado:
     bloqueado: "Bloqueado"
     adquirido: "Adquirido"
-    acesso: "Acesso"
     equipado: "Equipado"
   acao:
     comprar: "Comprar"
