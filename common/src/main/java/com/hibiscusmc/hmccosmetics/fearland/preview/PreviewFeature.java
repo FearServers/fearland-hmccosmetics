@@ -576,7 +576,9 @@ public final class PreviewFeature implements FearlandFeature, Listener {
 
         private Location onCircle(double distance, double radius) {
             PreviewMotion.Step step = PreviewMotion.circle(distance, radius, origin.getYaw());
-            Location to = origin.clone().add(step.dx(), 0, step.dz());
+            // the circle lies behind the character's place, so the walk never comes closer to the viewer than it
+            Vector toViewer = origin.getDirection().setY(0).normalize().multiply(radius);
+            Location to = origin.clone().add(step.dx(), 0, step.dz()).subtract(toViewer);
             to.setYaw(step.yaw());
             return to;
         }
