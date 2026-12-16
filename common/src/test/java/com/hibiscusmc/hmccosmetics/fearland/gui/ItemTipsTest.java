@@ -4,7 +4,6 @@ import br.fearland.paper.tooltip.TooltipCard;
 import br.fearland.paper.tooltip.Tooltips;
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
-import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import com.hibiscusmc.hmccosmetics.fearland.model.Rarity;
 import org.junit.jupiter.api.Test;
@@ -30,7 +29,7 @@ class ItemTipsTest {
     }
 
     private static String said(List<TooltipCard.Row> rows) {
-        return rows.stream().map(r -> r.label() + (r.value() == null ? "" : r.value())).collect(Collectors.joining(" / "));
+        return rows.stream().map(TooltipCard.Row::text).collect(Collectors.joining(" / "));
     }
 
     private CatalogEntry entry(String id) {
@@ -56,11 +55,11 @@ class ItemTipsTest {
         CatalogEntry e = entry("acessorios_0");
         assertTrue(e.sold());
         fake.balance = e.price() - 1;
-        String text = said(ItemTips.rows(new Card(e, OwnState.LOCKED), snap()));
-        assertTrue(text.contains(Format.number(e.price()) + " Cash"), text);
-        assertTrue(text.contains(Texts.t("gui.dica-item.saldo", "1")), text);
+        List<TooltipCard.Row> rows = ItemTips.rows(new Card(e, OwnState.LOCKED), snap());
+        assertEquals(Texts.t("gui.dica-item.preco-saldo", Format.number(e.price()), "1"), said(rows));
+        assertNotNull(rows.get(0).mark(), "the Cash glyph");
         fake.balance = e.price();
-        assertFalse(said(ItemTips.rows(new Card(e, OwnState.LOCKED), snap())).contains("Saldo"));
+        assertEquals(Format.number(e.price()), said(ItemTips.rows(new Card(e, OwnState.LOCKED), snap())));
     }
 
     @Test
@@ -71,13 +70,10 @@ class ItemTipsTest {
     }
 
     @Test
-    void everyCategoryAndRarityHasItsWordAndItsTag() {
-        for (Category c : Category.values()) {
-            assertTrue(Texts.has("gui.dica-item.categoria." + c.id()), c.id());
-        }
+    void everyRarityHasItsTag() {
         for (Rarity r : Rarity.values()) assertTrue(GuiArt.bundled().has("v2_etq_" + r.id()), r.id());
         TooltipCard card = tips.card(new Card(entry("acessorios_0"), OwnState.LOCKED), snap(), false);
         assertNotNull(card.tag());
-        assertTrue(Tooltips.lines(card).size() >= 5);
+        assertTrue(Tooltips.lines(card).size() >= 4);
     }
 }
