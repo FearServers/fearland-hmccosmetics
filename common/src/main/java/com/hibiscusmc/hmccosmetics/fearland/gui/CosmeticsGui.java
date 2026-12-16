@@ -122,7 +122,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         int generation = drawn.merge(player.getUniqueId(), 1, Integer::sum); // any later draw makes a pending skin redraw stale
         try {
             Snapshot snap = Snapshot.collect(service, player, state, Instant.now());
-            Sheet sheet = new Sheet(art, Pages.W, Pages.LINES);
+            Sheet sheet = Pages.sheet(art);
             Pages.draw(new Painter(sheet, samples, tips, this, snap, state, player.getUniqueId(), skins::cached));
             player.showDialog(DialogScreen.dialog(art, Texts.t("gui.titulo"), sheet));
             if (warm) warmSkins(player, state, snap, generation);

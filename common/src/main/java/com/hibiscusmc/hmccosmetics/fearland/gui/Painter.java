@@ -106,6 +106,20 @@ final class Painter {
         return HoverEvent.showText(Tips.layout(Texts.t("gui.dica." + key, args).split("\n")));
     }
 
+    /** A panel baked at its y (line 0), from {@code x}: one drawing, or the {@code _a}, {@code _b}... pieces of a wide one. */
+    void panel(int x, @NotNull String id) {
+        br.fearland.paper.dialog.DialogArt art = sheet.art();
+        if (art.has(id) || art.has(id + "_1")) {
+            sheet.base(x, id);
+            return;
+        }
+        int at = x;
+        for (char part = 'a'; art.has(id + "_" + part); part++) {
+            sheet.base(at, id + "_" + part);
+            at += art.width(id + "_" + part);
+        }
+    }
+
     void text(int y, int x, @NotNull String text, @NotNull Sheet.Style style) {
         sheet.textAt(y, x, text, style);
     }

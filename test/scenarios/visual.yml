@@ -1,4 +1,5 @@
 required: true
+plugins: packetevents
 - section: Sem permissao
 - console: tp @bot 0.5 -60 0.5
 - sleep: 1500
