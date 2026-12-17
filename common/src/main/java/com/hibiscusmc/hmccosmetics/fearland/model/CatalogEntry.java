@@ -1,13 +1,21 @@
 package com.hibiscusmc.hmccosmetics.fearland.model;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What the GUI and the services need to know about one cosmetic, read from its YAML ({@code rarity}, {@code price},
- * {@code origin}, {@code description}, item name). {@code price} 0 means it is not sold.
+ * {@code origin}, {@code description}, {@code collection}, item name). {@code price} 0 means it is not sold.
  */
 public record CatalogEntry(@NotNull String id, @NotNull Category category, @NotNull String name,
-                           @NotNull Rarity rarity, long price, @NotNull Origin origin, @NotNull String description) {
+                           @NotNull Rarity rarity, long price, @NotNull Origin origin, @NotNull String description,
+                           @Nullable String collection) {
+
+    /** A cosmetic of no collection. */
+    public CatalogEntry(@NotNull String id, @NotNull Category category, @NotNull String name, @NotNull Rarity rarity,
+                        long price, @NotNull Origin origin, @NotNull String description) {
+        this(id, category, name, rarity, price, origin, description, null);
+    }
 
     public boolean sold() {
         return price > 0 && (origin == Origin.LOJA || origin == Origin.VITRINE);

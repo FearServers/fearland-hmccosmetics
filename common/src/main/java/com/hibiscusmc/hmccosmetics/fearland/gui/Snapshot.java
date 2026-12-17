@@ -30,7 +30,8 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                        @Nullable Showcase showcase, @NotNull List<Card> products,
                        @NotNull List<PresetView> presets, @NotNull Map<String, CatalogEntry> known,
                        @Nullable Ranking ranking, @Nullable String nick, @Nullable Card detail,
-                       @NotNull List<Card> equipped) {
+                       @NotNull List<Card> equipped, @NotNull Map<String, String> collections,
+                       @NotNull Count collection) {
 
     public record Count(int owned, int total, boolean enabled) {}
 
@@ -52,6 +53,8 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
         Map<String, CatalogEntry> known = new LinkedHashMap<>();
         Card detail = null;
         List<Card> equipped = new ArrayList<>();
+        Map<String, String> collections = new LinkedHashMap<>();
+        int collectionOwned = 0, collectionTotal = 0;
 
         switch (state.tab()) {
             case COLECAO -> {
@@ -60,8 +63,19 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                     counts.put(c, new Count(svc.ownedCount(player, c), svc.catalog(c).size(), svc.enabledHere(c)));
                 }
                 for (CatalogEntry e : svc.equippedEntries(player)) equipped.add(new Card(e, OwnState.EQUIPPED));
-                for (CatalogEntry e : svc.catalog(state.category())) {
+                List<CatalogEntry> all = new ArrayList<>();
+                for (Category c : Category.values()) all.addAll(svc.catalog(c));
+                svc.collections().forEach((id, name) -> {
+                    if (all.stream().anyMatch(e -> id.equals(e.collection()))) collections.put(id, name);
+                });
+                List<CatalogEntry> shown = state.collection() == null ? svc.catalog(state.category())
+                        : all.stream().filter(e -> state.collection().equals(e.collection())).toList();
+                for (CatalogEntry e : shown) {
                     OwnState own = svc.state(player, e.id());
+                    if (state.collection() != null) {
+                        collectionTotal++;
+                        if (own != OwnState.LOCKED) collectionOwned++;
+                    }
                     if (state.onlyOwned() && own == OwnState.LOCKED) continue;
                     cards.add(new Card(e, own));
                 }
@@ -92,6 +106,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
             }
         }
         return new Snapshot(svc.balance(player), svc.currencySymbol(), svc.ultra(player), now, counts, cards,
-                Map.copyOf(chats), showcase, products, presets, known, state.ranking(), player == null ? null : player.getName(), detail, List.copyOf(equipped));
+                Map.copyOf(chats), showcase, products, presets, known, state.ranking(), player == null ? null : player.getName(), detail, List.copyOf(equipped),
+                collections, new Count(collectionOwned, collectionTotal, true));
     }
 }

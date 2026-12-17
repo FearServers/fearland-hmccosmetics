@@ -17,6 +17,7 @@ import java.util.Locale;
  * price: 1500           # long, default 0 (not sold)
  * origin: loja          # loja | vitrine | evento | gratis; default loja when price &gt; 0, evento otherwise
  * description: "..."
+ * collection: arcade     # optional id of fearland.yml > collections
  * name: "..."           # default: the item's name without formatting, then the id
  * order: 10             # optional sort key inside the category (then by id)
  * </pre>
@@ -68,7 +69,9 @@ public final class CatalogReader {
         if (name == null || name.isBlank()) name = id;
 
         String description = config.node("description").getString("");
-        return new CatalogEntry(id, category, name, rarity, price, origin, description == null ? "" : description);
+        String collection = config.node("collection").getString(""); // an unquoted 404 is read as its text
+        collection = collection.isBlank() ? null : normalize(collection);
+        return new CatalogEntry(id, category, name, rarity, price, origin, description == null ? "" : description, collection);
     }
 
     /** The {@code order} key (default {@link Integer#MAX_VALUE}: after the ordered ones, by id). */

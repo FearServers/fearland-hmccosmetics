@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -70,6 +72,16 @@ public final class FearlandSettings {
     public @NotNull String currency() {
         String value = root.node("economy", "currency").getString(DEFAULT_CURRENCY);
         return value == null || value.isBlank() ? DEFAULT_CURRENCY : value.trim();
+    }
+
+    /** {@code collections}: id to display name, in the order of the file. */
+    public @NotNull Map<String, String> collections() {
+        Map<String, String> out = new LinkedHashMap<>();
+        root.node("collections").childrenMap().forEach((key, value) -> {
+            String id = String.valueOf(key).toLowerCase(Locale.ROOT);
+            out.put(id, value.getString(id));
+        });
+        return out;
     }
 
     /** The permission node of VIP Ultra ({@code ultra-permission}). */

@@ -13,6 +13,22 @@ categories:
   kill: true
   morte: true
 
+# The collections of the Coleção page (id -> name, shown in this order). A cosmetic joins one with `collection: <id>`;
+# a collection without any cosmetic is not shown.
+collections:
+  "67": "67"
+  "404": "404"
+  espacial: "Espacial"
+  cash: "Cash"
+  oceanica: "Oceânica"
+  infernal: "Infernal"
+  sombria: "Sombria"
+  real: "Real"
+  mistica: "Mística"
+  natureza: "Natureza"
+  arcade: "Arcade"
+  horn: "Horn"
+
 # Purchases. Ownership is network-wide, so the currency must be NETWORK ("cash"); "coins" is SCOPED (one balance per
 # server) and a cosmetic bought on one server would be paid with a balance the player cannot spend on the others.
 economy:

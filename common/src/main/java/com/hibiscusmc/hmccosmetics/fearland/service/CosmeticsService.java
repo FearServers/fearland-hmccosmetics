@@ -48,6 +48,19 @@ public interface CosmeticsService {
         return java.util.concurrent.CompletableFuture.completedFuture(false);
     }
 
+    /** The configured collections (id to name), in order. */
+    default @NotNull java.util.Map<String, String> collections() {
+        return java.util.Map.of();
+    }
+
+    /**
+     * Equips what the player may use of the collection, one per category, leaving the other categories as they are;
+     * completes with how many of the collection they now wear.
+     */
+    default @NotNull java.util.concurrent.CompletableFuture<Integer> equipCollection(@NotNull Player player, @NotNull String collection) {
+        return java.util.concurrent.CompletableFuture.completedFuture(0);
+    }
+
     // Collection
     @NotNull OwnState state(@NotNull Player player, @NotNull String cosmeticId);
 

@@ -309,6 +309,15 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     }
 
     @Override
+    public void equipCollection(@NotNull Player player, @NotNull GuiState state, @NotNull String collection) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        finish(player, state, () -> service.equipCollection(player, collection), count -> count > 0
+                ? with(state, Texts.t("gui.aviso.colecao-equipada", count), true)
+                : with(state, Texts.t("gui.aviso.colecao-nada"), false));
+    }
+
+    @Override
     public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
         CosmeticsService service = service(player);
         if (service == null) return;
