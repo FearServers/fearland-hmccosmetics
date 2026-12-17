@@ -266,9 +266,10 @@ public final class AuraRig implements AutoCloseable {
 
     private void showToWearer(boolean show) {
         if (wearer == null || only != null || hideFromWearer) return;
-        for (Element element : elements) {
-            if (show) wearer.showEntity(plugin, element.display);
-            else wearer.hideEntity(plugin, element.display);
+        for (int i = 0; i < elements.size(); i++) {
+            Display display = elements.get(i).display;
+            if (show && ViewerPrefs.sees(wearer, wearer.getUniqueId(), i)) wearer.showEntity(plugin, display);
+            else wearer.hideEntity(plugin, display);
         }
     }
 
@@ -295,9 +296,12 @@ public final class AuraRig implements AutoCloseable {
         List<Player> to = viewers(anchor);
         if (to.isEmpty()) return;
         EffectSpec particle = layer.particle();
+        // reduced intensity: every other element of the layer, or every other emission of a single one
+        boolean oddRound = ticks / Math.max(1, layer.every()) % 2 != 0;
         for (int i = 0; i < layer.count(); i++) {
             layer.offset(i, ticks, offset);
-            particle.emit(to, anchor.getX() + offset[0], anchor.getY() + offset[1] + particle.y(), anchor.getZ() + offset[2]);
+            boolean skip = layer.count() > 1 ? i % 2 != 0 : oddRound;
+            particle.emit(to, anchor.getX() + offset[0], anchor.getY() + offset[1] + particle.y(), anchor.getZ() + offset[2], skip);
         }
     }
 
@@ -321,7 +325,7 @@ public final class AuraRig implements AutoCloseable {
             center.setX(anchor.getX() + Math.cos(angle) * spec.ringRadius());
             center.setY(anchor.getY());
             center.setZ(anchor.getZ() + Math.sin(angle) * spec.ringRadius());
-            spec.effect().play(null, center, hidden, restricted, null, wearer);
+            spec.effect().play(null, center, hidden, restricted, null, wearer, i);
         }
     }
 
@@ -351,25 +355,35 @@ public final class AuraRig implements AutoCloseable {
             player.getLocation(center);
             if (center.distanceSquared(anchor) > PARTICLE_REACH * PARTICLE_REACH) continue;
             if (wearer != null && player != wearer && !player.canSee(wearer)) continue;
+            if (wearer != null && !ViewerPrefs.sees(player, wearer.getUniqueId(), 0)) continue;
             viewers.add(player);
         }
         return viewers;
     }
 
-    /** Players who cannot see the wearer (hidden by another plugin) do not see the displays either. */
+    /**
+     * Applies who sees which display: nobody who cannot see the wearer (hidden by another plugin), the wearer not while
+     * concealed, and each viewer's {@link ViewerPrefs}.
+     */
     private void syncVisibility(Location anchor) {
         World world = anchor.getWorld();
         if (only != null || wearer == null || elements.isEmpty() || world == null) return;
         for (Player player : world.getPlayers()) {
-            if (player == wearer) continue;
-            boolean hide = !player.canSee(wearer);
-            // hidden again on every pass: a relogged viewer starts without the hidden state
-            if (hide) hiddenFrom.add(player.getUniqueId());
-            else if (!hiddenFrom.remove(player.getUniqueId())) continue;
-            for (Element element : elements) {
-                if (hide) player.hideEntity(plugin, element.display);
-                else player.showEntity(plugin, element.display);
+            boolean never = player == wearer ? hideFromWearer || concealed : !player.canSee(wearer);
+            boolean shownBefore = !hiddenFrom.contains(player.getUniqueId());
+            boolean any = false;
+            for (int i = 0; i < elements.size(); i++) {
+                Display display = elements.get(i).display;
+                // hidden again on every pass: a relogged viewer starts without the hidden state
+                if (never || !ViewerPrefs.sees(player, wearer.getUniqueId(), i)) {
+                    player.hideEntity(plugin, display);
+                    any = true;
+                } else if (!shownBefore) {
+                    player.showEntity(plugin, display);
+                }
             }
+            if (any) hiddenFrom.add(player.getUniqueId());
+            else hiddenFrom.remove(player.getUniqueId());
         }
     }
 

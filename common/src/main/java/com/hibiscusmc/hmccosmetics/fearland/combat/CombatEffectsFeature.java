@@ -92,12 +92,12 @@ public final class CombatEffectsFeature implements FearlandFeature, Listener {
         Player killer = plan.killer() == null ? null : Bukkit.getPlayer(plan.killer());
         if (killer != null) {
             FearlandCosmetic kill = PlayerGate.wornForCombat(killer, CosmeticSlot.KILL_EFFECT);
-            if (kill != null) CombatEffects.play(plugin, CombatEffects.Kind.KILL, kill, at, null);
+            if (kill != null) CombatEffects.play(plugin, CombatEffects.Kind.KILL, kill, at, null, plan.killer());
         }
         Player victim = Bukkit.getPlayer(plan.victim());
         if (victim != null) {
             FearlandCosmetic death = PlayerGate.wornForCombat(victim, CosmeticSlot.DEATH_EFFECT);
-            if (death != null) CombatEffects.play(plugin, CombatEffects.Kind.DEATH, death, at, null);
+            if (death != null) CombatEffects.play(plugin, CombatEffects.Kind.DEATH, death, at, null, plan.victim());
         }
     }
 

@@ -58,14 +58,29 @@ public final class EffectDisplays {
     /** Displays still allowed in one playback (a sequence and its delayed steps). */
     public static final class Budget {
         private int left;
+        /** Whose cosmetic is playing, for the viewers' preferences; null: nobody's. */
+        private final @Nullable UUID owner;
         private final java.util.List<Entity> spawned = new java.util.ArrayList<>();
 
         public Budget(int left) {
+            this(left, null);
+        }
+
+        private Budget(int left, @Nullable UUID owner) {
             this.left = left;
+            this.owner = owner;
         }
 
         public static Budget sequence() {
             return new Budget(PER_SEQUENCE);
+        }
+
+        public static Budget sequence(@Nullable UUID owner) {
+            return new Budget(PER_SEQUENCE, owner);
+        }
+
+        @Nullable UUID owner() {
+            return owner;
         }
 
         boolean take() {
@@ -116,7 +131,10 @@ public final class EffectDisplays {
         Location place = at.clone().add(spread(random, spec.scatter()[0]), spread(random, spec.scatter()[1]),
             spread(random, spec.scatter()[2]));
         place.setPitch(0);
-        if (!spec.followYaw() && spec.billboard() == Display.Billboard.FIXED) place.setYaw((float) (random.nextDouble() * 360));
+        if (spec.orient() == DisplaySpec.Orient.WORLD) place.setYaw(0);
+        else if (spec.orient() == null && !spec.followYaw() && spec.billboard() == Display.Billboard.FIXED) {
+            place.setYaw((float) (random.nextDouble() * 360));
+        }
         String variant = spec.variants().isEmpty() ? null : spec.variants().get(random.nextInt(spec.variants().size()));
         Display display = switch (spec.type()) {
             case ITEM -> {
@@ -141,16 +159,17 @@ public final class EffectDisplays {
             });
         };
         if (display == null) return;
+        int ordinal = budget.spawned.size();
         track(display, wearer == null ? null : wearer.getUniqueId());
         budget.spawned.add(display);
         if (only != null) {
             for (Player viewer : only) viewer.showEntity(plugin, display);
         } else {
             if (hiddenFrom != null) hiddenFrom.hideEntity(plugin, display);
-            if (wearer != null) {
-                for (Player viewer : place.getWorld().getPlayers()) {
-                    if (viewer != wearer && !viewer.canSee(wearer)) viewer.hideEntity(plugin, display);
-                }
+            UUID owner = wearer != null ? wearer.getUniqueId() : budget.owner();
+            for (Player viewer : place.getWorld().getPlayers()) {
+                if (!ViewerPrefs.sees(viewer, owner, ordinal)
+                    || wearer != null && viewer != wearer && !viewer.canSee(wearer)) viewer.hideEntity(plugin, display);
             }
         }
         animate(plugin, display, spec, variation);
@@ -195,8 +214,21 @@ public final class EffectDisplays {
 
     private static void animate(Plugin plugin, Display display, DisplaySpec spec, Variation variation) {
         int segments = spec.segments();
-        boolean moves = segments > 1 || spec.rise() != 0 || spec.fade() || !java.util.Arrays.equals(spec.scale(), spec.toScale());
+        boolean keyed = !spec.frames().isEmpty();
+        boolean moves = !keyed && (segments > 1 || spec.rise() != 0 || spec.fade()
+            || !java.util.Arrays.equals(spec.scale(), spec.toScale()));
         int life = spec.life();
+        int previous = 0;
+        for (DisplaySpec.Frame frame : spec.frames()) {
+            int duration = frame.t() - previous;
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!display.isValid()) return;
+                display.setInterpolationDelay(0);
+                display.setInterpolationDuration(duration);
+                display.setTransformation(transformation(spec, frame, variation));
+            }, 1L + previous);
+            previous = frame.t();
+        }
         if (moves) {
             int each = Math.max(1, (life - 1) / segments);
             for (int k = 1; k <= segments; k++) {
@@ -211,7 +243,7 @@ public final class EffectDisplays {
         }
         if (spec.fade() && display instanceof TextDisplay text) {
             fadeText(plugin, text, spec, variation);
-        } else if (spec.fade()) {
+        } else if (spec.fade() && !keyed) {
             int half = Math.max(2, life / 2);
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (!display.isValid()) return;
@@ -243,9 +275,11 @@ public final class EffectDisplays {
     private static void fadeText(Plugin plugin, TextDisplay text, DisplaySpec spec, Variation variation) {
         int life = spec.life();
         Fade fade = Fade.of(life);
-        step(plugin, text, fade.start(), fade.first(), (byte) -128, transformation(spec, fade.jump() / (float) life, variation));
+        boolean keyed = !spec.frames().isEmpty(); // keyframes own the transformation
+        step(plugin, text, fade.start(), fade.first(), (byte) -128,
+            keyed ? null : transformation(spec, fade.jump() / (float) life, variation));
         step(plugin, text, fade.jump(), 0, (byte) 127, null);
-        step(plugin, text, fade.jump() + 1, fade.second(), (byte) 8, transformation(spec, 1, variation));
+        step(plugin, text, fade.jump() + 1, fade.second(), (byte) 8, keyed ? null : transformation(spec, 1, variation));
     }
 
     private static void step(Plugin plugin, TextDisplay text, int at, int duration, byte opacity,
@@ -277,12 +311,31 @@ public final class EffectDisplays {
         float[] a = spec.scale(), b = spec.toScale();
         Vector3f scale = new Vector3f(a[0] + (b[0] - a[0]) * fraction, a[1] + (b[1] - a[1]) * fraction, a[2] + (b[2] - a[2]) * fraction)
             .mul(variation.scale());
-        Vector3f translation = new Vector3f(0, (float) (spec.rise() * fraction), 0);
+        float[] offset = spec.offset();
+        Vector3f translation = new Vector3f(offset[0], offset[1] + (float) (spec.rise() * fraction), offset[2]);
         Quaternionf spin = new Quaternionf(new AxisAngle4f((float) Math.toRadians(spec.spin() * fraction), 0, 1, 0));
-        // item/text models are centred on the point; a block model has its corner there: spin it around its centre
-        if (spec.type() == DisplaySpec.Type.BLOCK) translation.add(spin.transform(new Vector3f(-scale.x / 2, 0, -scale.z / 2)));
-        if (variation.roll() != 0) spin.rotateZ((float) Math.toRadians(variation.roll()));
-        return new Transformation(translation, spin, scale, new Quaternionf());
+        return build(spec, translation, spin.mul(rotation(spec.rotate())), scale, variation);
+    }
+
+    /** The transformation of one keyframe. */
+    static Transformation transformation(DisplaySpec spec, DisplaySpec.Frame frame, Variation variation) {
+        float[] offset = frame.offset(), scale = frame.scale();
+        return build(spec, new Vector3f(offset[0], offset[1], offset[2]), rotation(frame.rotate()),
+            new Vector3f(scale[0], scale[1], scale[2]).mul(variation.scale()), variation);
+    }
+
+    /** {@code [pitch, yaw, roll]} degrees with Minecraft's signs: yaw first, then pitch, then roll. */
+    static Quaternionf rotation(float[] degrees) {
+        return new Quaternionf().rotationY((float) Math.toRadians(-degrees[1]))
+            .rotateX((float) Math.toRadians(degrees[0])).rotateZ((float) Math.toRadians(degrees[2]));
+    }
+
+    private static Transformation build(DisplaySpec spec, Vector3f translation, Quaternionf rotation, Vector3f scale,
+                                        Variation variation) {
+        // item/text models are centred on the point; a block model has its corner there: turn it around its centre
+        if (spec.type() == DisplaySpec.Type.BLOCK) translation.add(rotation.transform(new Vector3f(-scale.x / 2, 0, -scale.z / 2)));
+        if (variation.roll() != 0) rotation.rotateZ((float) Math.toRadians(variation.roll()));
+        return new Transformation(translation, rotation, scale, new Quaternionf());
     }
 
     /** Removes every live effect display (disable). */

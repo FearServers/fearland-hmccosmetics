@@ -23,8 +23,9 @@ public final class CombatEffects {
      * those players see it (preview); null means everyone in range.
      */
     public static void play(@NotNull Plugin plugin, @NotNull Kind kind, @NotNull FearlandCosmetic cosmetic,
-                            @NotNull Location location, @Nullable Collection<? extends Player> viewers) {
+                            @NotNull Location location, @Nullable Collection<? extends Player> viewers,
+                            @Nullable java.util.UUID owner) {
         // KILL and DEATH share the engine today; the kind is kept for logs and future differences
-        EffectCatalog.sequence(cosmetic).playAt(plugin, location, viewers);
+        EffectCatalog.sequence(cosmetic).playAt(plugin, location, viewers, owner);
     }
 }
