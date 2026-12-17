@@ -23,6 +23,9 @@ public final class ChatPreview {
 
     private static final String SAMPLE = "Olá, FearLand!";
 
+    /** The Ultra tag of the pack (nexo glyph {@code ultra}, the LuckPerms prefix of the group). */
+    private static final char ULTRA_GLYPH = '\uA493';
+
     private ChatPreview() {
     }
 
@@ -48,7 +51,7 @@ public final class ChatPreview {
             case ENTRADA, SAIDA -> raw == null || raw.isBlank() ? Component.empty() : JoinMessageFeature.render(player, raw);
             case CORES_CHAT -> mm.deserialize("<white><name><#848c94>: </#848c94>" + ChatTags.open(raw) + "<text>",
                 Placeholder.unparsed("name", player.getName()), Placeholder.unparsed("text", SAMPLE));
-            case TAG_ULTRA -> mm.deserialize(ChatTags.open(raw) + "[ULTRA] <white><name>",
+            case TAG_ULTRA -> mm.deserialize(ChatTags.open(raw) + "<font:minecraft:default>" + ULTRA_GLYPH + "</font> <white><name>",
                 Placeholder.unparsed("name", player.getName()));
             default -> Component.empty();
         };

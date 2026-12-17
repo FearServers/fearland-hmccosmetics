@@ -199,9 +199,11 @@ final class CollectionPage {
             Pages.chatLine(p, e, y + 17, x + 7, x + CARD_W - 7, 2);
         }
         Sheet.Style look = card.state() == OwnState.EQUIPPED ? GREEN : card.state() == OwnState.LOCKED ? TEXT2 : TEXT;
-        p.nameLines(y + 49, x + 3, x + CARD_W - 3, e.name(), look, 1);
-        p.rarity(y + 61, x + (CARD_W - Painter.rarityWidth(s.art(), e.rarity())) / 2, e.rarity());
-        s.centerAt(y + 75, x + 3, x + CARD_W - 3, TextWidth.fit(Pages.stateTitle(card.state()), CARD_W - 6, false), Pages.stateStyle(card.state()));
+        // a name that needs two lines moves up and pushes the rarity and the state down
+        boolean wraps = TextWidth.lines(e.name(), CARD_W - 6, false, 2).size() > 1;
+        p.nameLines(y + (wraps ? 45 : 49), x + 3, x + CARD_W - 3, e.name(), look, 2);
+        p.rarity(y + (wraps ? 65 : 61), x + (CARD_W - Painter.rarityWidth(s.art(), e.rarity())) / 2, e.rarity());
+        s.centerAt(y + (wraps ? 77 : 75), x + 3, x + CARD_W - 3, TextWidth.fit(Pages.stateTitle(card.state()), CARD_W - 6, false), Pages.stateStyle(card.state()));
         s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withSelected(e.id())), p.tips.entry(card, p.snap, on));
     }
 

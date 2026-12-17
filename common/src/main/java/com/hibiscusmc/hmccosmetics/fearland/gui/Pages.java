@@ -189,8 +189,12 @@ final class Pages {
         int w = 320;
         List<String> wrapped = new ArrayList<>();
         for (String line : lines) wrapped.addAll(TextWidth.lines(line, w - 16, false, 3));
-        Widgets.confirm(p.sheet, 108, (W - w) / 2, w, title, wrapped, Texts.t("gui.acao.confirmar"), Texts.t("gui.acao.voltar"),
+        int y = 108, x = (W - w) / 2;
+        Widgets.confirm(p.sheet, y, x, w, "", wrapped, Texts.t("gui.acao.confirmar"), Texts.t("gui.acao.voltar"),
                 p.click(player -> p.actions.confirm(player, p.state)), p.go(p.state.withConfirm(null)));
+        // The title one line lower than the API puts it: at y + 6 the card's next panel row (y + 9, a later line, which
+        // the client draws on top) covers the lower half of the letters.
+        p.sheet.centerAt(y + 9, x + 8, x + w - 8, title, Painter.TEXT_B);
     }
 
     // ---- what the pages share
