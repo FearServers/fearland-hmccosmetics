@@ -74,7 +74,7 @@ final class PresetsPage {
             int total = v.cosmetics().size();
             int thumbs = miniatures(total);
             for (int i = 0; i < thumbs; i++) {
-                s.pieceAt(THUMB_Y + (i / 2) * THUMB_STEP, ax + 10 + (i % 2) * 55, p.samples.pieces(), p.samples.thumbId(v.cosmetics().get(i)));
+                s.pieceAt(THUMB_Y + (i / 2) * THUMB_STEP, ax + 10 + (i % 2) * 55, p.samples.pieces(p.samples.thumbId(v.cosmetics().get(i))), p.samples.thumbId(v.cosmetics().get(i)));
             }
             if (total > GRID) {
                 int mx = ax + 65;

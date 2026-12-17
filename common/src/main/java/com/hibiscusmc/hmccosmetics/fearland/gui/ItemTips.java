@@ -54,7 +54,7 @@ final class ItemTips implements Tips {
         TooltipCard.Glyph icon = null;
         if (e.physical() && samples.has("thumb_" + e.id())) {
             String id = samples.thumbId(e.id());
-            icon = new TooltipCard.Glyph(samples.pieces().glyph(id, ICON_SHIFT, NamedTextColor.WHITE), samples.pieces().advance(id));
+            icon = new TooltipCard.Glyph(samples.pieces(id).glyph(id, ICON_SHIFT, NamedTextColor.WHITE), samples.pieces(id).advance(id));
         }
         return new TooltipCard(e.name(), TextColor.color(e.rarity().color()), icon,
                 art.glyph(tag, 0, NamedTextColor.WHITE), rows(card, snap),
