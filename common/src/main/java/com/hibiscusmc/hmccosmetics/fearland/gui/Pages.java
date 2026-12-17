@@ -11,6 +11,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Origin;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -194,7 +195,7 @@ final class Pages {
                 p.click(player -> p.actions.confirm(player, p.state)), p.go(p.state.withConfirm(null)));
         // The title one line lower than the API puts it: at y + 6 the card's next panel row (y + 9, a later line, which
         // the client draws on top) covers the lower half of the letters.
-        p.sheet.centerAt(y + 9, x + 8, x + w - 8, title, Painter.TEXT_B);
+        p.sheet.centerAt(y + 9, x + 8, x + w - 8, title, Sheet.Style.of(NamedTextColor.WHITE, true).asBold());
     }
 
     // ---- what the pages share

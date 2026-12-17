@@ -171,6 +171,11 @@ final class CollectionPage {
                         p.hint(on ? "sair-colecoes" : "colecoes")));
             }
             Widgets.tabs(s, Pages.TOP + 9, CEN_X + 6, filters, 18, selector ? 6 : 9);
+            if (selector && st.collection() != null) {
+                // a selected tab has no click in Widgets: this one is also the way back to the categories
+                s.press(Pages.TOP + 9, CEN_X + 6 + todos + adq + 12, filters.getLast().width(), 18,
+                        p.go(st.withCollection(null)), p.hint("sair-colecoes"));
+            }
         }
         Pages.pager(p, Pages.TOP + 9, pagerX, PAGER_W, page + 1, pages, st.withPage(page - 1), st.withPage(page + 1));
 
