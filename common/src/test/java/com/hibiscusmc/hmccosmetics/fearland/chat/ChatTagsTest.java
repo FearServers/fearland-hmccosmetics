@@ -41,7 +41,10 @@ class ChatTagsTest {
         assertEquals("\uA499", UltraTags.swap("\uA49C", "\uA499"));
         assertEquals("\uA490 Nome", UltraTags.swap("\uA490 Nome", "\uA49B"));
         assertEquals("\uA494", UltraTags.swap("\uA494", UltraTags.glyph("<gold>")));
-        assertNull(UltraTags.glyph("ultra"));
+        assertEquals("\uA493", UltraTags.glyph("ultra"));
+        assertEquals("\uA49B", UltraTags.glyph("ultra8"));
+        assertNull(UltraTags.glyph("ultra10"));
+        assertNull(UltraTags.glyph("vip"));
         assertEquals("ultra", UltraTags.id('\uA493'));
         assertEquals("ultra9", UltraTags.id('\uA49C'));
     }

@@ -22,9 +22,14 @@ public final class UltraTags {
         return c >= FIRST && c <= LAST;
     }
 
-    /** The glyph of a {@code tag} value, or null when it is not exactly one Ultra tag. */
+    /** The glyph of a {@code tag} value (its pack id, as the server config names it, or the glyph itself), or null. */
     public static @Nullable String glyph(@Nullable String tag) {
-        return tag != null && tag.length() == 1 && is(tag.charAt(0)) ? tag : null;
+        if (tag == null) return null;
+        if (tag.length() == 1) return is(tag.charAt(0)) ? tag : null;
+        for (char c = FIRST; c <= LAST; c++) {
+            if (id(c).equals(tag)) return String.valueOf(c);
+        }
+        return null;
     }
 
     /** {@code ultra}, {@code ultra1}..{@code ultra9}. */
