@@ -236,7 +236,7 @@ final class Pages {
     static void demo(Painter p, CatalogEntry e, int x, int y, int w, int h) {
         Sheet s = p.sheet;
         if (e.physical()) {
-            s.pieceAt(y + (h - SampleArt.SAMPLE_H) / 2, x + (w - SampleArt.SAMPLE_W) / 2, p.samples.pieces(), p.samples.sampleId(e.id()));
+            s.pieceAt(y + (h - SampleArt.SAMPLE_H) / 2, x + (w - SampleArt.SAMPLE_W) / 2, p.samples.pieces(p.samples.sampleId(e.id())), p.samples.sampleId(e.id()));
             return;
         }
         s.plateAt(y, x, "v3_chat_" + w + "x" + h);

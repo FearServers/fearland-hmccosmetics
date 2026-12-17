@@ -193,7 +193,7 @@ final class CollectionPage {
         boolean on = sel != null && sel.entry().id().equals(e.id());
         s.plateAt(y, x, on ? "v3_carta_s_" + e.rarity().id() : "v3_carta");
         if (e.physical()) {
-            s.pieceAt(y + 8, x + 2, p.samples.pieces(), p.samples.cardId(e.id()));
+            s.pieceAt(y + 8, x + 2, p.samples.pieces(p.samples.cardId(e.id())), p.samples.cardId(e.id()));
         } else {
             s.plateAt(y + 8, x + 2, "v3_chat_80x36");
             Pages.chatLine(p, e, y + 17, x + 7, x + CARD_W - 7, 2);

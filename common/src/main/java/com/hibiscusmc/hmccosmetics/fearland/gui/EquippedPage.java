@@ -81,7 +81,7 @@ final class EquippedPage {
     private static void row(Painter p, Card card, int y, int x) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
-        s.pieceAt(y + 4, x, p.samples.pieces(), p.samples.thumbId(e.id()));
+        s.pieceAt(y + 4, x, p.samples.pieces(p.samples.thumbId(e.id())), p.samples.thumbId(e.id()));
         int tx = x + SampleArt.THUMB_W + 12;
         int right = RIGHT_X + RIGHT_W - 10 - REMOVE_W - 9;
         s.textAt(y + 7, tx, TextWidth.fit(e.name(), right - tx, true), TEXT_B);

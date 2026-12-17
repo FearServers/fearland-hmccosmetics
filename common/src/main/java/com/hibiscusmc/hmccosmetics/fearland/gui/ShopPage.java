@@ -109,7 +109,7 @@ final class ShopPage {
         int y = CARD_Y[i / CARD_X.length];
         p.panel(x, "v3_pn_lc" + (i / CARD_X.length) + (selected ? "s_" + e.rarity().id() : ""));
         if (e.physical()) {
-            s.pieceAt(y + 3, x + (CARD_W - SampleArt.SAMPLE_W) / 2, p.samples.pieces(), p.samples.sampleId(e.id()));
+            s.pieceAt(y + 3, x + (CARD_W - SampleArt.SAMPLE_W) / 2, p.samples.pieces(p.samples.sampleId(e.id())), p.samples.sampleId(e.id()));
         } else {
             s.plateAt(y + 3, x + 6, "v3_chat_144x72");
             Pages.chatLine(p, e, y + 27, x + 12, x + CARD_W - 12, 3);
