@@ -8,6 +8,7 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUsers;
+import me.clip.placeholderapi.PlaceholderAPI;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -19,10 +20,12 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>{@code %fearlandcosmetics_chat_color%}: the opening MiniMessage tag of the equipped "Cor do chat" (key
  *       {@code color} of the cosmetic, e.g. {@code <#71C7FF>} or {@code <gradient:#a:#b>}), or empty.</li>
- *   <li>{@code %fearlandcosmetics_ultra_color%}: the same for the equipped "Cor da tag Ultra", only while the player is
- *       Ultra ({@code ultra-permission}); empty otherwise (the cosmetic stays equipped and stored).</li>
+ *   <li>{@code %fearlandcosmetics_identity%} and {@code %fearlandcosmetics_prefix%}: {@code %rank_identity%} and
+ *       {@code %luckperms_prefix%} with the Ultra tag swapped for the equipped "Cor da tag Ultra", only while the player
+ *       is Ultra ({@code ultra-permission}); otherwise unchanged (the cosmetic stays equipped and stored). Chat, TAB and
+ *       name tags use these, so the choice never hides the rank of someone without an Ultra tag in it.</li>
  * </ul>
- * Empty also when the category is off on this server. Placeholders may be asked from the async chat thread: this only reads.
+ * A category that is off on this server changes nothing. Placeholders may be asked from the async chat thread: this only reads.
  */
 public final class ChatPlaceholders extends PlaceholderExpansion {
 
@@ -50,32 +53,35 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
     @Override
     public String onRequest(OfflinePlayer offline, @NotNull String params) {
         if (!(offline instanceof Player player) || !player.isOnline()) return "";
+        String name = params.toLowerCase(java.util.Locale.ROOT);
+        String source = switch (name) {
+            case "identity" -> "%rank_identity%";
+            case "prefix" -> "%luckperms_prefix%";
+            default -> null;
+        };
+        // outside the try: a cosmetic failure must not take the rank out of the chat
+        String base = source == null ? "" : PlaceholderAPI.setPlaceholders(player, source);
         try {
             FearlandSettings settings = FearlandSettings.get();
-            boolean chat = settings.enabled(Category.CORES_CHAT);
-            boolean tag = settings.enabled(Category.TAG_ULTRA);
-            return resolve(params,
-                chat ? colorOf(player, CosmeticSlot.CHAT_COLOR) : null,
-                tag ? colorOf(player, CosmeticSlot.ULTRA_TAG) : null,
-                tag && player.hasPermission(settings.ultraPermission()));
+            if (source != null) {
+                boolean on = settings.enabled(Category.TAG_ULTRA) && player.hasPermission(settings.ultraPermission());
+                return UltraTags.swap(base, on ? UltraTags.glyph(nodeOf(player, CosmeticSlot.ULTRA_TAG, "tag")) : null);
+            }
+            return resolve(params, settings.enabled(Category.CORES_CHAT) ? nodeOf(player, CosmeticSlot.CHAT_COLOR, "color") : null);
         } catch (RuntimeException e) {
-            return ""; // a chat message must never fail because of a cosmetic
+            return base; // a chat message must never fail because of a cosmetic
         }
     }
 
-    /** The placeholder value; separate from the Bukkit lookups so it is testable. */
-    public static @NotNull String resolve(@NotNull String params, @Nullable String chatColor, @Nullable String ultraColor, boolean ultra) {
-        return switch (params.toLowerCase(java.util.Locale.ROOT)) {
-            case "chat_color" -> ChatTags.open(chatColor);
-            case "ultra_color" -> ultra ? ChatTags.open(ultraColor) : "";
-            default -> "";
-        };
+    /** The {@code chat_color} value; separate from the Bukkit lookups so it is testable. */
+    public static @NotNull String resolve(@NotNull String params, @Nullable String chatColor) {
+        return params.equalsIgnoreCase("chat_color") ? ChatTags.open(chatColor) : "";
     }
 
-    private static @Nullable String colorOf(Player player, CosmeticSlot slot) {
+    private static @Nullable String nodeOf(Player player, CosmeticSlot slot, String key) {
         CosmeticUser user = CosmeticUsers.getUser(player.getUniqueId());
         if (user == null) return null;
         Cosmetic cosmetic = user.getCosmetic(slot);
-        return cosmetic instanceof FearlandCosmetic fearland ? fearland.node("color").getString() : null;
+        return cosmetic instanceof FearlandCosmetic fearland ? fearland.node(key).getString() : null;
     }
 }

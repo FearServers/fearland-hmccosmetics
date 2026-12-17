@@ -3,6 +3,7 @@ package com.hibiscusmc.hmccosmetics.fearland.chat;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ChatTagsTest {
 
@@ -28,11 +29,20 @@ class ChatTagsTest {
     }
 
     @Test
-    void placeholdersFollowTheUltraRule() {
-        assertEquals("<#71C7FF>", ChatPlaceholders.resolve("chat_color", "<#71C7FF>", "<gold>", false));
-        assertEquals("", ChatPlaceholders.resolve("ultra_color", "<#71C7FF>", "<gold>", false));
-        assertEquals("<gold>", ChatPlaceholders.resolve("ULTRA_COLOR", null, "<gold>", true));
-        assertEquals("", ChatPlaceholders.resolve("ultra_color", null, "<click:x>", true));
-        assertEquals("", ChatPlaceholders.resolve("other", "<red>", "<red>", true));
+    void theChatColorPlaceholderIsOnlyAColor() {
+        assertEquals("<#71C7FF>", ChatPlaceholders.resolve("CHAT_COLOR", "<#71C7FF>"));
+        assertEquals("", ChatPlaceholders.resolve("chat_color", "<click:x>"));
+        assertEquals("", ChatPlaceholders.resolve("other", "<red>"));
+    }
+
+    @Test
+    void theEquippedUltraTagReplacesOnlyTheUltraGlyph() {
+        assertEquals("<white>\uA49B <#C58CF0>Nome", UltraTags.swap("<white>\uA493 <#C58CF0>Nome", UltraTags.glyph("\uA49B")));
+        assertEquals("\uA499", UltraTags.swap("\uA49C", "\uA499"));
+        assertEquals("\uA490 Nome", UltraTags.swap("\uA490 Nome", "\uA49B"));
+        assertEquals("\uA494", UltraTags.swap("\uA494", UltraTags.glyph("<gold>")));
+        assertNull(UltraTags.glyph("ultra"));
+        assertEquals("ultra", UltraTags.id('\uA493'));
+        assertEquals("ultra9", UltraTags.id('\uA49C'));
     }
 }

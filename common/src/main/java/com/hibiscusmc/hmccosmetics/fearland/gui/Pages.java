@@ -5,6 +5,7 @@ import br.fearland.paper.dialog.Sheet;
 import br.fearland.paper.dialog.TextWidth;
 import br.fearland.paper.dialog.Widgets;
 
+import com.hibiscusmc.hmccosmetics.fearland.chat.UltraTags;
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
@@ -251,11 +252,41 @@ final class Pages {
     /** The example line of a message cosmetic, wrapped and centered, from {@code y}; its description when there is none. */
     static void chatLine(Painter p, CatalogEntry e, int y, int left, int right, int rows) {
         Component sample = p.snap.chat(e.id());
-        if (sample != null) {
+        if (sample != null && e.category() == com.hibiscusmc.hmccosmetics.fearland.model.Category.TAG_ULTRA) {
+            ultraLine(p, flatten(sample), y, left, right);
+        } else if (sample != null) {
             p.chat(y, left, right, flatten(sample), rows);
         } else {
             List<String> lines = TextWidth.lines(e.description().isBlank() ? e.name() : e.description(), right - left, false, rows);
             for (int i = 0; i < lines.size(); i++) p.sheet.centerAt(y + i * 9, left, right, lines.get(i), F_TEXT2);
+        }
+    }
+
+    /**
+     * The Ultra sample: the dialog's text fonts have no pack glyphs, so the real tag is a piece of
+     * {@code fearland:cosmetics_ultra}, beside the name, or above it where the two do not fit.
+     */
+    private static void ultraLine(Painter p, List<Painter.Seg> segs, int y, int left, int right) {
+        char glyph = UltraTags.DEFAULT;
+        StringBuilder name = new StringBuilder();
+        for (Painter.Seg seg : segs) {
+            for (char c : seg.text().toCharArray()) {
+                if (UltraTags.is(c)) glyph = c;
+                else name.append(c);
+            }
+        }
+        String id = "tag_" + UltraTags.id(glyph);
+        DialogArt tags = GuiArt.ultraTags();
+        int tag = tags.width(id);
+        List<Painter.Seg> text = List.of(new Painter.Seg(name.toString().strip(), net.kyori.adventure.text.format.NamedTextColor.WHITE, false));
+        int w = Painter.width(text);
+        if (tag + 4 + w <= right - left) {
+            int x = left + (right - left - tag - 4 - w) / 2;
+            p.sheet.pieceAt(y - 1, x, tags, id);
+            p.chat(y, x + tag + 4, x + tag + 4 + w, text, 1);
+        } else {
+            p.sheet.pieceAt(y - 1, left + (right - left - tag) / 2, tags, id);
+            p.chat(y + 12, left, right, text, 1);
         }
     }
 

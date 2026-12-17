@@ -5,6 +5,7 @@ import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.fearland.chat.ChatTags;
+import com.hibiscusmc.hmccosmetics.fearland.chat.UltraTags;
 import com.hibiscusmc.hmccosmetics.fearland.message.JoinMessageFeature;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.Group;
@@ -17,14 +18,11 @@ import org.jetbrains.annotations.NotNull;
 /**
  * The preview of the chat categories: no NPC, the player gets the formatted sample in their own chat (only them).
  * Cor do chat: {@code Nome: Olá, FearLand!} in the color; entrada/saída: the message with their name; Cor da tag Ultra: the
- * tag in the color. Texts can be overridden under {@code fearland.yml > preview.messages} (MiniMessage).
+ * real tag glyph of the pack before their name. Texts can be overridden under {@code fearland.yml > preview.messages} (MiniMessage).
  */
 public final class ChatPreview {
 
     private static final String SAMPLE = "Olá, FearLand!";
-
-    /** The Ultra tag of the pack (nexo glyph {@code ultra}, the LuckPerms prefix of the group). */
-    private static final char ULTRA_GLYPH = '\uA493';
 
     private ChatPreview() {
     }
@@ -45,14 +43,22 @@ public final class ChatPreview {
     }
 
     public static @NotNull Component sample(@NotNull Player player, @NotNull Category category, @NotNull Cosmetic cosmetic) {
-        String raw = cosmetic instanceof FearlandCosmetic fc ? fc.node(category == Category.ENTRADA || category == Category.SAIDA ? "message" : "color").getString() : null;
+        String key = switch (category) {
+            case ENTRADA, SAIDA -> "message";
+            case TAG_ULTRA -> "tag";
+            default -> "color";
+        };
+        String raw = cosmetic instanceof FearlandCosmetic fc ? fc.node(key).getString() : null;
         MiniMessage mm = MiniMessage.miniMessage();
         return switch (category) {
             case ENTRADA, SAIDA -> raw == null || raw.isBlank() ? Component.empty() : JoinMessageFeature.render(player, raw);
             case CORES_CHAT -> mm.deserialize("<white><name><#848c94>: </#848c94>" + ChatTags.open(raw) + "<text>",
                 Placeholder.unparsed("name", player.getName()), Placeholder.unparsed("text", SAMPLE));
-            case TAG_ULTRA -> mm.deserialize(ChatTags.open(raw) + "<font:minecraft:default>" + ULTRA_GLYPH + "</font> <white><name>",
-                Placeholder.unparsed("name", player.getName()));
+            case TAG_ULTRA -> {
+                String glyph = UltraTags.glyph(raw);
+                yield mm.deserialize("<white><font:minecraft:default>" + (glyph == null ? UltraTags.DEFAULT : glyph) + "</font> <name>",
+                    Placeholder.unparsed("name", player.getName()));
+            }
             default -> Component.empty();
         };
     }

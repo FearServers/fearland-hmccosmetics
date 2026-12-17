@@ -173,8 +173,7 @@ final class Painter {
         TextColor own = c.color() != null ? c.color() : color;
         TextDecoration.State b = c.decoration(TextDecoration.BOLD);
         boolean isBold = b == TextDecoration.State.NOT_SET ? bold : b == TextDecoration.State.TRUE;
-        // the dialog's fonts have no pack glyphs: the Ultra tag of the chat sample (preview/ChatPreview) is written out
-        if (c instanceof TextComponent t && !t.content().isEmpty()) out.add(new Seg(t.content().replace("\uA493", "ULTRA"), own, isBold));
+        if (c instanceof TextComponent t && !t.content().isEmpty()) out.add(new Seg(t.content(), own, isBold));
         for (Component child : c.children()) walk(child, own, isBold, out);
     }
 

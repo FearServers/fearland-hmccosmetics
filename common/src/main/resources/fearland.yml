@@ -34,7 +34,7 @@ collections:
 economy:
   currency: cash
 
-# Permission of VIP Ultra: required to wear a "Cor da tag Ultra" and for %fearlandcosmetics_ultra_color%.
+# Permission of VIP Ultra: required to wear a "Cor da tag Ultra" and for it to replace the Ultra tag.
 ultra-permission: group.ultra
 
 # Preset slots 1 and 2 are free; 3 and 4 are bought once.

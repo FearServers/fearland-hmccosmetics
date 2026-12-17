@@ -1,0 +1,94 @@
+# Gatilhos reais dos cosméticos de efeito com bots (sem capturas): a prova é o servidor a contar as entidades
+# (os efeitos são item/block/text displays reais, marcados e nunca persistidos).
+server: smp
+players: 4
+plugins: packetevents, Nexo, PlaceholderAPI, LuckPerms
+- section: Preparar
+- console: gamemode survival @a
+- console: tp @bot 0.5 -60 0.5
+- console: tp @bot2 2.5 -60 0.5
+- console: tp @bot3 12.5 -60 0.5
+- console: tp @bot4 -12.5 -60 0.5
+- console: clear @a
+- console: give @bot netherite_sword
+- sleep: 2000
+- console: execute unless entity @e[type=item_display] run say FX_LIMPO
+- expectLog: FX_LIMPO
+- section: Aura conta certo e não duplica
+- console: cosmetic apply aura_pizza @bot3
+- sleep: 2000
+- console: execute if entity @e[type=item_display]
+- expectLog: "count: 4$"
+- console: cosmetic apply aura_pizza @bot3
+- sleep: 2000
+- console: execute if entity @e[type=item_display]
+- expectLog: "count: 4$"
+- desconectar: {jogador: "@bot3"}
+- sleep: 2000
+- console: execute unless entity @e[type=item_display] run say FX_SAIU
+- expectLog: FX_SAIU
+- reconectar: {jogador: "@bot3"}
+- sleep: 4000
+- console: execute if entity @e[type=item_display]
+- expectLog: "count: 4$"
+- console: tp @bot3 40.5 -60 40.5
+- sleep: 2000
+- console: execute if entity @e[type=item_display]
+- expectLog: "count: 4$"
+- console: cosmetic unapply all @bot3
+- sleep: 1500
+- console: execute unless entity @e[type=item_display] run say FX_TIRADO
+- expectLog: FX_TIRADO
+- section: Kill real
+- console: cosmetic apply kill_404 @bot
+- fight: {vitima: "@bot2", maxSecs: 60}
+- console: execute if entity @e[type=item_display] run say FX_KILL
+- expectLog: FX_KILL
+- respawn: {jogador: "@bot2"}
+- sleep: 4000
+- console: execute unless entity @e[type=item_display] run say FX_KILL_FIM
+- expectLog: FX_KILL_FIM
+- console: cosmetic unapply all @bot
+- section: Morte real
+- console: tp @bot 0.5 -60 0.5
+- console: tp @bot2 2.5 -60 0.5
+- console: cosmetic apply morte_lapide @bot2
+- sleep: 1500
+- fight: {vitima: "@bot2", maxSecs: 60}
+- console: execute if entity @e[type=!player,type=!item,type=!experience_orb] run say FX_MORTE
+- expectLog: FX_MORTE
+- respawn: {jogador: "@bot2"}
+- sleep: 6000
+- console: cosmetic unapply all @bot2
+- section: Salto real
+- console: execute unless entity @e[type=!player,type=!item,type=!experience_orb] run say FX_SEM_SALTO
+- expectLog: FX_SEM_SALTO
+- console: cosmetic apply salto_portal @bot4
+- sleep: 1500
+# o walk do bot vai a saltar: cada salto é um PlayerJumpEvent do cliente
+- walk: {x: -12.5, z: 9.5, jogador: "@bot4", timeoutMs: 20000}
+- console: execute if entity @e[type=!player,type=!item,type=!experience_orb] run say FX_SALTO
+- expectLog: FX_SALTO
+- console: cosmetic unapply all @bot4
+- section: Quatro jogadores com aura e rastro
+- console: cosmetic apply aura_pizza @bot
+- console: cosmetic apply aura_pizza @bot2
+- console: cosmetic apply aura_pizza @bot3
+- console: cosmetic apply aura_pizza @bot4
+- console: cosmetic apply rastro_pizza @bot
+- console: cosmetic apply rastro_pizza @bot2
+- sleep: 2000
+- console: execute if entity @e[type=item_display]
+- expectLog: "count: 16$"
+- walk: {x: 8.5, z: 8.5, timeoutMs: 20000}
+- walk: {x: -8.5, z: 8.5, timeoutMs: 20000}
+- walk: {x: 0.5, z: 0.5, timeoutMs: 20000}
+- sleep: 3000
+- console: spark tps
+- console: cosmetic unapply all @bot
+- console: cosmetic unapply all @bot2
+- console: cosmetic unapply all @bot3
+- console: cosmetic unapply all @bot4
+- sleep: 3000
+- console: execute unless entity @e[type=item_display] run say FX_FIM
+- expectLog: FX_FIM
