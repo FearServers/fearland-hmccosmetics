@@ -35,6 +35,13 @@ final class FakeCosmetics implements CosmeticsService {
     final Map<Category, List<CatalogEntry>> catalog = new LinkedHashMap<>();
     final Map<String, OwnState> states = new LinkedHashMap<>();
     long balance = 12_345;
+    /** Empty unless a test sets it: then the Coleção shows its selector. */
+    final Map<String, String> collections = new LinkedHashMap<>();
+
+    @Override
+    public @NotNull Map<String, String> collections() {
+        return collections;
+    }
     boolean ultra = false;
     List<PresetView> presets = new ArrayList<>();
     Showcase showcase;
