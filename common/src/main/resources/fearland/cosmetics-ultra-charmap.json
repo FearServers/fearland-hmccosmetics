@@ -1,0 +1,86 @@
+{
+  "font": "fearland:cosmetics_ultra",
+  "shifted": true,
+  "glyphs": {
+    "tag_ultra": {
+      "char": "\ua493",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra1": {
+      "char": "\ua494",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra2": {
+      "char": "\ua495",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra3": {
+      "char": "\ua496",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra4": {
+      "char": "\ua497",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra5": {
+      "char": "\ua498",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra6": {
+      "char": "\ua499",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra7": {
+      "char": "\ua49a",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra8": {
+      "char": "\ua49b",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_ultra9": {
+      "char": "\ua49c",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    }
+  },
+  "spaces": {
+    "-1": "\ue200",
+    "1": "\ue210",
+    "-2": "\ue201",
+    "2": "\ue211",
+    "-4": "\ue202",
+    "4": "\ue212",
+    "-8": "\ue203",
+    "8": "\ue213",
+    "-16": "\ue204",
+    "16": "\ue214",
+    "-32": "\ue205",
+    "32": "\ue215",
+    "-64": "\ue206",
+    "64": "\ue216",
+    "-128": "\ue207",
+    "128": "\ue217",
+    "-256": "\ue208",
+    "256": "\ue218"
+  }
+}

@@ -26,6 +26,20 @@ final class GuiArt {
         }
     }
 
+    private static DialogArt ultraTags;
+
+    /** The real Ultra tags as pieces ({@code fearland:cosmetics_ultra}; fearland-server {@code nexo/source/cosmeticos_ultra}). */
+    static synchronized @NotNull DialogArt ultraTags() {
+        if (ultraTags == null) {
+            try (Reader reader = resource("/fearland/cosmetics-ultra-charmap.json")) {
+                ultraTags = DialogArt.loadPieces(reader);
+            } catch (IOException e) {
+                throw new IllegalStateException("could not read the Ultra tags charmap", e);
+            }
+        }
+        return ultraTags;
+    }
+
     static Reader resource(String path) {
         InputStream in = Objects.requireNonNull(GuiArt.class.getResourceAsStream(path), path + " missing from the jar");
         return new InputStreamReader(in, StandardCharsets.UTF_8);
