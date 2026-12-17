@@ -84,13 +84,16 @@ public final class EffectSequence {
         }
     }
 
+    private static final java.util.Map<java.util.UUID, Integer> EMISSIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * A trail emission of {@code wearer} at {@code anchor} (their position: its yaw orients footprints). A delayed step
      * is dropped when {@code alive} turns false (the trail was taken off or swapped meanwhile).
      */
     public void playBehind(@NotNull Plugin plugin, @NotNull Location anchor, @NotNull Player wearer,
                            @NotNull BooleanSupplier alive) {
-        playTrail(plugin, anchor, wearer, null, EffectDisplays.Budget.sequence(), alive);
+        int emission = EMISSIONS.merge(wearer.getUniqueId(), 1, Integer::sum);
+        playTrail(plugin, anchor, wearer, null, EffectDisplays.Budget.sequence().countingFrom(emission & 1), alive);
     }
 
     /** The same emission for a preview: seen by {@code viewer} only, with the same per-wearer cap. */

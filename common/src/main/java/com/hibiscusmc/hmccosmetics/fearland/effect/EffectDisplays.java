@@ -61,6 +61,8 @@ public final class EffectDisplays {
         /** Whose cosmetic is playing, for the viewers' preferences; null: nobody's. */
         private final @Nullable UUID owner;
         private final java.util.List<Entity> spawned = new java.util.ArrayList<>();
+        /** Where this playback's displays count from, so "reduzida" also thins one-display trail emissions. */
+        private int firstOrdinal;
 
         public Budget(int left) {
             this(left, null);
@@ -77,6 +79,11 @@ public final class EffectDisplays {
 
         public static Budget sequence(@Nullable UUID owner) {
             return new Budget(PER_SEQUENCE, owner);
+        }
+
+        Budget countingFrom(int ordinal) {
+            firstOrdinal = ordinal;
+            return this;
         }
 
         @Nullable UUID owner() {
@@ -159,7 +166,7 @@ public final class EffectDisplays {
             });
         };
         if (display == null) return;
-        int ordinal = budget.spawned.size();
+        int ordinal = budget.firstOrdinal + budget.spawned.size();
         track(display, wearer == null ? null : wearer.getUniqueId());
         budget.spawned.add(display);
         if (only != null) {

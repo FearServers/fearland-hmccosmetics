@@ -66,6 +66,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private final Supplier<CosmeticStore> store;
     private final EconomyGateway economy;
     private final ExecutorService executor;
+    private final java.util.Map<UUID, ViewerPrefs.Prefs> unsaved = new java.util.concurrent.ConcurrentHashMap<>();
     private final ExecutorService purchaseExecutor;
     private final Supplier<Instant> clock;
     private final Ownership ownership = new Ownership();
@@ -133,8 +134,12 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         ViewerPrefs.set(uuid, prefs);
         CosmeticStore db = store.get();
         if (!db.available()) return CompletableFuture.completedFuture(false);
+        unsaved.put(uuid, prefs);
         return CompletableFuture.supplyAsync(() -> {
-            db.saveSettings(uuid, prefs);
+            synchronized (unsaved) { // two quick changes: the writes are serial and the latest wins
+                ViewerPrefs.Prefs latest = unsaved.remove(uuid);
+                if (latest != null) db.saveSettings(uuid, latest);
+            }
             return true;
         }, executor).exceptionally(error -> {
             log.warning("Effect preferences of " + uuid + " not saved: " + error.getMessage());
