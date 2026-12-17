@@ -127,7 +127,7 @@ final class CollectionPage {
         s.centerAt(Pages.TOP + 6, Pages.LEFT + 4, Pages.LEFT + CAT_PANEL_W - 4,
                 Texts.t("gui.colecao.progresso", p.snap.collection().owned(), p.snap.collection().total()), TEXT2);
         Widgets.button(s, CAT_Y, CAT_X, CAT_W, Widgets.Button.of(Widgets.Tone.VERDE, CAT_H), Texts.t("gui.colecao.equipar-colecao"),
-                (player, view) -> p.actions.equipCollection(player, p.state, open), p.hint("equipar-colecao"));
+                p.click(player -> p.actions.equipCollection(player, p.state, open)), p.hint("equipar-colecao"));
         List<String> ids = List.copyOf(p.snap.collections().keySet());
         int pages = Math.max(1, (ids.size() + CAT_PER_PAGE - 1) / CAT_PER_PAGE);
         int page = Math.min(p.state.categoryPage(), pages - 1);
