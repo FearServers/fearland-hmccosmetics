@@ -25,6 +25,9 @@ public interface Actions {
 
     void applyPreset(@NotNull Player player, @NotNull GuiState state, int slot);
 
+    /** Equips what the player may use of a collection. */
+    default void equipCollection(@NotNull Player player, @NotNull GuiState state, @NotNull String collection) {}
+
     /** Does nothing; for layout tests. */
     Actions NONE = new Actions() {
         @Override

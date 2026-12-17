@@ -34,7 +34,7 @@ import java.util.UUID;
  * {@code min-distance} (default 0.5) since the last emission; nothing while standing still. JUMP: Paper's
  * {@link PlayerJumpEvent} ({@code trigger: jump}, default) or the landing after it ({@code trigger: land},
  * {@link LandTracker}); visual only. Both accept {@code effect} or {@code effects}. Previews call
- * {@code EffectCatalog.sequence(cosmetic).playAt(plugin, location, viewers)} on each emission (the location's yaw
+ * {@code EffectSequence.previewBehind} on each emission (the location's yaw
  * orients footprints).
  *
  * <p>Nothing of a trail outlives what produced it: its displays are removed on unequip and swap (HMCC's own remove
@@ -49,6 +49,8 @@ public final class TrailFeature implements FearlandFeature, Listener {
     private final CosmeticCache<Trail> trails = new CosmeticCache<>(cosmetic ->
         new Trail(EffectCatalog.sequence(cosmetic), Math.max(0.1, cosmetic.node("min-distance").getDouble(0.5))));
     private final Map<UUID, TrailThrottle> throttles = new HashMap<>();
+    /** Bumped whenever a wearer's trail is taken away, so its delayed steps never mix with the next one. */
+    private final Map<UUID, Integer> generations = new HashMap<>();
     private final LandTracker lands = new LandTracker();
     private static final Set<UUID> SUPPRESSED = new HashSet<>();
     private Plugin plugin;
@@ -77,6 +79,7 @@ public final class TrailFeature implements FearlandFeature, Listener {
     public void stop() {
         HandlerList.unregisterAll(this);
         throttles.clear();
+        generations.clear();
         lands.clear();
         SUPPRESSED.clear();
     }
@@ -84,6 +87,7 @@ public final class TrailFeature implements FearlandFeature, Listener {
     @Override
     public void reload() {
         throttles.clear();
+        generations.replaceAll((id, generation) -> generation + 1);
         EffectDisplays.clear();
         EffectCatalog.clear();
         trails.clear();
@@ -101,7 +105,10 @@ public final class TrailFeature implements FearlandFeature, Listener {
         Location to = event.getTo();
         TrailThrottle throttle = throttles.computeIfAbsent(player.getUniqueId(), id -> new TrailThrottle());
         if (throttle.step(to.getWorld(), to.getX(), to.getY(), to.getZ(), trail.minDistance())) {
-            trail.sequence().playBehind(plugin, behind(event.getFrom(), to), player);
+            UUID id = player.getUniqueId();
+            int generation = generations.computeIfAbsent(id, key -> 0);
+            trail.sequence().playBehind(plugin, behind(event.getFrom(), to), player,
+                () -> generations.getOrDefault(id, -1) == generation && !suppressed(id));
         }
     }
 
@@ -130,14 +137,14 @@ public final class TrailFeature implements FearlandFeature, Listener {
         FearlandCosmetic cosmetic = PlayerGate.worn(player, CosmeticSlot.JUMP);
         if (cosmetic == null) return;
         if (landTrigger(cosmetic)) lands.jumped(player.getUniqueId(), System.currentTimeMillis());
-        else EffectCatalog.sequence(cosmetic).playAt(plugin, event.getFrom());
+        else EffectCatalog.sequence(cosmetic).playAt(plugin, event.getFrom(), null, player.getUniqueId());
     }
 
     private void land(Player player, Location to) {
         @SuppressWarnings("deprecation") boolean onGround = player.isOnGround(); // client-claimed: enough for a visual
         if (!lands.landed(player.getUniqueId(), onGround, System.currentTimeMillis())) return;
         FearlandCosmetic cosmetic = PlayerGate.worn(player, CosmeticSlot.JUMP);
-        if (cosmetic != null && landTrigger(cosmetic)) EffectCatalog.sequence(cosmetic).playAt(plugin, to);
+        if (cosmetic != null && landTrigger(cosmetic)) EffectCatalog.sequence(cosmetic).playAt(plugin, to, null, player.getUniqueId());
     }
 
     /** {@code trigger: land} (else the default {@code jump}). */
@@ -184,6 +191,7 @@ public final class TrailFeature implements FearlandFeature, Listener {
 
     private void forget(UUID player) {
         throttles.remove(player);
+        generations.computeIfPresent(player, (id, generation) -> generation + 1);
         lands.forget(player);
         EffectDisplays.removeOwned(player);
     }

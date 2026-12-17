@@ -6,6 +6,7 @@ import org.bukkit.entity.Display;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -25,7 +26,17 @@ import java.util.Locale;
  *   billboard: fixed           # fixed|center|vertical|horizontal
  *   glow: "#ffd866"
  *   brightness: 15             # 0..15
+ *   offset: [0, 3, 0]          # start position relative to the anchor, blocks (+/-16)
+ *   rotate: [0, 0, 0]          # degrees pitch, yaw, roll (Minecraft signs: pitch+ looks down, yaw+ turns right)
+ *   orient: facing             # facing: offset [left, up, forward] and yaw follow the target; world: world axes
+ *   frames:                    # up to 8 keyframes; a missing field keeps the previous value
+ *     - { t: 10, offset: [0, 0.2, 0], rotate: [0, 0, 0], scale: 2.0 }
  * </pre>
+ * {@code t} is the tick (from the spawn) at which the state is reached; the client interpolates, one transformation
+ * update per keyframe (it takes the short way round, so keep each step under 180 degrees). With {@code frames},
+ * {@code rise}, {@code spin} and {@code to-scale} are ignored and {@code fade} only fades text. Without {@code orient},
+ * a display with offset, rotate or frames is {@code world} (or {@code facing} with {@code follow-yaw}); any other keeps
+ * its random or followed yaw. With a non-fixed billboard x and z of the offset are relative to the viewer's camera.
  * Trails and sequences may also vary and fade each spawn:
  * <pre>
  *   texts: ["6", "7"]          # or items: [...]; one is picked at random (instead of text/item)
@@ -42,13 +53,24 @@ public record DisplaySpec(@NotNull Type type, @Nullable String item, @Nullable S
                           float @NotNull [] scale, float @NotNull [] toScale, double rise, double spin, int life,
                           @NotNull Display.Billboard billboard, @Nullable Color glow, int brightness,
                           @NotNull List<String> variants, double @NotNull [] scatter, double scaleRandom, double roll,
-                          boolean followYaw, boolean fade, int flicker) {
+                          boolean followYaw, boolean fade, int flicker,
+                          float @NotNull [] offset, float @NotNull [] rotate, @Nullable Orient orient,
+                          @NotNull List<Frame> frames) {
 
     public static final int MIN_LIFE = 5;
     public static final int MAX_LIFE = 100;
     public static final double MAX_SPIN = 1440;
 
+    public static final int MAX_FRAMES = 8;
+    public static final double MAX_OFFSET = 16;
+
     public enum Type { ITEM, BLOCK, TEXT }
+
+    public enum Orient { FACING, WORLD }
+
+    /** The complete state at tick {@code t} (inherited values already filled in). */
+    public record Frame(int t, float @NotNull [] offset, float @NotNull [] rotate, float @NotNull [] scale) {
+    }
 
     /** Null when absent. Missing content for the type throws (the step is skipped with a warning). */
     public static @Nullable DisplaySpec parse(@NotNull ConfigurationNode node) {
@@ -74,14 +96,51 @@ public record DisplaySpec(@NotNull Type type, @Nullable String item, @Nullable S
         String glowText = node.node("glow").getString();
         Color glow = glowText == null ? null : Color.fromRGB(Integer.parseInt(glowText.replace("#", ""), 16));
         int brightness = node.node("brightness").virtual() ? -1 : Math.max(0, Math.min(15, node.node("brightness").getInt(15)));
+        float[] offset = triple(node.node("offset"), new float[3], MAX_OFFSET);
+        float[] rotate = triple(node.node("rotate"), new float[3], MAX_SPIN);
+        List<Frame> frames = frames(node.node("frames"), offset, rotate, scale);
+        boolean posed = !node.node("offset").virtual() || !node.node("rotate").virtual() || !frames.isEmpty();
+        boolean followYaw = node.node("follow-yaw").getBoolean(false);
+        String orientText = node.node("orient").getString();
+        Orient orient = orientText != null ? Orient.valueOf(orientText.toUpperCase(Locale.ROOT))
+            : posed ? (followYaw ? Orient.FACING : Orient.WORLD) : null;
         return new DisplaySpec(type, item, block, text, scale, toScale,
             Math.max(-8, Math.min(8, node.node("rise").getDouble(0))),
             Math.max(-MAX_SPIN, Math.min(MAX_SPIN, node.node("spin").getDouble(0))),
             Math.max(MIN_LIFE, Math.min(MAX_LIFE, node.node("life").getInt(30))),
             Display.Billboard.valueOf(node.node("billboard").getString(type == Type.TEXT ? "center" : "fixed").toUpperCase(Locale.ROOT)),
             glow, brightness, variants, scatter, Math.max(0, Math.min(0.9, node.node("scale-random").getDouble(0))),
-            Math.max(0, Math.min(180, node.node("roll").getDouble(0))), node.node("follow-yaw").getBoolean(false),
-            node.node("fade").getBoolean(false), Math.max(0, Math.min(MAX_LIFE, node.node("flicker").getInt(0))));
+            Math.max(0, Math.min(180, node.node("roll").getDouble(0))), followYaw,
+            node.node("fade").getBoolean(false), Math.max(0, Math.min(MAX_LIFE, node.node("flicker").getInt(0))),
+            offset, rotate, orient, frames);
+    }
+
+    /** At most {@value #MAX_FRAMES} keyframes with strictly increasing {@code t} (1..100); others throw. */
+    private static List<Frame> frames(ConfigurationNode node, float[] offset, float[] rotate, float[] scale) {
+        List<? extends ConfigurationNode> list = node.childrenList();
+        if (list.size() > MAX_FRAMES) throw new IllegalArgumentException("display.frames has more than " + MAX_FRAMES);
+        List<Frame> frames = new ArrayList<>(list.size());
+        int previous = 0;
+        for (ConfigurationNode child : list) {
+            int t = Math.min(MAX_LIFE, child.node("t").getInt(0));
+            if (t <= previous) throw new IllegalArgumentException("display.frames: t must be 1.." + MAX_LIFE + " and increase");
+            previous = t;
+            offset = triple(child.node("offset"), offset, MAX_OFFSET);
+            rotate = triple(child.node("rotate"), rotate, MAX_SPIN);
+            if (!child.node("scale").virtual()) scale = vector(child.node("scale"), scale[0]);
+            frames.add(new Frame(t, offset, rotate, scale));
+        }
+        return List.copyOf(frames);
+    }
+
+    /** A list of 3 numbers clamped to +/-{@code max}; {@code previous} when absent. */
+    private static float[] triple(ConfigurationNode node, float[] previous, double max) {
+        if (node.virtual()) return previous;
+        List<? extends ConfigurationNode> list = node.childrenList();
+        if (list.size() != 3) throw new IllegalArgumentException("display offset and rotate need [a, b, c]");
+        float[] out = new float[3];
+        for (int i = 0; i < 3; i++) out[i] = (float) Math.max(-max, Math.min(max, list.get(i).getDouble()));
+        return out;
     }
 
     private static void require(String value, String key) {

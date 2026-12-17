@@ -238,6 +238,29 @@ class GuiLayoutTest {
     }
 
     @Test
+    void theCollectionViewFitsAndOnlyShowsItsCosmetics() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        for (int i = 1; i <= 12; i++) fake.collections.put("c" + i, i == 2 ? "Uma coleção de nome muito comprido" : "Coleção " + i);
+        for (List<CatalogEntry> list : fake.catalog.values()) {
+            for (int i = 0; i < list.size() && i < 12; i++) {
+                CatalogEntry e = list.get(i);
+                list.set(i, new CatalogEntry(e.id(), e.category(), e.name(), e.rarity(), e.price(), e.origin(), e.description(), "c" + (i + 1)));
+            }
+        }
+        assertSound(draw(fake, GuiState.of(Tab.COLECAO)), "categories with the selector");
+        for (boolean only : new boolean[]{false, true}) {
+            for (int page = 0; page < 3; page++) {
+                GuiState state = GuiState.of(Tab.COLECAO).withCollection("c2").withOnlyOwned(only).withPage(page);
+                assertSound(draw(fake, state), "collection only=" + only + " page " + page);
+                Snapshot snap = Snapshot.collect(fake, null, state, java.time.Instant.parse("2026-12-05T12:00:00Z"));
+                assertTrue(snap.cards().stream().allMatch(card -> "c2".equals(card.entry().collection())));
+                assertEquals(12, snap.collections().size());
+                assertEquals(Category.values().length, snap.collection().total());
+            }
+        }
+    }
+
+    @Test
     void theElevenCategoriesAreButtonsAndTheOpenOneIsNotClickable() {
         FakeCosmetics fake = new FakeCosmetics(14);
         Sheet sheet = draw(fake, GuiState.of(Tab.COLECAO).withCategory(Category.AURAS));

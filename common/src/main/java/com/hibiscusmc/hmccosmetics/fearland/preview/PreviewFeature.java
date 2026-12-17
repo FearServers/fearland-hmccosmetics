@@ -573,13 +573,25 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             aura.tick(npcAt);
         }
 
+        /** A budget this session discards when it ends. */
+        private EffectDisplays.Budget playback() {
+            EffectDisplays.Budget budget = EffectDisplays.Budget.sequence();
+            playbacks.add(budget);
+            if (playbacks.size() > 64) playbacks.remove(); // long expired
+            return budget;
+        }
+
+        /** A trail emission exactly like a worn one, for the owner only. */
+        private void trailStep(Location at) {
+            if (fearland == null) return;
+            EffectCatalog.sequence(fearland).previewBehind(plugin, at, viewer, playback(), session::active);
+        }
+
         /** The cosmetic's own effect sequence at {@code at}, for the owner only; nothing of it outlives the session. */
         private void effect(Location at) {
             if (fearland == null) return;
             Location fixed = at.clone();
-            EffectDisplays.Budget budget = EffectDisplays.Budget.sequence();
-            playbacks.add(budget);
-            if (playbacks.size() > 64) playbacks.remove(); // long expired
+            EffectDisplays.Budget budget = playback();
             EffectCatalog.sequence(fearland).run(plugin, spec -> {
                 if (session.active()) spec.play(plugin, fixed, null, List.of(viewer), budget);
             });
@@ -614,7 +626,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             move(onCircle(tick * 0.18, 1.6));
             if (fearland != null && throttle.step(npcAt.getWorld(), npcAt.getX(), npcAt.getY(), npcAt.getZ(),
                 Math.max(0.1, fearland.node("min-distance").getDouble(0.5)))) {
-                effect(TrailFeature.behind(from, npcAt));
+                trailStep(TrailFeature.behind(from, npcAt));
             }
         }
 

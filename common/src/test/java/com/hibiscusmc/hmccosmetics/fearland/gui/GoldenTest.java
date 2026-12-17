@@ -101,7 +101,8 @@ class GoldenTest {
         }
         try (InputStream in = GoldenTest.class.getResourceAsStream("/golden/cosmetics-bodies.txt")) {
             List<String> expected = List.of(new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\r?\n"));
-            assertEquals(expected, now);
+            // the drawn lines are in the message: an intended change copies them into the resource
+            assertEquals(expected, now, () -> "drawn now:\n" + String.join("\n", now) + "\n:end\n");
         }
     }
 }

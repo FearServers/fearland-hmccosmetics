@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.store;
 
+import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import org.jetbrains.annotations.NotNull;
 
 import javax.sql.DataSource;
@@ -85,6 +86,36 @@ public final class JdbcCosmeticStore implements CosmeticStore {
                 + " ON CONFLICT (uuid) DO UPDATE SET name = EXCLUDED.name, seen_at = EXCLUDED.seen_at")) {
                 ps.setObject(1, player);
                 ps.setString(2, name);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public @NotNull java.util.Optional<ViewerPrefs.Prefs> settings(@NotNull UUID player) {
+        return query("settings of " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT effects, show_others FROM fearland_cosmetics_settings WHERE uuid = ?")) {
+                ps.setObject(1, player);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (!rs.next()) return java.util.Optional.empty();
+                    ViewerPrefs.Intensity intensity = ViewerPrefs.Intensity.byId(rs.getString(1));
+                    return java.util.Optional.of(new ViewerPrefs.Prefs(
+                        intensity == null ? ViewerPrefs.Intensity.COMPLETA : intensity, rs.getBoolean(2)));
+                }
+            }
+        });
+    }
+
+    @Override
+    public void saveSettings(@NotNull UUID player, @NotNull ViewerPrefs.Prefs prefs) {
+        query("settings " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_settings (uuid, effects, show_others, updated_at)"
+                + " VALUES (?, ?, ?, now()) ON CONFLICT (uuid) DO UPDATE SET effects = EXCLUDED.effects,"
+                + " show_others = EXCLUDED.show_others, updated_at = EXCLUDED.updated_at")) {
+                ps.setObject(1, player);
+                ps.setString(2, prefs.intensity().id());
+                ps.setBoolean(3, prefs.showOthers());
                 ps.executeUpdate();
             }
             return null;

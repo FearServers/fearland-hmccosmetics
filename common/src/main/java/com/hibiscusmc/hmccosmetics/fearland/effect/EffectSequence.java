@@ -11,6 +11,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -82,32 +84,51 @@ public final class EffectSequence {
         }
     }
 
-    /** A trail emission of {@code wearer} at {@code anchor} (their position: its yaw orients footprints). */
-    public void playBehind(@NotNull Plugin plugin, @NotNull Location anchor, @NotNull Player wearer) {
+    private static final java.util.Map<java.util.UUID, Integer> EMISSIONS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * A trail emission of {@code wearer} at {@code anchor} (their position: its yaw orients footprints). A delayed step
+     * is dropped when {@code alive} turns false (the trail was taken off or swapped meanwhile).
+     */
+    public void playBehind(@NotNull Plugin plugin, @NotNull Location anchor, @NotNull Player wearer,
+                           @NotNull BooleanSupplier alive) {
+        int emission = EMISSIONS.merge(wearer.getUniqueId(), 1, Integer::sum);
+        playTrail(plugin, anchor, wearer, null, EffectDisplays.Budget.sequence().countingFrom(emission & 1), alive);
+    }
+
+    /** The same emission for a preview: seen by {@code viewer} only, with the same per-wearer cap. */
+    public void previewBehind(@NotNull Plugin plugin, @NotNull Location anchor, @NotNull Player viewer,
+                              @NotNull EffectDisplays.Budget budget, @NotNull BooleanSupplier alive) {
+        playTrail(plugin, anchor, viewer, List.of(viewer), budget, alive);
+    }
+
+    private void playTrail(Plugin plugin, Location anchor, Player wearer, @Nullable List<Player> only,
+                           EffectDisplays.Budget budget, BooleanSupplier alive) {
         if (steps.isEmpty()) return;
         Location fixed = anchor.clone();
-        EffectDisplays.Budget budget = EffectDisplays.Budget.sequence();
         run(plugin, spec -> {
-            if (wearer.isOnline() && wearer.getWorld() == fixed.getWorld()) {
-                spec.play(plugin, fixed, null, null, budget, wearer);
+            if (alive.getAsBoolean() && wearer.isOnline() && wearer.getWorld() == fixed.getWorld()) {
+                spec.play(plugin, fixed, null, only, budget, wearer);
             }
         });
     }
 
     /** Plays every step at a fixed anchor ({@code anchor} is copied: later delayed steps ignore its movement). */
     public void playAt(@NotNull Plugin plugin, @NotNull Location anchor) {
-        playAt(plugin, anchor, null);
+        playAt(plugin, anchor, null, null);
     }
 
     /**
      * Like {@link #playAt(Plugin, Location)}; a non-null {@code viewers} restricts particles, sounds and displays to
-     * those players (previews). Displays share one {@link EffectDisplays.Budget} per playback.
+     * those players (previews). {@code owner} is whose cosmetic plays, for the viewers' preferences. Displays share one
+     * {@link EffectDisplays.Budget} per playback.
      */
-    public void playAt(@NotNull Plugin plugin, @NotNull Location anchor, @Nullable Collection<? extends Player> viewers) {
+    public void playAt(@NotNull Plugin plugin, @NotNull Location anchor, @Nullable Collection<? extends Player> viewers,
+                       @Nullable UUID owner) {
         if (steps.isEmpty()) return;
         Location fixed = anchor.clone();
         List<Player> only = viewers == null ? null : List.copyOf(viewers);
-        EffectDisplays.Budget budget = EffectDisplays.Budget.sequence();
+        EffectDisplays.Budget budget = EffectDisplays.Budget.sequence(owner);
         run(plugin, spec -> spec.play(plugin, fixed, null, only, budget));
     }
 }

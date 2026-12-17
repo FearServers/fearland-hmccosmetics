@@ -19,6 +19,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import com.hibiscusmc.hmccosmetics.fearland.model.Group;
 import com.hibiscusmc.hmccosmetics.fearland.preview.ChatPreview;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService;
+import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore.RankRow;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
@@ -65,6 +66,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private final Supplier<CosmeticStore> store;
     private final EconomyGateway economy;
     private final ExecutorService executor;
+    private final java.util.Map<UUID, ViewerPrefs.Prefs> unsaved = new java.util.concurrent.ConcurrentHashMap<>();
     private final ExecutorService purchaseExecutor;
     private final Supplier<Instant> clock;
     private final Ownership ownership = new Ownership();
@@ -123,6 +125,26 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public void quit(@NotNull UUID uuid) {
         online.remove(uuid);
         ownership.forget(uuid);
+        ViewerPrefs.forget(uuid);
+    }
+
+    @Override
+    public @NotNull CompletableFuture<Boolean> effectPrefs(@NotNull Player player, @NotNull ViewerPrefs.Prefs prefs) {
+        UUID uuid = player.getUniqueId();
+        ViewerPrefs.set(uuid, prefs);
+        CosmeticStore db = store.get();
+        if (!db.available()) return CompletableFuture.completedFuture(false);
+        unsaved.put(uuid, prefs);
+        return CompletableFuture.supplyAsync(() -> {
+            synchronized (unsaved) { // two quick changes: the writes are serial and the latest wins
+                ViewerPrefs.Prefs latest = unsaved.remove(uuid);
+                if (latest != null) db.saveSettings(uuid, latest);
+            }
+            return true;
+        }, executor).exceptionally(error -> {
+            log.warning("Effect preferences of " + uuid + " not saved: " + error.getMessage());
+            return false;
+        });
     }
 
     public void shutdown() {
@@ -383,6 +405,51 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     }
 
     @Override
+    public @NotNull Map<String, String> collections() {
+        return FearlandSettings.get().collections();
+    }
+
+    @Override
+    public @NotNull CompletableFuture<Integer> equipCollection(@NotNull Player player, @NotNull String collection) {
+        CompletableFuture<Integer> done = new CompletableFuture<>();
+        Runnable apply = () -> {
+            try {
+                done.complete(equipCollectionNow(player, collection));
+            } catch (RuntimeException e) {
+                log.log(Level.WARNING, "Could not equip the collection " + collection + " of " + player.getName(), e);
+                done.complete(0);
+            }
+        };
+        if (Bukkit.isPrimaryThread()) apply.run();
+        else Bukkit.getScheduler().runTask(plugin, apply);
+        return done;
+    }
+
+    /** Main thread. What is already worn of the collection wins its category. */
+    private int equipCollectionNow(Player player, String collection) {
+        UUID uuid = player.getUniqueId();
+        CosmeticUser user = CosmeticUsers.getUser(uuid);
+        if (user == null) return 0;
+        List<String> ids = new ArrayList<>();
+        for (Category category : Category.values()) {
+            for (CatalogEntry entry : catalog(category)) {
+                if (!collection.equals(entry.collection())) continue;
+                if (equipped(player, entry)) ids.addFirst(entry.id());
+                else ids.add(entry.id());
+            }
+        }
+        int equipped = 0;
+        for (CatalogEntry entry : PresetPlan.compute(ids, this::entry, entry -> refusal(uuid, entry) == null).values()) {
+            Cosmetic cosmetic = Cosmetics.getCosmetic(entry.id());
+            if (cosmetic == null) continue;
+            if (!equipped(player, entry)) equip(user, entry, cosmetic);
+            equipped++;
+        }
+        sweep(player);
+        return equipped;
+    }
+
+    @Override
     public @NotNull CompletableFuture<Integer> applyPreset(@NotNull Player player, int slot) {
         CompletableFuture<Integer> done = new CompletableFuture<>();
         Runnable apply = () -> {
@@ -579,7 +646,11 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             Map<Integer, List<String>> presets = new HashMap<>(db.presets(uuid));
             Set<Integer> slots = db.unlockedSlots(uuid);
             ownership.put(uuid, new Ownership.Player(owned, presets, slots));
-            if (!online.contains(uuid)) ownership.forget(uuid); // left while the load was running
+            db.settings(uuid).ifPresent(prefs -> ViewerPrefs.set(uuid, prefs));
+            if (!online.contains(uuid)) { // left while the load was running
+                ownership.forget(uuid);
+                ViewerPrefs.forget(uuid);
+            }
         }, executor).thenRun(() -> {
             try {
                 // loaded: anything worn that is neither owned nor covered by .all comes off (stored equipment, lost permission)
