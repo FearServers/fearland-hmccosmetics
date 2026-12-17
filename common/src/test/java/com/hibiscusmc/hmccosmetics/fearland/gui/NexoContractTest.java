@@ -60,6 +60,28 @@ class NexoContractTest {
         assertEquals(List.of(), cut);
     }
 
+    /** A {@code tag} the code cannot read falls back to the default tag, and every color looks the same. */
+    @Test
+    void everyUltraColorOfTheServerNamesItsOwnTag() throws IOException {
+        Path fonts = fonts();
+        assumeTrue(fonts != null, "fearland-server not found: set FEARLAND_SERVER_DIR");
+        Path server = fonts.toAbsolutePath();
+        while (server != null && !Files.isDirectory(server.resolve("servers"))) server = server.getParent();
+        assertTrue(server != null, "no servers/ above " + fonts);
+        for (String name : new String[] {"lobby", "smp", "practice"}) {
+            Path yml = server.resolve("servers/" + name + "/plugins/HMCCosmetics/cosmetics/tag-ultra.yml");
+            Matcher m = Pattern.compile("(?m)^\\s+tag:\\s*\"?([^\"\\r\\n]+)\"?").matcher(Files.readString(yml));
+            List<String> glyphs = new ArrayList<>();
+            while (m.find()) {
+                String glyph = com.hibiscusmc.hmccosmetics.fearland.chat.UltraTags.glyph(m.group(1));
+                assertTrue(glyph != null, yml + ": unknown tag " + m.group(1));
+                glyphs.add(glyph);
+            }
+            assertTrue(glyphs.size() > 1, yml + ": no tags");
+            assertEquals(glyphs.size(), glyphs.stream().distinct().count(), yml + ": two colors share a tag");
+        }
+    }
+
     @Test
     void theUltraTagsAndTheFontsOfThePackAgree() throws IOException {
         Path fonts = fonts();
