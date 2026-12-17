@@ -67,6 +67,15 @@ public interface CosmeticStore {
      */
     @NotNull List<RankRow> totals(@NotNull java.util.Collection<String> catalogIds);
 
+    /** The player's effect preferences, or empty when never changed (the defaults). */
+    default @NotNull java.util.Optional<com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs.Prefs> settings(@NotNull UUID player) {
+        return java.util.Optional.empty();
+    }
+
+    default void saveSettings(@NotNull UUID player, @NotNull com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs.Prefs prefs) {
+        throw new StoreException("This store has no player settings", null);
+    }
+
     /** The shared admin state of the Vitrine, or empty when nobody ever changed it (automatic). */
     default @NotNull java.util.Optional<com.hibiscusmc.hmccosmetics.fearland.model.ShowcaseAdminState> showcaseAdmin() {
         throw new StoreException("This store has no Vitrine admin state", null);

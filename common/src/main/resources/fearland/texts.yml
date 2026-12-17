@@ -8,8 +8,18 @@ gui:
     iniciando: "Os cosméticos ainda estão iniciando."
     generico: "Algo deu errado. Tente de novo."
     previa: "A prévia não está disponível agora."
-    uso: "Uso: /{0} [loja|colecao|presets|top]"
+    uso: "Uso: /{0} [loja|colecao|presets|top|efeitos|outros]"
     so-jogador: "Só um jogador pode abrir os cosméticos."
+  efeitos:
+    uso: "Uso: /{0} efeitos <completa|reduzida|desativada>. Agora: {1}."
+    completa: "Efeitos de cosméticos completos."
+    reduzida: "Efeitos de cosméticos reduzidos."
+    desativada: "Efeitos de cosméticos desativados."
+    nao-salvou: "Não foi possível salvar. A escolha vale até você sair."
+  outros:
+    uso: "Uso: /{0} outros <mostrar|ocultar>. Agora: {1}."
+    mostrar: "Agora você vê os efeitos dos outros jogadores."
+    ocultar: "Os efeitos dos outros jogadores ficam ocultos para você."
   links:
     # A loja oficial de Cash: o mesmo endereço do /vip (links.cash de meus-vips.yml). Só https.
     cash: "https://fearland.com.br/loja"

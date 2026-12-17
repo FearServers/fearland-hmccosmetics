@@ -6,6 +6,7 @@ import br.fearland.paper.dialog.DialogScreen;
 
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.Permissions;
+import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import com.hibiscusmc.hmccosmetics.fearland.service.AdminCommands;
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Notice;
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
@@ -14,6 +15,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.EquipResult;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
 import com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsService;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -374,6 +376,21 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 sender.sendMessage(Texts.t("gui.erro.so-jogador"));
                 return true;
             }
+            if (args.length > 0 && args[0].equalsIgnoreCase("efeitos")) {
+                ViewerPrefs.Intensity intensity = ViewerPrefs.Intensity.byId(args.length > 1 ? args[1] : null);
+                ViewerPrefs.Prefs prefs = ViewerPrefs.get(player.getUniqueId());
+                if (intensity == null) say(player, NamedTextColor.GRAY, Texts.t("gui.efeitos.uso", label, prefs.intensity().id()));
+                else save(player, new ViewerPrefs.Prefs(intensity, prefs.showOthers()), Texts.t("gui.efeitos." + intensity.id()));
+                return true;
+            }
+            if (args.length > 0 && args[0].equalsIgnoreCase("outros")) {
+                ViewerPrefs.Prefs prefs = ViewerPrefs.get(player.getUniqueId());
+                String choice = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : "";
+                if (choice.equals("mostrar")) save(player, new ViewerPrefs.Prefs(prefs.intensity(), true), Texts.t("gui.outros.mostrar"));
+                else if (choice.equals("ocultar")) save(player, new ViewerPrefs.Prefs(prefs.intensity(), false), Texts.t("gui.outros.ocultar"));
+                else say(player, NamedTextColor.GRAY, Texts.t("gui.outros.uso", label, prefs.showOthers() ? "mostrar" : "ocultar"));
+                return true;
+            }
             Tab tab = Tab.LOJA;
             if (args.length > 0) {
                 Tab found = Tab.byId(args[0].toLowerCase(Locale.ROOT));
@@ -395,9 +412,28 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             }
             if (args.length == 1) {
                 for (Tab t : Tab.values()) if (t.id().startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(t.id());
+                for (String sub : List.of("efeitos", "outros")) if (sub.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(sub);
                 if ("admin".startsWith(args[0].toLowerCase(Locale.ROOT)) && sender.hasPermission(Permissions.ADMIN)) out.add("admin");
             }
+            if (args.length == 2) {
+                List<String> values = args[0].equalsIgnoreCase("efeitos") ? List.of("completa", "reduzida", "desativada")
+                    : args[0].equalsIgnoreCase("outros") ? List.of("mostrar", "ocultar") : List.of();
+                for (String value : values) if (value.startsWith(args[1].toLowerCase(Locale.ROOT))) out.add(value);
+            }
             return out;
+        }
+
+        private void save(Player player, ViewerPrefs.Prefs prefs, String done) {
+            CosmeticsService service = service(player);
+            if (service == null) return;
+            service.effectPrefs(player, prefs).thenAccept(saved -> Bukkit.getScheduler().runTask(plugin, () -> {
+                say(player, NamedTextColor.GREEN, done);
+                if (!saved) say(player, NamedTextColor.RED, Texts.t("gui.efeitos.nao-salvou"));
+            }));
+        }
+
+        private void say(Player player, NamedTextColor color, String text) {
+            player.sendMessage(net.kyori.adventure.text.Component.text(text, color));
         }
     }
 }

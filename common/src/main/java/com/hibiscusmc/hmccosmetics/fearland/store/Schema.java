@@ -31,7 +31,9 @@ public final class Schema {
             + " seen_at timestamptz NOT NULL DEFAULT now())",
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_showcase_admin (id smallint PRIMARY KEY CHECK (id = 1),"
             + " mode text NOT NULL DEFAULT 'auto', products text NOT NULL DEFAULT '', salt integer NOT NULL DEFAULT 0,"
-            + " changed_by text NOT NULL DEFAULT '', changed_at timestamptz NOT NULL DEFAULT now(), version bigint NOT NULL DEFAULT 0)"
+            + " changed_by text NOT NULL DEFAULT '', changed_at timestamptz NOT NULL DEFAULT now(), version bigint NOT NULL DEFAULT 0)",
+        "CREATE TABLE IF NOT EXISTS fearland_cosmetics_settings (uuid uuid PRIMARY KEY, effects text NOT NULL,"
+            + " show_others boolean NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())"
     );
 
     private Schema() {

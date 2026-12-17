@@ -19,6 +19,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import com.hibiscusmc.hmccosmetics.fearland.model.Group;
 import com.hibiscusmc.hmccosmetics.fearland.preview.ChatPreview;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService;
+import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore.RankRow;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
@@ -123,6 +124,22 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public void quit(@NotNull UUID uuid) {
         online.remove(uuid);
         ownership.forget(uuid);
+        ViewerPrefs.forget(uuid);
+    }
+
+    @Override
+    public @NotNull CompletableFuture<Boolean> effectPrefs(@NotNull Player player, @NotNull ViewerPrefs.Prefs prefs) {
+        UUID uuid = player.getUniqueId();
+        ViewerPrefs.set(uuid, prefs);
+        CosmeticStore db = store.get();
+        if (!db.available()) return CompletableFuture.completedFuture(false);
+        return CompletableFuture.supplyAsync(() -> {
+            db.saveSettings(uuid, prefs);
+            return true;
+        }, executor).exceptionally(error -> {
+            log.warning("Effect preferences of " + uuid + " not saved: " + error.getMessage());
+            return false;
+        });
     }
 
     public void shutdown() {
@@ -579,7 +596,11 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             Map<Integer, List<String>> presets = new HashMap<>(db.presets(uuid));
             Set<Integer> slots = db.unlockedSlots(uuid);
             ownership.put(uuid, new Ownership.Player(owned, presets, slots));
-            if (!online.contains(uuid)) ownership.forget(uuid); // left while the load was running
+            db.settings(uuid).ifPresent(prefs -> ViewerPrefs.set(uuid, prefs));
+            if (!online.contains(uuid)) { // left while the load was running
+                ownership.forget(uuid);
+                ViewerPrefs.forget(uuid);
+            }
         }, executor).thenRun(() -> {
             try {
                 // loaded: anything worn that is neither owned nor covered by .all comes off (stored equipment, lost permission)

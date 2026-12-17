@@ -41,6 +41,13 @@ public interface CosmeticsService {
     /** False when {@code fearland.yml > categories.<id>} turns the category off on this server. */
     boolean enabledHere(@NotNull Category category);
 
+    /** Applies the player's effect preferences now and saves them; completes false when they could not be saved. */
+    default @NotNull java.util.concurrent.CompletableFuture<Boolean> effectPrefs(@NotNull Player player,
+            @NotNull com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs.Prefs prefs) {
+        com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs.set(player.getUniqueId(), prefs);
+        return java.util.concurrent.CompletableFuture.completedFuture(false);
+    }
+
     // Collection
     @NotNull OwnState state(@NotNull Player player, @NotNull String cosmeticId);
 
