@@ -31,7 +31,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                        @NotNull List<PresetView> presets, @NotNull Map<String, CatalogEntry> known,
                        @Nullable Ranking ranking, @Nullable String nick, @Nullable Card detail,
                        @NotNull List<Card> equipped, @NotNull Map<String, String> collections,
-                       @NotNull Count collection) {
+                       @NotNull Count collection, @NotNull List<String> tagRanks) {
 
     public record Count(int owned, int total, boolean enabled) {}
 
@@ -60,6 +60,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
         List<Card> equipped = new ArrayList<>();
         Map<String, String> collections = new LinkedHashMap<>();
         int collectionOwned = 0, collectionTotal = 0;
+        List<String> tagRanks = List.of();
 
         switch (state.tab()) {
             case COLECAO -> {
@@ -82,6 +83,12 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                 });
                 List<CatalogEntry> shown = state.collection() == null ? visible(svc, player, svc.catalog(state.category()))
                         : all.stream().filter(e -> state.collection().equals(e.collection())).toList();
+                if (state.collection() == null && state.category() == Category.TAG_ULTRA) {
+                    tagRanks = shown.stream().map(CatalogEntry::tagRank).filter(java.util.Objects::nonNull).distinct().toList();
+                    if (state.tagRank() != null && tagRanks.contains(state.tagRank())) {
+                        shown = shown.stream().filter(e -> state.tagRank().equals(e.tagRank())).toList();
+                    }
+                }
                 for (CatalogEntry e : shown) {
                     OwnState own = svc.state(player, e.id());
                     if (state.collection() != null) {
@@ -119,6 +126,6 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
         }
         return new Snapshot(svc.balance(player), svc.currencySymbol(), svc.ultra(player), now, counts, cards,
                 Map.copyOf(chats), showcase, products, presets, known, state.ranking(), player == null ? null : player.getName(), detail, List.copyOf(equipped),
-                collections, new Count(collectionOwned, collectionTotal, true));
+                collections, new Count(collectionOwned, collectionTotal, true), tagRanks);
     }
 }

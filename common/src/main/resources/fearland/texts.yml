@@ -120,6 +120,7 @@ gui:
   colecao:
     equipados: "Equipados ({0})"
     progresso: "Coleção: {0}/{1}"
+    cargo: "Cargo: {0}"
     todos: "Todos"
     adquiridos: "Adquiridos"
     vazio-adquiridos: "Você ainda não adquiriu nada nesta categoria."

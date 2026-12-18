@@ -85,6 +85,7 @@ final class CollectionPage {
         }
         Sheet s = p.sheet;
         Card sel = selectedCard(p.snap, p.state);
+        if (p.snap.tagRanks().size() > 1) rankSelector(p);
         p.panel(Pages.LEFT, "v3_pn_ct");
         p.panel(CEN_X, "v3_pn_cen");
         p.panel(DEMO_X, "v3_pn_demo");
@@ -92,6 +93,20 @@ final class CollectionPage {
         else collections(p, p.state.collection());
         center(p, sel);
         detail(p, sel);
+    }
+
+    private static void rankSelector(Painter p) {
+        List<String> ranks = p.snap.tagRanks();
+        int index = p.state.tagRank() == null ? -1 : ranks.indexOf(p.state.tagRank());
+        String label = index < 0 ? Texts.t("gui.colecao.todos") : ranks.get(index).toUpperCase(Locale.ROOT);
+        int x = Pages.tabsEnd() + Pages.TAB_GAP;
+        int width = 140;
+        String previous = index < 0 ? ranks.getLast() : index == 0 ? null : ranks.get(index - 1);
+        String next = index + 1 == ranks.size() ? null : ranks.get(index + 1);
+        Pages.arrow(p, Pages.TAB_Y, x, "esq", p.go(p.state.withTagRank(previous)));
+        Pages.arrow(p, Pages.TAB_Y, x + width - Pages.ARROW, "dir", p.go(p.state.withTagRank(next)));
+        p.sheet.centerAt(Pages.TAB_Y + 5, x + Pages.ARROW, x + width - Pages.ARROW,
+                TextWidth.fit(Texts.t("gui.colecao.cargo", label), width - 2 * Pages.ARROW - 4, false), TEXT);
     }
 
     private static void categories(Painter p) {

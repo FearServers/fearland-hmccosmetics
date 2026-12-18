@@ -129,7 +129,7 @@ final class Pages {
 
     static final int ARROW = 18;
 
-    private static void arrow(Painter p, int y, int x, String side, @Nullable net.kyori.adventure.text.event.ClickEvent<?> click) {
+    static void arrow(Painter p, int y, int x, String side, @Nullable net.kyori.adventure.text.event.ClickEvent<?> click) {
         DialogArt ui = DialogArt.ui();
         Widgets.button(p.sheet, y, x, ARROW, Widgets.Button.of(Widgets.Tone.NEUTRO, ARROW), "", click, null);
         String icon = "ar_" + side + (click == null ? "_off" : "");

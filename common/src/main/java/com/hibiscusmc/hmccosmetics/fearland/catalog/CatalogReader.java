@@ -71,7 +71,9 @@ public final class CatalogReader {
         String description = config.node("description").getString("");
         String collection = config.node("collection").getString(""); // an unquoted 404 is read as its text
         collection = collection.isBlank() ? null : normalize(collection);
-        return new CatalogEntry(id, category, name, rarity, price, origin, description == null ? "" : description, collection);
+        String rank = category == Category.TAG_ULTRA ? config.node("rank").getString("ultra") : null;
+        return new CatalogEntry(id, category, name, rarity, price, origin, description == null ? "" : description,
+                collection, rank == null ? null : normalize(rank));
     }
 
     /** The {@code order} key (default {@link Integer#MAX_VALUE}: after the ordered ones, by id). */
