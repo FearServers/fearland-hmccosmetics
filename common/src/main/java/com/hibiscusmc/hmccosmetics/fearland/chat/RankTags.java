@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 /**
  * The rank tag variants of "Tags": the base glyph of a rank ({@code <rank>base} in the pack, U+A49F..U+A4B1, the
  * Obsidiana pill the text shader recognises) drawn in the exact color of a GLSL effect, which paints the whole pill.
- * A cosmetic names one with {@code rank: <id>} and {@code effect: "#RRGGBB"}.
+ * A cosmetic names one with {@code rank: <id>} and {@code tint: "#RRGGBB"} (not {@code effect}, which is the particle effect key).
  *
  * <p>Who may wear one: the ranks are in ladders (staff and VIP by default, {@code tag-ladders} in fearland.yml), highest
  * first. A player may wear the tags of the highest rank they hold in a ladder and of every rank below it in that ladder,
