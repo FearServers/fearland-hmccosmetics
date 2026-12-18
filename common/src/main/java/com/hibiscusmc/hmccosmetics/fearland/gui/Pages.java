@@ -268,26 +268,39 @@ final class Pages {
      */
     private static void ultraLine(Painter p, List<Painter.Seg> segs, int y, int left, int right) {
         char glyph = UltraTags.DEFAULT;
+        net.kyori.adventure.text.format.TextColor effect = null;
         StringBuilder name = new StringBuilder();
         for (Painter.Seg seg : segs) {
             for (char c : seg.text().toCharArray()) {
-                if (UltraTags.is(c)) glyph = c;
-                else name.append(c);
+                if (UltraTags.is(c)) {
+                    glyph = c;
+                } else if (com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.ofBase(c) != null) {
+                    glyph = c;
+                    effect = seg.color(); // the effect color paints the base glyph, as in chat
+                } else {
+                    name.append(c);
+                }
             }
         }
-        String id = "tag_" + UltraTags.id(glyph);
+        com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.Rank base = com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.ofBase(glyph);
+        String id = base != null ? "tag_" + base.id() + "base" : "tag_" + UltraTags.id(glyph);
         DialogArt tags = GuiArt.ultraTags();
         int tag = tags.width(id);
         List<Painter.Seg> text = List.of(new Painter.Seg(name.toString().strip(), net.kyori.adventure.text.format.NamedTextColor.WHITE, false));
         int w = Painter.width(text);
         if (tag + 4 + w <= right - left) {
             int x = left + (right - left - tag - 4 - w) / 2;
-            p.sheet.pieceAt(y - 1, x, tags, id);
+            tagAt(p, y - 1, x, tags, id, effect);
             p.chat(y, x + tag + 4, x + tag + 4 + w, text, 1);
         } else {
-            p.sheet.pieceAt(y - 1, left + (right - left - tag) / 2, tags, id);
+            tagAt(p, y - 1, left + (right - left - tag) / 2, tags, id, effect);
             p.chat(y + 12, left, right, text, 1);
         }
+    }
+
+    private static void tagAt(Painter p, int y, int x, DialogArt tags, String id, @Nullable net.kyori.adventure.text.format.TextColor effect) {
+        if (effect == null) p.sheet.pieceAt(y, x, tags, id);
+        else p.sheet.pieceAt(y, x, tags, id, effect);
     }
 
     /** What the action button of a cosmetic says and does, shared by the Loja, the Coleção and Ver mais. */
@@ -308,7 +321,8 @@ final class Pages {
     static @NotNull Action action(@NotNull Painter p, @NotNull Card sel) {
         CatalogEntry e = sel.entry();
         String id = e.id();
-        boolean ultraBlocked = e.category() == com.hibiscusmc.hmccosmetics.fearland.model.Category.TAG_ULTRA && !p.snap.ultra();
+        boolean ultraBlocked = e.category() == com.hibiscusmc.hmccosmetics.fearland.model.Category.TAG_ULTRA && !p.snap.ultra()
+                && com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rankOf(id) == null;
         return switch (sel.state()) {
             // Remover is its own operation (CDR-21): a stale click cannot equip it again
             case EQUIPPED -> new Action(Texts.t("gui.acao.remover"), null, player -> p.actions.unequip(player, p.state, id), Widgets.Tone.NEUTRO, Texts.t("gui.dica.remover-item"));

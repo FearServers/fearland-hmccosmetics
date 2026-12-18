@@ -266,7 +266,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             case CORES_CHAT -> "Cor do chat";
             case ENTRADA -> "Mensagem de entrada";
             case SAIDA -> "Mensagem de saída";
-            case TAG_ULTRA -> "Cor da tag Ultra";
+            case TAG_ULTRA -> "Tag";
             case KILL -> "Efeito de kill";
             case MORTE -> "Efeito de morte";
         };

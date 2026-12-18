@@ -1,5 +1,7 @@
 package com.hibiscusmc.hmccosmetics.fearland.service;
 
+import com.hibiscusmc.hmccosmetics.fearland.chat.RankTags;
+
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetics;
@@ -285,9 +287,25 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
 
     /** Why the player cannot wear the cosmetic right now, or null when they can. */
     private @Nullable EquipResult refusal(UUID player, CatalogEntry entry) {
-        boolean ultra = entry.category() == Category.TAG_ULTRA && ultra(player);
+        RankTags.Rank rank = entry.category() == Category.TAG_ULTRA ? RankTags.rankOf(entry.id()) : null;
+        // a rank tag variant is not an Ultra privilege: its rank decides, below
+        boolean ultra = entry.category() == Category.TAG_ULTRA && (rank != null || ultra(player));
         Player online = Bukkit.getPlayer(player);
-        return EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), allAccess(online), entry.category(), ultra);
+        EquipResult refused = EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), allAccess(online), entry.category(), ultra);
+        if (refused != null || rank == null) return refused;
+        return online != null && rankAllowed(online, rank) ? null : EquipResult.REQUIRES_RANK;
+    }
+
+    @Override
+    public boolean visible(@NotNull Player player, @NotNull CatalogEntry entry) {
+        if (entry.category() != Category.TAG_ULTRA) return true;
+        RankTags.Rank rank = RankTags.rankOf(entry.id());
+        return rank != null ? rankAllowed(player, rank) : ultra(player);
+    }
+
+    /** The player holds the rank or one above it in its ladder ({@code tag-ladders}). */
+    static boolean rankAllowed(@NotNull Player player, @NotNull RankTags.Rank rank) {
+        return RankTags.allowed(group -> player.hasPermission("group." + group), FearlandSettings.get().tagLadders()).contains(rank.id());
     }
 
     /** One per category: the other slots of the category (the three accessory slots) are cleared first. */

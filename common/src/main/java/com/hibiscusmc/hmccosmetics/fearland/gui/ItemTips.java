@@ -64,7 +64,7 @@ final class ItemTips implements Tips {
     static @NotNull List<TooltipCard.Row> rows(@NotNull Card card, @NotNull Snapshot snap) {
         CatalogEntry e = card.entry();
         OwnState state = card.state();
-        boolean needsUltra = e.category() == Category.TAG_ULTRA && !snap.ultra();
+        boolean needsUltra = e.category() == Category.TAG_ULTRA && !snap.ultra() && com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rankOf(e.id()) == null;
         List<TooltipCard.Row> rows = new ArrayList<>();
         if (state == OwnState.LOCKED) {
             rows.add(locked(e, snap));

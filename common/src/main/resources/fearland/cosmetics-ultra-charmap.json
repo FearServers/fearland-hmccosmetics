@@ -61,6 +61,78 @@
       "advance": 39,
       "height": 11,
       "ascent": 7
+    },
+    "tag_ultrabase": {
+      "char": "\ua49f",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_devbase": {
+      "char": "\ua4a0",
+      "advance": 27,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_gerentebase": {
+      "char": "\ua4a1",
+      "advance": 51,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_adminbase": {
+      "char": "\ua4a2",
+      "advance": 37,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_coordbase": {
+      "char": "\ua4a3",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_modbase": {
+      "char": "\ua4a4",
+      "advance": 27,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_suportebase": {
+      "char": "\ua4a5",
+      "advance": 51,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_staffbase": {
+      "char": "\ua4a6",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_promotorbase": {
+      "char": "\ua4ae",
+      "advance": 57,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_vipbase": {
+      "char": "\ua4af",
+      "advance": 27,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_mvpbase": {
+      "char": "\ua4b0",
+      "advance": 27,
+      "height": 11,
+      "ascent": 7
+    },
+    "tag_elitebase": {
+      "char": "\ua4b1",
+      "advance": 39,
+      "height": 11,
+      "ascent": 7
     }
   },
   "spaces": {

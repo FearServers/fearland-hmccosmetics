@@ -204,6 +204,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case REMOVED -> with(state, Texts.t("gui.aviso.removido", name), true);
             case NOT_OWNED -> with(state, Texts.t("gui.aviso.sem-cosmetico", name), false);
             case REQUIRES_ULTRA -> with(state, Texts.t("gui.aviso.ultra"), false);
+            case REQUIRES_RANK -> with(state, Texts.t("gui.aviso.cargo"), false);
             case UNAVAILABLE_HERE -> with(state, Texts.t("gui.aviso.indisponivel-aqui"), false);
             case UNKNOWN -> with(state, Texts.t("gui.aviso.desconhecido"), false);
         };
