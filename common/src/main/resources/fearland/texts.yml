@@ -137,7 +137,7 @@ gui:
     cores-chat: "Chat"
     entrada: "Entrada"
     saida: "Saída"
-    tag-ultra: "Tag Ultra"
+    tag-ultra: "Tags"
     kill: "Kills"
     morte: "Mortes"
   presets:
@@ -197,6 +197,7 @@ gui:
     colecao-nada: "Você ainda não pode usar nada desta coleção."
     sem-cosmetico: "Você ainda não tem {0}."
     ultra: "Você precisa do VIP Ultra para isso."
+    cargo: "Essa tag é de um cargo acima do seu."
     indisponivel-aqui: "Indisponível neste servidor."
     desconhecido: "Cosmético desconhecido."
     preset-desbloqueado: "Preset {0} desbloqueado."

@@ -79,6 +79,14 @@ public interface CosmeticsService {
     /** Removes everything worn, category by category; ownership, purchases and presets stay. Returns how many were removed. */
     int unequipAll(@NotNull Player player);
 
+    /**
+     * False for a tag the player may not wear: a rank tag variant above their rank (or of a ladder they hold no rank
+     * in), or an Ultra variant without Ultra. Such a tag is not shown at all; every other cosmetic is visible.
+     */
+    default boolean visible(@NotNull Player player, @NotNull CatalogEntry entry) {
+        return true;
+    }
+
     /** True if the player may apply Cor da tag Ultra cosmetics (VIP Ultra). */
     boolean ultra(@NotNull Player player);
 

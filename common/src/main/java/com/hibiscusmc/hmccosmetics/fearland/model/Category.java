@@ -20,7 +20,7 @@ public enum Category {
     CORES_CHAT(Group.CHAT, "cores-chat", "Cores do chat", CosmeticSlot.CHAT_COLOR),
     ENTRADA(Group.CHAT, "entrada", "Mensagens de entrada", CosmeticSlot.JOIN_MESSAGE),
     SAIDA(Group.CHAT, "saida", "Mensagens de saída", CosmeticSlot.QUIT_MESSAGE),
-    TAG_ULTRA(Group.CHAT, "tag-ultra", "Cor da tag Ultra", CosmeticSlot.ULTRA_TAG),
+    TAG_ULTRA(Group.CHAT, "tag-ultra", "Tags", CosmeticSlot.ULTRA_TAG),
     KILL(Group.COMBATE, "kill", "Efeitos de kill", CosmeticSlot.KILL_EFFECT),
     MORTE(Group.COMBATE, "morte", "Efeitos de morte", CosmeticSlot.DEATH_EFFECT);
 

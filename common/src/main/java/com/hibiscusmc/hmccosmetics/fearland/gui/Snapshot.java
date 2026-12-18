@@ -42,6 +42,11 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
         return chats.get(id);
     }
 
+    /** The entries the player may see (see {@link CosmeticsService#visible}); everything when there is no player (tests). */
+    private static List<CatalogEntry> visible(CosmeticsService svc, @Nullable Player player, List<CatalogEntry> entries) {
+        return player == null ? entries : entries.stream().filter(e -> svc.visible(player, e)).toList();
+    }
+
     /** Reads what {@code state.tab()} shows, with the example line of every chat cosmetic in it. */
     public static @NotNull Snapshot collect(@NotNull CosmeticsService svc, @NotNull Player player, @NotNull GuiState state,
                                             @NotNull Instant now) {
@@ -60,15 +65,22 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
             case COLECAO -> {
                 showcase = svc.showcase(now); // to tell a vitrine item that is not in the selection from one that can be bought
                 for (Category c : Category.values()) {
-                    counts.put(c, new Count(svc.ownedCount(player, c), svc.catalog(c).size(), svc.enabledHere(c)));
+                    if (c == Category.TAG_ULTRA) {
+                        // only the tags this player may wear exist for them (rank and the ranks below it)
+                        List<CatalogEntry> tags = visible(svc, player, svc.catalog(c));
+                        int owned = (int) tags.stream().filter(e -> svc.state(player, e.id()) != OwnState.LOCKED).count();
+                        counts.put(c, new Count(owned, tags.size(), svc.enabledHere(c)));
+                    } else {
+                        counts.put(c, new Count(svc.ownedCount(player, c), svc.catalog(c).size(), svc.enabledHere(c)));
+                    }
                 }
                 for (CatalogEntry e : svc.equippedEntries(player)) equipped.add(new Card(e, OwnState.EQUIPPED));
                 List<CatalogEntry> all = new ArrayList<>();
-                for (Category c : Category.values()) all.addAll(svc.catalog(c));
+                for (Category c : Category.values()) all.addAll(visible(svc, player, svc.catalog(c)));
                 svc.collections().forEach((id, name) -> {
                     if (all.stream().anyMatch(e -> id.equals(e.collection()))) collections.put(id, name);
                 });
-                List<CatalogEntry> shown = state.collection() == null ? svc.catalog(state.category())
+                List<CatalogEntry> shown = state.collection() == null ? visible(svc, player, svc.catalog(state.category()))
                         : all.stream().filter(e -> state.collection().equals(e.collection())).toList();
                 for (CatalogEntry e : shown) {
                     OwnState own = svc.state(player, e.id());

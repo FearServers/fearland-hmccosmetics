@@ -14,7 +14,7 @@ class PreviewKindTest {
         assertEquals("Aura", PreviewFeature.kind(CosmeticSlot.AURA));
         assertEquals("Acessório", PreviewFeature.kind(CosmeticSlot.BACKPACK));
         assertEquals("Mensagem de saída", PreviewFeature.kind(CosmeticSlot.QUIT_MESSAGE));
-        assertEquals("Cor da tag Ultra", PreviewFeature.kind(CosmeticSlot.ULTRA_TAG));
+        assertEquals("Tag", PreviewFeature.kind(CosmeticSlot.ULTRA_TAG));
     }
 
     @Test

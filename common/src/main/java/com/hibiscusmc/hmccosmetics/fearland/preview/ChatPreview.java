@@ -45,7 +45,7 @@ public final class ChatPreview {
     public static @NotNull Component sample(@NotNull Player player, @NotNull Category category, @NotNull Cosmetic cosmetic) {
         String key = switch (category) {
             case ENTRADA, SAIDA -> "message";
-            case TAG_ULTRA -> "tag";
+            case TAG_ULTRA -> cosmetic instanceof FearlandCosmetic fc && fc.node("rank").getString() != null ? "rank" : "tag";
             default -> "color";
         };
         String raw = cosmetic instanceof FearlandCosmetic fc ? fc.node(key).getString() : null;
@@ -55,6 +55,13 @@ public final class ChatPreview {
             case CORES_CHAT -> mm.deserialize("<white><name><#848c94>: </#848c94>" + ChatTags.open(raw) + "<text>",
                 Placeholder.unparsed("name", player.getName()), Placeholder.unparsed("text", SAMPLE));
             case TAG_ULTRA -> {
+                com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.Rank rank = com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rank(raw);
+                String effect = cosmetic instanceof FearlandCosmetic fc
+                    ? com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.effect(fc.node("effect").getString()) : null;
+                if (rank != null && effect != null) {
+                    yield mm.deserialize("<white><font:minecraft:default>" + com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.render("", rank, effect)
+                        + "</font> <name>", Placeholder.unparsed("name", player.getName()));
+                }
                 String glyph = UltraTags.glyph(raw);
                 yield mm.deserialize("<white><font:minecraft:default>" + (glyph == null ? UltraTags.DEFAULT : glyph) + "</font> <name>",
                     Placeholder.unparsed("name", player.getName()));
