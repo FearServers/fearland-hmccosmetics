@@ -70,7 +70,7 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
                 RankTags.Rank rank = RankTags.rank(nodeOf(player, CosmeticSlot.ULTRA_TAG, "rank"));
                 if (rank != null) {
                     // a rank tag variant: only while the player still holds that rank or one above it
-                    String effect = RankTags.effect(nodeOf(player, CosmeticSlot.ULTRA_TAG, "effect"));
+                    String effect = RankTags.effect(nodeOf(player, CosmeticSlot.ULTRA_TAG, "tint"));
                     boolean allowed = effect != null && RankTags.allowed(group -> player.hasPermission("group." + group),
                         settings.tagLadders()).contains(rank.id());
                     return allowed ? RankTags.render(base, rank, effect) : base;

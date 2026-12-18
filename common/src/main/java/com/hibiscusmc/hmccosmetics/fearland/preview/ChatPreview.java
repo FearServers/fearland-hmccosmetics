@@ -57,7 +57,7 @@ public final class ChatPreview {
             case TAG_ULTRA -> {
                 com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.Rank rank = com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rank(raw);
                 String effect = cosmetic instanceof FearlandCosmetic fc
-                    ? com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.effect(fc.node("effect").getString()) : null;
+                    ? com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.effect(fc.node("tint").getString()) : null;
                 if (rank != null && effect != null) {
                     yield mm.deserialize("<white><font:minecraft:default>" + com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.render("", rank, effect)
                         + "</font> <name>", Placeholder.unparsed("name", player.getName()));
