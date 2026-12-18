@@ -105,8 +105,10 @@ final class CollectionPage {
         String next = index + 1 == ranks.size() ? null : ranks.get(index + 1);
         Pages.arrow(p, Pages.TAB_Y, x, "esq", p.go(p.state.withTagRank(previous)));
         Pages.arrow(p, Pages.TAB_Y, x + width - Pages.ARROW, "dir", p.go(p.state.withTagRank(next)));
-        p.sheet.centerAt(Pages.TAB_Y + 5, x + Pages.ARROW, x + width - Pages.ARROW,
-                TextWidth.fit(Texts.t("gui.colecao.cargo", label), width - 2 * Pages.ARROW - 4, false), TEXT);
+        int labelWidth = width - 2 * (Pages.ARROW + 2);
+        Widgets.tabs(p.sheet, Pages.TAB_Y, x + Pages.ARROW + 2, List.of(new Widgets.Tab(
+                TextWidth.fit(Texts.t("gui.colecao.cargo", label), labelWidth - 8, false),
+                null, null, labelWidth, true, null, null)), Pages.TAB_H, 0);
     }
 
     private static void categories(Painter p) {
