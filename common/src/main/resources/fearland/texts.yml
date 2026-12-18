@@ -57,6 +57,7 @@ gui:
     minha-posicao: "Sua posição\nO Top conta cosméticos adquiridos.\nClique para ir até você na lista"
     minha-posicao-fora: "Sua posição\nO Top conta cosméticos adquiridos.\nClique para atualizar"
   dica-item:
+    colecao: "Coleção: {0}"
     gratis: "Grátis para todos"
     fora-da-rotacao: "Fora da rotação atual"
     preco-saldo: "{0} (faltam {1})"
@@ -111,6 +112,7 @@ gui:
   detalhe:
     sem-descricao: "Sem descrição."
     categoria: "Categoria: {0}"
+    colecao: "Coleção: {0}"
   equipados:
     titulo: "Equipados"
     vazio: "Você não está usando nenhum cosmético."

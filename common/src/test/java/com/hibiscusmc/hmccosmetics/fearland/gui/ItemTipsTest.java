@@ -36,12 +36,30 @@ class ItemTipsTest {
         return fake.entry(id).orElseThrow();
     }
 
+    private static String state(List<TooltipCard.Row> rows) {
+        return rows.stream().map(TooltipCard.Row::text)
+                .filter(t -> t.equals(Texts.t("gui.estado.adquirido")) || t.equals(Texts.t("gui.estado.equipado")))
+                .collect(Collectors.joining(" / "));
+    }
+
+    @Test
+    void everyCardShowsItsDescriptionAndCollectionAsLore() {
+        CatalogEntry e = new CatalogEntry("coroa_rei", com.hibiscusmc.hmccosmetics.fearland.model.Category.ACESSORIOS,
+                "Coroa do Rei", Rarity.LENDARIA, 3000, com.hibiscusmc.hmccosmetics.fearland.model.Origin.LOJA,
+                "Uma coroa.", "real");
+        Snapshot snap = snap();
+        snap.collections().put("real", "Real");
+        String text = said(ItemTips.rows(new Card(e, OwnState.OWNED), snap));
+        assertTrue(text.contains("Uma coroa."), text);
+        assertTrue(text.contains(Texts.t("gui.dica-item.colecao", "Real")), text);
+    }
+
     @Test
     void whatIsAlreadyYoursHasNoPriceAndNoWayToObtain() {
         Card owned = new Card(entry("acessorios_0"), OwnState.OWNED);
-        assertEquals(Texts.t("gui.estado.adquirido"), said(ItemTips.rows(owned, snap())));
+        assertEquals(Texts.t("gui.estado.adquirido"), state(ItemTips.rows(owned, snap())));
         Card worn = new Card(entry("acessorios_0"), OwnState.EQUIPPED);
-        assertEquals(Texts.t("gui.estado.equipado"), said(ItemTips.rows(worn, snap())));
+        assertEquals(Texts.t("gui.estado.equipado"), state(ItemTips.rows(worn, snap())));
     }
 
     @Test
@@ -56,10 +74,12 @@ class ItemTipsTest {
         assertTrue(e.sold());
         fake.balance = e.price() - 1;
         List<TooltipCard.Row> rows = ItemTips.rows(new Card(e, OwnState.LOCKED), snap());
-        assertEquals(Texts.t("gui.dica-item.preco-saldo", Format.number(e.price()), "1"), said(rows));
-        assertNotNull(rows.get(0).mark(), "the Cash glyph");
+        TooltipCard.Row price = rows.stream().filter(r -> r.mark() != null).findFirst().orElseThrow();
+        assertEquals(Texts.t("gui.dica-item.preco-saldo", Format.number(e.price()), "1"), price.text());
         fake.balance = e.price();
-        assertEquals(Format.number(e.price()), said(ItemTips.rows(new Card(e, OwnState.LOCKED), snap())));
+        TooltipCard.Row full = ItemTips.rows(new Card(e, OwnState.LOCKED), snap()).stream()
+                .filter(r -> r.mark() != null).findFirst().orElseThrow();
+        assertEquals(Format.number(e.price()), full.text());
     }
 
     @Test
@@ -74,6 +94,6 @@ class ItemTipsTest {
         for (Rarity r : Rarity.values()) assertTrue(GuiArt.bundled().has("v2_etq_" + r.id()), r.id());
         TooltipCard card = tips.card(new Card(entry("acessorios_0"), OwnState.LOCKED), snap(), false);
         assertNotNull(card.tag());
-        assertTrue(Tooltips.lines(card).size() >= 4);
+        assertTrue(Tooltips.lines(card).size() >= 5);
     }
 }
