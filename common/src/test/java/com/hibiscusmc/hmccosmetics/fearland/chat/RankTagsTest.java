@@ -65,6 +65,20 @@ class RankTagsTest {
     }
 
     @Test
+    void theSuffixNameTakesTheTagEffectColour() {
+        String cookie = RankTags.suffix("#54406c");
+        assertEquals("<gradient:#FFF0B3:#E8A33D:#FFF0B3>", cookie);
+        assertNull(RankTags.suffix("#123456"));
+        assertEquals("<gradient:#FFE08A:#FF7A2E:#FF3B1F>Ana</gradient>", RankTags.recolorSuffix(
+            "<gradient:#F07A0E:#F7AA64:#F07A0E>%player_name%</gradient>",
+            "<gradient:#FFE08A:#FF7A2E:#FF3B1F>", "Ana"));
+        assertEquals("<gradient:#FFF0B3:#E8A33D:#FFF0B3>Ana</gradient>",
+            RankTags.recolorSuffix("", cookie, "Ana"));
+        assertEquals("<gradient:#F07A0E>%player_name%</gradient>",
+            RankTags.recolorSuffix("<gradient:#F07A0E>%player_name%</gradient>", null, "Ana"));
+    }
+
+    @Test
     void onlyAnExactHexIsAnEffect() {
         assertEquals("#54406C", RankTags.effect(" #54406c "));
         assertNull(RankTags.effect("<#54406C>"));
