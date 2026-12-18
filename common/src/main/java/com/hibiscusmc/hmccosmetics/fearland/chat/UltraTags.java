@@ -3,6 +3,8 @@ package com.hibiscusmc.hmccosmetics.fearland.chat;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Map;
+
 /**
  * The Ultra tag glyphs of the pack ({@code ultra}, {@code ultra1}..{@code ultra9}: U+A493..U+A49C), the same ones
  * {@code /vip tags} and the LuckPerms prefix use. A "Cor da tag Ultra" cosmetic picks one with its {@code tag} key.
@@ -14,6 +16,20 @@ public final class UltraTags {
 
     /** The tag of the group, shown when the cosmetic names none. */
     public static final char DEFAULT = FIRST;
+
+    /** The name gradient of each Ultra tag, taken from the tag palette (nexo/source/rank_tags/generate.py). */
+    private static final Map<String, String> SUFFIX_STYLES = Map.of(
+        "ultra", "<gradient:#F06CEE:#FFD0FC:#C81AC6>",
+        "ultra1", "<gradient:#33D6DC:#6FC9EE:#0F7AA0>",
+        "ultra2", "<gradient:#FFC06A:#F58A1F:#F5492A>",
+        "ultra3", "<gradient:#F4F5FB:#C9CCD8:#F4F5FB>",
+        "ultra4", "<gradient:#C58CF0:#9ED8EE:#6FC9EE>",
+        "ultra5", "<gradient:#C395F2:#8448C2:#C395F2>",
+        "ultra6", "<gradient:#F75896:#C8105F:#F75896>",
+        "ultra7", "<gradient:#52E3B9:#12A487:#52E3B9>",
+        "ultra8", "<gradient:#FFD86E:#EB980C:#FFD86E>",
+        "ultra9", "<gradient:#B58CFF:#5D4F8C:#B58CFF>"
+    );
 
     private UltraTags() {
     }
@@ -35,6 +51,11 @@ public final class UltraTags {
     /** {@code ultra}, {@code ultra1}..{@code ultra9}. */
     public static @NotNull String id(char glyph) {
         return glyph == FIRST ? "ultra" : "ultra" + (glyph - FIRST);
+    }
+
+    /** The name gradient of the Ultra tag glyph, or null when it is not an Ultra glyph. */
+    public static @Nullable String suffix(char glyph) {
+        return SUFFIX_STYLES.get(id(glyph));
     }
 
     /** {@code text} with every Ultra tag replaced by {@code glyph}; unchanged when {@code glyph} is null. */
