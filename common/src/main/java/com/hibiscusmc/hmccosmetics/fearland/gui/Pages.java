@@ -286,7 +286,9 @@ final class Pages {
         String id = base != null ? "tag_" + base.id() + "base" : "tag_" + UltraTags.id(glyph);
         DialogArt tags = GuiArt.ultraTags();
         int tag = tags.width(id);
-        List<Painter.Seg> text = List.of(new Painter.Seg(name.toString().strip(), net.kyori.adventure.text.format.NamedTextColor.WHITE, false));
+        // a rank variant paints the name with its effect, as the chat does
+        List<Painter.Seg> text = List.of(new Painter.Seg(name.toString().strip(),
+                effect != null ? effect : net.kyori.adventure.text.format.NamedTextColor.WHITE, false));
         int w = Painter.width(text);
         if (tag + 4 + w <= right - left) {
             int x = left + (right - left - tag - 4 - w) / 2;
