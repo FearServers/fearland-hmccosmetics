@@ -244,6 +244,11 @@ public class CosmeticUser implements CosmeticHolder {
             return;
         }
         cosmetic = event.getCosmetic();
+        // FearLand: these tag variants are never worn, whoever asks (commands, presets, old data, API)
+        if (com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.unwearable(
+                com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rankOf(cosmetic.getId()))) {
+            return;
+        }
         // FearLand: one cosmetic per catalog category (the three accessory slots hold only one)
         for (CosmeticSlot rival : com.hibiscusmc.hmccosmetics.fearland.service.OwnershipGate.rivals(cosmetic)) {
             if (playerCosmetics.containsKey(rival)) removeCosmeticSlot(rival);

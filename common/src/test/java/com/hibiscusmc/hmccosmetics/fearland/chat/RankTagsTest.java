@@ -72,6 +72,16 @@ class RankTagsTest {
     }
 
     @Test
+    void theBackendRefusesOnlyTheEliteMvpAndVipVariants() {
+        for (String id : java.util.List.of("elite", "mvp", "vip")) {
+            assertTrue(RankTags.unwearable(RankTags.rank(id)), id);
+        }
+        assertFalse(RankTags.unwearable(RankTags.rank("ultra")));
+        assertFalse(RankTags.unwearable(RankTags.rank("dev")));
+        assertFalse(RankTags.unwearable(null));
+    }
+
+    @Test
     void theSuffixNameTakesTheTagEffectColour() {
         assertEquals("<#54406C>", RankTags.suffix("#54406c"));
         assertNull(RankTags.suffix("#123456"));

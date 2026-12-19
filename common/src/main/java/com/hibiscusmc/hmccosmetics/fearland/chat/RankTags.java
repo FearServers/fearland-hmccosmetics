@@ -88,6 +88,11 @@ public final class RankTags {
         return cosmetic instanceof com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic fc ? rank(fc.node("rank").getString()) : null;
     }
 
+    /** Whether the cosmetic is a tag variant nobody may wear (ELITE, MVP and VIP): refused even to admin commands. */
+    public static boolean unwearable(@Nullable Rank rank) {
+        return rank != null && NOT_WEARABLE.contains(rank.id());
+    }
+
     /** The rank whose base glyph is {@code c}, or null. */
     public static @Nullable Rank ofBase(int c) {
         for (Rank rank : RANKS.values()) if (rank.base() == c) return rank;
