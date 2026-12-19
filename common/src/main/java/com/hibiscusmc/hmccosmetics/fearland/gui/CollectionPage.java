@@ -85,10 +85,10 @@ final class CollectionPage {
         }
         Sheet s = p.sheet;
         Card sel = selectedCard(p.snap, p.state);
-        if (p.state.category() == Category.TAG_ULTRA && !p.snap.tagRanks().isEmpty()) rankSelector(p);
         p.panel(Pages.LEFT, "v3_pn_ct");
         p.panel(CEN_X, "v3_pn_cen");
         p.panel(DEMO_X, "v3_pn_demo");
+        if (p.state.category() == Category.TAG_ULTRA && !p.snap.tagRanks().isEmpty()) rankSelector(p);
         if (p.state.collection() == null) categories(p);
         else collections(p, p.state.collection());
         center(p, sel);
