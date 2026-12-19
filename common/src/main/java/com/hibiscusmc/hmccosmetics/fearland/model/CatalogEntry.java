@@ -9,7 +9,12 @@ import org.jetbrains.annotations.Nullable;
  */
 public record CatalogEntry(@NotNull String id, @NotNull Category category, @NotNull String name,
                            @NotNull Rarity rarity, long price, @NotNull Origin origin, @NotNull String description,
-                           @Nullable String collection) {
+                           @Nullable String collection, @Nullable String tagRank) {
+
+    public CatalogEntry(String id, Category category, String name, Rarity rarity, long price,
+                        Origin origin, String description, @Nullable String collection) {
+        this(id, category, name, rarity, price, origin, description, collection, null);
+    }
 
     /** A cosmetic of no collection. */
     public CatalogEntry(@NotNull String id, @NotNull Category category, @NotNull String name, @NotNull Rarity rarity,

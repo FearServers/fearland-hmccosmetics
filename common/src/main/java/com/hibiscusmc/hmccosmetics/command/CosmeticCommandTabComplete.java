@@ -46,9 +46,9 @@ public class CosmeticCommandTabComplete implements TabCompleter {
         if (args.length == 2) {
             String subcommand = args[0].toLowerCase();
             switch (subcommand) {
-                case "apply" -> {
+                case "apply", "grant", "liberar" -> {
                     for (Cosmetic cosmetic : Cosmetics.values()) {
-                        if (user != null && !user.canEquipCosmetic(cosmetic)) continue;
+                        if (subcommand.equals("apply") && user != null && !user.canEquipCosmetic(cosmetic)) continue;
                         completions.add(cosmetic.getId());
                     }
                 }
@@ -105,7 +105,7 @@ public class CosmeticCommandTabComplete implements TabCompleter {
                 case "dye" -> {
                     completions.add("#FFFFFF");
                 }
-                case "menu", "wardrobes", "apply", "unapply" -> {
+                case "menu", "wardrobes", "apply", "unapply", "grant", "liberar" -> {
                     for (Player player : Bukkit.getOnlinePlayers()) {
                         completions.add(player.getName());
                     }

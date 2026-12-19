@@ -88,10 +88,27 @@ final class CollectionPage {
         p.panel(Pages.LEFT, "v3_pn_ct");
         p.panel(CEN_X, "v3_pn_cen");
         p.panel(DEMO_X, "v3_pn_demo");
+        if (p.state.category() == Category.TAG_ULTRA && !p.snap.tagRanks().isEmpty()) rankSelector(p);
         if (p.state.collection() == null) categories(p);
         else collections(p, p.state.collection());
         center(p, sel);
         detail(p, sel);
+    }
+
+    private static void rankSelector(Painter p) {
+        List<String> ranks = p.snap.tagRanks();
+        int index = p.state.tagRank() == null ? -1 : ranks.indexOf(p.state.tagRank());
+        String label = index < 0 ? Texts.t("gui.colecao.todos") : ranks.get(index).toUpperCase(Locale.ROOT);
+        int x = Pages.tabsEnd() + Pages.TAB_GAP;
+        int width = 140;
+        String previous = index < 0 ? ranks.getLast() : index == 0 ? null : ranks.get(index - 1);
+        String next = index + 1 == ranks.size() ? null : ranks.get(index + 1);
+        Pages.arrow(p, Pages.TAB_Y, x, "esq", previous == null ? null : p.go(p.state.withTagRank(previous)));
+        Pages.arrow(p, Pages.TAB_Y, x + width - Pages.ARROW, "dir", next == null ? null : p.go(p.state.withTagRank(next)));
+        int labelWidth = width - 2 * (Pages.ARROW + 2);
+        Widgets.tabs(p.sheet, Pages.TAB_Y, x + Pages.ARROW + 2, List.of(new Widgets.Tab(
+                TextWidth.fit(Texts.t("gui.colecao.cargo", label), labelWidth - 8, false),
+                null, null, labelWidth, true, null, null)), Pages.TAB_H, 0);
     }
 
     private static void categories(Painter p) {

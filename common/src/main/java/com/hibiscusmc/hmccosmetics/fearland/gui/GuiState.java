@@ -13,7 +13,7 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
                        @Nullable String selected, int shopIndex, int presetSlot, int topStart,
                        @Nullable Ranking ranking, boolean rankingLoaded, @Nullable Notice notice,
                        @Nullable Confirm confirm, @Nullable String detail, boolean equipped, int equippedPage, int categoryPage,
-                       @Nullable String collection) {
+                       @Nullable String collection, @Nullable String tagRank) {
 
     /** The four pages, in the order of the tabs (CDR-01). */
     public enum Tab {
@@ -50,7 +50,7 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
     public record Notice(@NotNull String text, boolean good) {}
 
     public static @NotNull GuiState of(@NotNull Tab tab) {
-        return new GuiState(tab, Category.ACESSORIOS, false, 0, null, 0, 0, 0, null, false, null, null, null, false, 0, 0, null);
+        return new GuiState(tab, Category.ACESSORIOS, false, 0, null, 0, 0, 0, null, false, null, null, null, false, 0, 0, null, null);
     }
 
     /** A copy to change one thing at a time; every wither below says what it resets. */
@@ -62,17 +62,20 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
         Tab tab; Category category; boolean onlyOwned; int page; String selected; int shopIndex; int presetSlot; int topStart;
         Ranking ranking; boolean rankingLoaded; Notice notice; Confirm confirm; String detail; boolean equipped; int equippedPage; int categoryPage; String collection;
 
+        String tagRank;
+
         Mut(GuiState s) {
             tab = s.tab; category = s.category; onlyOwned = s.onlyOwned; page = s.page; selected = s.selected; shopIndex = s.shopIndex;
             presetSlot = s.presetSlot; topStart = s.topStart; ranking = s.ranking; rankingLoaded = s.rankingLoaded; notice = s.notice;
             confirm = s.confirm; detail = s.detail; equipped = s.equipped; equippedPage = s.equippedPage; categoryPage = s.categoryPage;
             collection = s.collection;
+            tagRank = s.tagRank;
         }
 
         /** Every move clears the answer and the question unless it is the move that sets them. */
         GuiState build() {
             return new GuiState(tab, category, onlyOwned, page, selected, shopIndex, presetSlot, topStart, ranking, rankingLoaded,
-                    notice, confirm, detail, equipped, equippedPage, categoryPage, collection);
+                    notice, confirm, detail, equipped, equippedPage, categoryPage, collection, tagRank);
         }
 
         Mut clean() {
@@ -93,6 +96,7 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
     public @NotNull GuiState withCategory(@NotNull Category next) {
         Mut m = mut().clean();
         m.category = next; m.page = 0; m.selected = null; m.equipped = false; m.detail = null; m.collection = null;
+        m.tagRank = null;
         return m.build();
     }
 
@@ -101,6 +105,13 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
         Mut m = mut().clean();
         if ((m.collection == null) != (next == null)) m.categoryPage = 0; // the left list changes: from its first page
         m.collection = next; m.page = 0; m.selected = null; m.equipped = false; m.detail = null;
+        m.tagRank = null;
+        return m.build();
+    }
+
+    public @NotNull GuiState withTagRank(@Nullable String rank) {
+        Mut m = mut().clean();
+        m.tagRank = rank; m.page = 0; m.selected = null;
         return m.build();
     }
 

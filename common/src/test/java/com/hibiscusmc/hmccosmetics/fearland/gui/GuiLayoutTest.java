@@ -72,6 +72,27 @@ class GuiLayoutTest {
     // ---- frame
 
     @Test
+    void rankSelectorFiltersBeforePagingAndFitsBesideTheBalance() {
+        FakeCosmetics fake = new FakeCosmetics(14);
+        fake.balance = Long.MAX_VALUE;
+        List<CatalogEntry> tags = fake.catalog.get(Category.TAG_ULTRA);
+        tags.replaceAll(e -> new CatalogEntry(e.id(), e.category(), e.name(), e.rarity(), e.price(),
+                e.origin(), e.description(), null, tags.indexOf(e) < 7 ? "dev" : "promotor"));
+        GuiState all = GuiState.of(Tab.COLECAO).withCategory(Category.TAG_ULTRA);
+        GuiState filtered = all.withOnlyOwned(true).withPage(2).withSelected(tags.getFirst().id()).withTagRank("promotor");
+        Snapshot snap = Snapshot.collect(fake, null, filtered, NOW);
+        assertEquals(List.of("dev", "promotor"), snap.tagRanks());
+        assertEquals(0, filtered.page());
+        assertEquals(null, filtered.selected());
+        assertFalse(snap.cards().isEmpty());
+        assertTrue(snap.cards().stream().allMatch(c -> c.entry().tagRank().equals("promotor") && c.state() != OwnState.LOCKED));
+        Sheet sheet = draw(fake, filtered);
+        assertSound(sheet, "rank selector");
+        assertTrue(plain(sheet).contains("Cargo: PROMOTOR"), () -> plain(sheet).replaceAll("[^\\p{L}\\p{N} :]+", "|"));
+        assertEquals(14, Snapshot.collect(fake, null, filtered.withTagRank(null).withOnlyOwned(false), NOW).cards().size());
+    }
+
+    @Test
     void theArtIsShiftedAndTheFourTabsComeInOrder() {
         assertTrue(ART.shifted());
         assertEquals(List.of(Tab.LOJA, Tab.COLECAO, Tab.PRESETS, Tab.TOP), List.of(Tab.values()));

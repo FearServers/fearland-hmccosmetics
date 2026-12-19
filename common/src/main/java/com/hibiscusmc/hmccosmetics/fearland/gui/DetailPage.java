@@ -59,7 +59,12 @@ final class DetailPage {
         for (int i = 0; i < name.size(); i++) s.centerAt(y + i * 9, x, x + w, name.get(i), TEXT_B);
         y += name.size() * 9 + 6;
         s.centerAt(y, x, x + w, Texts.t("gui.detalhe.categoria", CollectionPage.categoryName(e.category())), DIM);
-        y += 18;
+        y += 14;
+        if (e.collection() != null) {
+            String collection = p.snap.collections().getOrDefault(e.collection(), e.collection());
+            s.centerAt(y, x, x + w, Texts.t("gui.detalhe.colecao", collection), DIM);
+            y += 14;
+        }
         p.rarity(y, x + (w - Painter.rarityWidth(s.art(), e.rarity())) / 2, e.rarity());
         y += 20;
         if (card.state() == OwnState.LOCKED && e.sold()) {

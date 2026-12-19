@@ -66,6 +66,11 @@ final class ItemTips implements Tips {
         OwnState state = card.state();
         boolean needsUltra = e.category() == Category.TAG_ULTRA && !snap.ultra() && com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rankOf(e.id()) == null;
         List<TooltipCard.Row> rows = new ArrayList<>();
+        if (!e.description().isBlank()) rows.add(new TooltipCard.Row(null, e.description(), GRAY));
+        if (e.collection() != null) {
+            String name = snap.collections().getOrDefault(e.collection(), e.collection());
+            rows.add(said("gui.dica-item.colecao", GRAY, name));
+        }
         if (state == OwnState.LOCKED) {
             rows.add(locked(e, snap));
         } else if (!needsUltra && state == OwnState.EQUIPPED) {
@@ -92,7 +97,7 @@ final class ItemTips implements Tips {
         return said(e.origin() == Origin.EVENTO ? "gui.dica-item.evento" : "gui.estado.bloqueado", GRAY);
     }
 
-    private static TooltipCard.Row said(String key, TextColor color) {
-        return new TooltipCard.Row(null, Texts.t(key), color);
+    private static TooltipCard.Row said(String key, TextColor color, Object... args) {
+        return new TooltipCard.Row(null, Texts.t(key, args), color);
     }
 }

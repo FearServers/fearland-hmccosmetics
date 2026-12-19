@@ -16,6 +16,7 @@ import com.hibiscusmc.hmccosmetics.gui.Menus;
 import com.hibiscusmc.hmccosmetics.gui.special.DyeMenuProvider;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUsers;
+import com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsService;
 import com.hibiscusmc.hmccosmetics.util.MessagesUtil;
 import com.hibiscusmc.hmccosmetics.util.HMCCServerUtils;
 import me.lojosho.hibiscuscommons.HibiscusCommonsPlugin;
@@ -44,6 +45,7 @@ public class CosmeticCommand implements CommandExecutor {
 
     public static final List<SubCommandInfo> SUBCOMMANDS = List.of(
             new SubCommandInfo("apply", "hmccosmetics.cmd.apply", "/cosmetics apply <cosmetic> [player] [color]", "Equip a cosmetic"),
+            new SubCommandInfo("grant", "hmccosmetics.cmd.grant", "/cosmetics grant <cosmetic> <player>", "Grant a cosmetic without charging"),
             new SubCommandInfo("unapply", "hmccosmetics.cmd.unapply", "/cosmetics unapply <slot|all> [player]", "Unequip a cosmetic slot"),
             new SubCommandInfo("menu", "hmccosmetics.cmd.menu", "/cosmetics menu [menu] [player]", "Open a cosmetic menu"),
             new SubCommandInfo("wardrobes", "hmccosmetics.cmd.wardrobe", "/cosmetics wardrobes <wardrobe> [player]", "Enter or leave a wardrobe"),
@@ -173,6 +175,35 @@ public class CosmeticCommand implements CommandExecutor {
 
                 user.addCosmetic(cosmetic, color);
                 user.updateCosmetic(cosmetic.getSlot());
+                return true;
+            }
+            case "grant", "liberar" -> {
+                if (!hasPermission(sender, "hmccosmetics.cmd.grant")) {
+                    if (!silent) MessagesUtil.sendMessage(sender, "no-permission");
+                    return true;
+                }
+                if (args.length < 3) {
+                    if (!silent) MessagesUtil.sendMessage(sender, "not-enough-args");
+                    return true;
+                }
+                if (CosmeticsService.get().entry(args[1]).isEmpty()) {
+                    if (!silent) MessagesUtil.sendMessage(sender, "invalid-cosmetic");
+                    return true;
+                }
+                String cosmeticId = args[1];
+                String targetName = args[2];
+                OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
+                CosmeticsService.get().grant(target.getUniqueId(), cosmeticId).whenComplete((added, error) ->
+                    Bukkit.getScheduler().runTask(HMCCosmeticsPlugin.getInstance(), () -> {
+                        if (error != null) {
+                            sender.sendMessage(Component.text("Não foi possível liberar esse cosmético."));
+                            return;
+                        }
+                        MessagesUtil.sendMessage(sender, added ? "grant-success" : "grant-already",
+                                TagResolver.resolver(
+                                        Placeholder.parsed("cosmetic", cosmeticId),
+                                        Placeholder.parsed("player", target.getName() == null ? targetName : target.getName())));
+                    }));
                 return true;
             }
             case "unapply" -> {
