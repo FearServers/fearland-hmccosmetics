@@ -85,7 +85,7 @@ final class CollectionPage {
         }
         Sheet s = p.sheet;
         Card sel = selectedCard(p.snap, p.state);
-        if (p.snap.tagRanks().size() > 1) rankSelector(p);
+        if (p.state.category() == Category.TAG_ULTRA && !p.snap.tagRanks().isEmpty()) rankSelector(p);
         p.panel(Pages.LEFT, "v3_pn_ct");
         p.panel(CEN_X, "v3_pn_cen");
         p.panel(DEMO_X, "v3_pn_demo");
@@ -103,8 +103,8 @@ final class CollectionPage {
         int width = 140;
         String previous = index < 0 ? ranks.getLast() : index == 0 ? null : ranks.get(index - 1);
         String next = index + 1 == ranks.size() ? null : ranks.get(index + 1);
-        Pages.arrow(p, Pages.TAB_Y, x, "esq", p.go(p.state.withTagRank(previous)));
-        Pages.arrow(p, Pages.TAB_Y, x + width - Pages.ARROW, "dir", p.go(p.state.withTagRank(next)));
+        Pages.arrow(p, Pages.TAB_Y, x, "esq", previous == null ? null : p.go(p.state.withTagRank(previous)));
+        Pages.arrow(p, Pages.TAB_Y, x + width - Pages.ARROW, "dir", next == null ? null : p.go(p.state.withTagRank(next)));
         int labelWidth = width - 2 * (Pages.ARROW + 2);
         Widgets.tabs(p.sheet, Pages.TAB_Y, x + Pages.ARROW + 2, List.of(new Widgets.Tab(
                 TextWidth.fit(Texts.t("gui.colecao.cargo", label), labelWidth - 8, false),
