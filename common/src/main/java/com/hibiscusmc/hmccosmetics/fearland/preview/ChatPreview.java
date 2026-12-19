@@ -58,9 +58,10 @@ public final class ChatPreview {
                 com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.Rank rank = com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rank(raw);
                 String effect = cosmetic instanceof FearlandCosmetic fc
                     ? com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.effect(fc.node("tint").getString()) : null;
-                if (rank != null && effect != null) {
+                if (rank != null && com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.suffix(effect) != null) {
                     yield mm.deserialize("<white><font:minecraft:default>" + com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.render("", rank, effect)
-                        + "</font> <name>", Placeholder.unparsed("name", player.getName()));
+                        + "</font> " + com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.suffix(effect) + "<name>",
+                        Placeholder.unparsed("name", player.getName()));
                 }
                 String glyph = UltraTags.glyph(raw);
                 yield mm.deserialize("<white><font:minecraft:default>" + (glyph == null ? UltraTags.DEFAULT : glyph) + "</font> <name>",
