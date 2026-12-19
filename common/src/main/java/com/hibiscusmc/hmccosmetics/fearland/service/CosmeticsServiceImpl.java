@@ -249,7 +249,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
                 Cosmetic worn = user.getCosmetic(slot);
                 if (worn != null && worn.getId().equals(entry.id())) user.removeCosmeticSlot(slot);
             }
-            if (entry.category() == Category.TAG_ULTRA) syncVipTag(player, null);
+            if (entry.category() == Category.TAG_ULTRA) syncVipTag(player);
             return EquipResult.REMOVED;
         }
         EquipResult refused = refusal(player.getUniqueId(), entry);
@@ -277,7 +277,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             Cosmetic worn = user.getCosmetic(slot);
             if (worn != null && worn.getId().equals(cosmeticId)) user.removeCosmeticSlot(slot);
         }
-        if (found.get().category() == Category.TAG_ULTRA) syncVipTag(player, null);
+        if (found.get().category() == Category.TAG_ULTRA) syncVipTag(player);
         return true;
     }
 
@@ -288,7 +288,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         List<CatalogEntry> equipped = equippedEntries(player);
         int removed = equipped.size();
         for (Category category : Category.values()) clear(user, category);
-        if (equipped.stream().anyMatch(entry -> entry.category() == Category.TAG_ULTRA)) syncVipTag(player, null);
+        if (equipped.stream().anyMatch(entry -> entry.category() == Category.TAG_ULTRA)) syncVipTag(player);
         return removed;
     }
 
@@ -322,10 +322,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         }
         user.addCosmetic(cosmetic);
         user.updateCosmetic(cosmetic.getSlot());
-        if (entry.category() == Category.TAG_ULTRA) {
-            String tag = cosmetic instanceof FearlandCosmetic fc ? fc.node("tag").getString() : null;
-            syncVipTag(user.getPlayer(), tag);
-        }
+        if (entry.category() == Category.TAG_ULTRA) syncVipTag(user.getPlayer());
     }
 
     private void clear(CosmeticUser user, Category category) {
@@ -334,27 +331,21 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
 
     @Override
     public boolean ultra(@NotNull Player player) {
-        return Services.find(VipInfo.class)
-                .map(vip -> vip.activeRank(player.getUniqueId()).map("ultra"::equalsIgnoreCase).orElse(false))
-                .orElseGet(() -> player.hasPermission(FearlandSettings.get().ultraPermission()));
+        return VipAccess.ultra(Services.find(VipInfo.class), player.getUniqueId(),
+            () -> player.hasPermission(FearlandSettings.get().ultraPermission()));
     }
 
     private boolean hasRankGroup(@NotNull Player player, @NotNull String group) {
-        if (player.hasPermission("group." + group)) return true;
-        return Services.find(VipInfo.class).flatMap(vip -> vip.activeRank(player.getUniqueId()))
-                .map(active -> vipRankAllows(active, group)).orElse(false);
+        return VipAccess.inGroup(Services.find(VipInfo.class), player.getUniqueId(), group,
+            () -> player.hasPermission("group." + group));
     }
 
-    private static boolean vipRankAllows(@NotNull String active, @NotNull String required) {
-        List<String> ranks = List.of("ultra", "elite", "mvp", "vip");
-        int activeIndex = ranks.indexOf(active.toLowerCase(java.util.Locale.ROOT));
-        int requiredIndex = ranks.indexOf(required.toLowerCase(java.util.Locale.ROOT));
-        return activeIndex >= 0 && requiredIndex >= 0 && activeIndex <= requiredIndex;
-    }
-
-    private static void syncVipTag(@NotNull Player player, @Nullable String tag) {
-        Services.find(VipInfo.class).ifPresent(vip -> vip.selectTag(player.getUniqueId(), tag)
-                .exceptionally(error -> false));
+    /** Sends the VIP plugin the tag variant now worn; none, or one without a {@code tag}, restores the default. */
+    private void syncVipTag(@NotNull Player player) {
+        CosmeticUser user = CosmeticUsers.getUser(player.getUniqueId());
+        Cosmetic worn = user == null ? null : user.getCosmetic(CosmeticSlot.ULTRA_TAG);
+        String tag = worn instanceof FearlandCosmetic fearland ? fearland.node("tag").getString() : null;
+        VipAccess.select(Services.find(VipInfo.class), player.getUniqueId(), tag, log);
     }
 
     private boolean ultra(UUID uuid) {
@@ -535,9 +526,12 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         CosmeticUser user = CosmeticUsers.getUser(uuid);
         if (user == null || slot < 1 || slot > 4 || !ownership.slotUnlocked(uuid, slot)) return 0;
         Map<Category, CatalogEntry> plan = PresetPlan.compute(ownership.preset(uuid, slot), this::entry, entry -> refusal(uuid, entry) == null);
+        boolean dropsTag = !plan.containsKey(Category.TAG_ULTRA) && enabledHere(Category.TAG_ULTRA)
+            && user.hasCosmeticInSlot(CosmeticSlot.ULTRA_TAG);
         for (Category category : Category.values()) {
             if (!plan.containsKey(category) && enabledHere(category)) clear(user, category);
         }
+        if (dropsTag) syncVipTag(player);
         int equipped = 0;
         for (CatalogEntry entry : plan.values()) {
             Cosmetic cosmetic = Cosmetics.getCosmetic(entry.id());
@@ -583,6 +577,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
                 Optional<CatalogEntry> entry = entry(worn.getId());
                 if (entry.isEmpty() || !EquipRules.mustRemove(true, ownership.owns(uuid, entry.get()), false)) continue;
                 user.removeCosmeticSlot(slot);
+                if (slot == CosmeticSlot.ULTRA_TAG) syncVipTag(player);
                 removed.add(entry.get().name());
             }
         }

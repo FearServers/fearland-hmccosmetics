@@ -2,6 +2,7 @@ package com.hibiscusmc.hmccosmetics.fearland.chat;
 
 import br.fearland.core.player.PlayerIdentity;
 import br.fearland.core.player.PlayerIdentityService;
+import com.hibiscusmc.hmccosmetics.fearland.service.VipAccess;
 import br.fearland.core.Services;
 import br.fearland.vip.paper.service.VipInfo;
 import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
@@ -68,7 +69,9 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
             default -> null;
         };
         // outside the try: a cosmetic failure must not take the rank out of the chat
-        String base = source == null ? "" : identityValue(player, name, source);
+        String raw = source == null ? "" : identityValue(player, name, source);
+        // the suffix is the coloured name: name tags and TAB show it as it is, so the name goes in here
+        String base = name.equals("suffix") ? raw.replace("%player_name%", player.getName()) : raw;
         try {
             FearlandSettings settings = FearlandSettings.get();
             if (source != null) {
@@ -135,21 +138,12 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
     }
 
     private static boolean hasRankGroup(Player player, String group) {
-        if (player.hasPermission("group." + group)) return true;
-        return Services.find(VipInfo.class).flatMap(vip -> vip.activeRank(player.getUniqueId()))
-                .map(active -> {
-                    java.util.List<String> ranks = java.util.List.of("ultra", "elite", "mvp", "vip");
-                    int a = ranks.indexOf(active.toLowerCase(java.util.Locale.ROOT));
-                    int r = ranks.indexOf(group.toLowerCase(java.util.Locale.ROOT));
-                    return a >= 0 && r >= 0 && a <= r;
-                }).orElse(false);
+        return VipAccess.inGroup(Services.find(VipInfo.class), player.getUniqueId(), group,
+            () -> player.hasPermission("group." + group));
     }
 
     private static boolean ultraActive(@NotNull Player player, @NotNull FearlandSettings settings) {
-        return Services.find(VipInfo.class)
-                .map(vip -> vip.activeRank(player.getUniqueId())
-                        .map("ultra"::equalsIgnoreCase)
-                        .orElse(false))
-                .orElseGet(() -> player.hasPermission(settings.ultraPermission()));
+        return VipAccess.ultra(Services.find(VipInfo.class), player.getUniqueId(),
+            () -> player.hasPermission(settings.ultraPermission()));
     }
 }
