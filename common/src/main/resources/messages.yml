@@ -27,6 +27,8 @@ equip-cosmetic: "%prefix% <gradient:#6D9DC5:#45CDE9>You have equipped <cosmetic>
 unequip-cosmetic: "%prefix% <gradient:#6D9DC5:#45CDE9>You have unequipped <cosmetic>!"
 equip-cosmetic-other: "%prefix% <gradient:#6D9DC5:#45CDE9>Equipped <cosmetic> on <player>!"
 unequip-cosmetic-other: "%prefix% <gradient:#6D9DC5:#45CDE9>Unequipped <cosmetic> from <player>!"
+grant-success: "%prefix% <green>Cosmetic <cosmetic> granted to <player>!"
+grant-already: "%prefix% <yellow><player> already owns <cosmetic>!"
 hide-cosmetic: "%prefix% <gradient:#6D9DC5:#45CDE9>Hidden cosmetics"
 show-cosmetic: "%prefix% <gradient:#6D9DC5:#45CDE9>Revealed cosmetics!"
 hidden-cosmetics: "%prefix% <red>Your cosmetics are hidden!"

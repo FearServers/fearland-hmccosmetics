@@ -351,6 +351,18 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         return purchases.buy(player.getUniqueId(), entry.get(), inShowcase, purchaseExecutor);
     }
 
+    @Override
+    public @NotNull CompletableFuture<Boolean> grant(@NotNull UUID player, @NotNull String cosmeticId) {
+        if (entry(cosmeticId).isEmpty()) return CompletableFuture.completedFuture(false);
+        CosmeticStore db = store.get();
+        if (!db.available()) return CompletableFuture.completedFuture(false);
+        return CompletableFuture.supplyAsync(() -> {
+            boolean added = db.grant(player, cosmeticId, "staff");
+            ownership.addOwned(player, cosmeticId);
+            return added;
+        }, purchaseExecutor);
+    }
+
     // ---- shop
 
     /** The effective selection: the schedule combined with the shared admin state (reroll, manual list). */

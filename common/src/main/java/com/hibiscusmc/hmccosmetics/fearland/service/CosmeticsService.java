@@ -98,6 +98,11 @@ public interface CosmeticsService {
     /** Buys a cosmetic with coins: charged once, owned once, refund on a failed grant. */
     @NotNull CompletableFuture<PurchaseResult> buy(@NotNull Player player, @NotNull String cosmeticId);
 
+    /** Grants a catalog cosmetic without charging; intended for controlled staff commands. */
+    default @NotNull CompletableFuture<Boolean> grant(@NotNull UUID player, @NotNull String cosmeticId) {
+        return CompletableFuture.completedFuture(false);
+    }
+
     // Shop
     @NotNull Showcase showcase(@NotNull Instant now);
 
