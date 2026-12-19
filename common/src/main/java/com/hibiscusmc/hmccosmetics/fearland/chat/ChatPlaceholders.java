@@ -1,6 +1,9 @@
 package com.hibiscusmc.hmccosmetics.fearland.chat;
 
 import br.fearland.core.player.PlayerIdentity;
+import br.fearland.core.player.PlayerIdentityService;
+import br.fearland.core.Services;
+import br.fearland.vip.paper.service.VipInfo;
 import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
@@ -61,10 +64,11 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
         String source = switch (name) {
             case "identity" -> "%rank_identity%";
             case "prefix" -> "%luckperms_prefix%";
+            case "suffix" -> "%luckperms_suffix%";
             default -> null;
         };
         // outside the try: a cosmetic failure must not take the rank out of the chat
-        String base = source == null ? "" : PlaceholderAPI.setPlaceholders(player, source);
+        String base = source == null ? "" : identityValue(player, name, source);
         try {
             FearlandSettings settings = FearlandSettings.get();
             if (source != null) {
@@ -73,21 +77,25 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
                 if (rank != null) {
                     // a rank tag variant: only while the player still holds that rank or one above it
                     String effect = RankTags.effect(nodeOf(player, CosmeticSlot.ULTRA_TAG, "tint"));
-                    boolean allowed = effect != null && RankTags.allowed(group -> player.hasPermission("group." + group),
+                    boolean allowed = effect != null && RankTags.allowed(group -> hasRankGroup(player, group),
                         settings.tagLadders()).contains(rank.id());
                     if (!allowed) return base;
                     String style = name.equals("identity") ? RankTags.suffix(effect) : null;
+                    if (name.equals("suffix")) return RankTags.recolorSuffix(base, RankTags.suffix(effect), player.getName());
                     return style != null ? styledIdentity(player, rank, effect, style)
                         : RankTags.render(base, rank, effect);
                 }
-                boolean on = player.hasPermission(settings.ultraPermission());
+                boolean on = ultraActive(player, settings);
                 String glyph = on ? UltraTags.glyph(nodeOf(player, CosmeticSlot.ULTRA_TAG, "tag")) : null;
                 if (name.equals("identity") && glyph != null) {
                     String style = UltraTags.suffix(glyph.charAt(0));
                     if (style != null) {
-                        String prefix = PlaceholderAPI.setPlaceholders(player, "%luckperms_prefix%");
+                        String prefix = identityValue(player, "prefix", "%luckperms_prefix%");
                         return composeIdentity(player, UltraTags.swap(prefix, glyph), style);
                     }
+                }
+                if (name.equals("suffix") && glyph != null) {
+                    return RankTags.recolorSuffix(base, UltraTags.suffix(glyph.charAt(0)), player.getName());
                 }
                 return UltraTags.swap(base, glyph);
             }
@@ -98,14 +106,20 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
     }
 
     private static @NotNull String styledIdentity(Player player, RankTags.Rank rank, String effect, String style) {
-        String prefix = PlaceholderAPI.setPlaceholders(player, "%luckperms_prefix%");
+        String prefix = identityValue(player, "prefix", "%luckperms_prefix%");
         return composeIdentity(player, RankTags.render(prefix, rank, effect), style);
     }
 
     /** Prefix and suffix joined as in {@code %rank_identity%}, with the suffix (name) in the tag colour. */
     private static @NotNull String composeIdentity(Player player, @NotNull String renderedPrefix, @NotNull String style) {
-        String suffix = PlaceholderAPI.setPlaceholders(player, "%rank_suffix%");
+        String suffix = identityValue(player, "suffix", "%rank_suffix%");
         return PlayerIdentity.compose(player.getName(), renderedPrefix, RankTags.recolorSuffix(suffix, style, player.getName()));
+    }
+
+    private static @NotNull String identityValue(@NotNull Player player, @NotNull String key, @NotNull String fallback) {
+        return Services.find(PlayerIdentityService.class)
+                .map(service -> service.current(player.getUniqueId(), player.getName()).placeholder(key))
+                .orElseGet(() -> PlaceholderAPI.setPlaceholders(player, fallback));
     }
 
     /** The {@code chat_color} value; separate from the Bukkit lookups so it is testable. */
@@ -118,5 +132,24 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
         if (user == null) return null;
         Cosmetic cosmetic = user.getCosmetic(slot);
         return cosmetic instanceof FearlandCosmetic fearland ? fearland.node(key).getString() : null;
+    }
+
+    private static boolean hasRankGroup(Player player, String group) {
+        if (player.hasPermission("group." + group)) return true;
+        return Services.find(VipInfo.class).flatMap(vip -> vip.activeRank(player.getUniqueId()))
+                .map(active -> {
+                    java.util.List<String> ranks = java.util.List.of("ultra", "elite", "mvp", "vip");
+                    int a = ranks.indexOf(active.toLowerCase(java.util.Locale.ROOT));
+                    int r = ranks.indexOf(group.toLowerCase(java.util.Locale.ROOT));
+                    return a >= 0 && r >= 0 && a <= r;
+                }).orElse(false);
+    }
+
+    private static boolean ultraActive(@NotNull Player player, @NotNull FearlandSettings settings) {
+        return Services.find(VipInfo.class)
+                .map(vip -> vip.activeRank(player.getUniqueId())
+                        .map("ultra"::equalsIgnoreCase)
+                        .orElse(false))
+                .orElseGet(() -> player.hasPermission(settings.ultraPermission()));
     }
 }
