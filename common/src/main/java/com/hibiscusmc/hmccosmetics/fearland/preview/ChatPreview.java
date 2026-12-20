@@ -64,7 +64,8 @@ public final class ChatPreview {
                         Placeholder.unparsed("name", player.getName()));
                 }
                 String glyph = UltraTags.glyph(raw);
-                yield mm.deserialize("<white><font:minecraft:default>" + (glyph == null ? UltraTags.DEFAULT : glyph) + "</font> <name>",
+                char shown = glyph == null ? UltraTags.DEFAULT : glyph.charAt(0);
+                yield mm.deserialize("<white><font:minecraft:default>" + shown + "</font></white> " + UltraTags.suffix(shown) + "<name>",
                     Placeholder.unparsed("name", player.getName()));
             }
             default -> Component.empty();

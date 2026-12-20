@@ -31,6 +31,7 @@ public final class RankTags {
     /** The GLSL tag effects of the pack; the tag, the name and the message are all drawn in the effect color. */
     private static final Set<String> EFFECTS = Set.of(
         "#54406C", // Cookie
+        "#544070", // Matrix
         "#58448C", // Galáxia
         "#5844A0", // Arco-íris
         "#584080", // Chamas

@@ -269,26 +269,25 @@ final class Pages {
     private static void ultraLine(Painter p, List<Painter.Seg> segs, int y, int left, int right) {
         char glyph = UltraTags.DEFAULT;
         net.kyori.adventure.text.format.TextColor effect = null;
-        StringBuilder name = new StringBuilder();
+        List<Painter.Seg> text = new java.util.ArrayList<>(); // the name, with the colors of the sample (gradient or effect)
         for (Painter.Seg seg : segs) {
+            StringBuilder part = new StringBuilder();
             for (char c : seg.text().toCharArray()) {
                 if (UltraTags.is(c)) {
                     glyph = c;
                 } else if (com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.ofBase(c) != null) {
                     glyph = c;
                     effect = seg.color(); // the effect color paints the base glyph, as in chat
-                } else {
-                    name.append(c);
+                } else if (c != ' ' || !text.isEmpty()) {
+                    part.append(c);
                 }
             }
+            if (!part.isEmpty()) text.add(new Painter.Seg(part.toString(), seg.color(), seg.bold()));
         }
         com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.Rank base = com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.ofBase(glyph);
         String id = base != null ? "tag_" + base.id() + "base" : "tag_" + UltraTags.id(glyph);
         DialogArt tags = GuiArt.ultraTags();
         int tag = tags.width(id);
-        // a rank variant paints the name with its effect, as the chat does
-        List<Painter.Seg> text = List.of(new Painter.Seg(name.toString().strip(),
-                effect != null ? effect : net.kyori.adventure.text.format.NamedTextColor.WHITE, false));
         int w = Painter.width(text);
         if (tag + 4 + w <= right - left) {
             int x = left + (right - left - tag - 4 - w) / 2;
