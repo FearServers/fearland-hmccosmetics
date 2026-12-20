@@ -1,0 +1,127 @@
+# /cosmeticos v3 em STAGING (change cosmeticos-v3). `fl test --staging test/staging/cosm-v3-previas.yml`. Só leitura: não compra nem equipa. Cliques em px de GUI, janela 1280x720, escala 2. Primeira pessoa.
+players: 1
+- section: Entrada
+- wait: {connected: true, timeoutMs: 60000}
+- wait: {settled: true, timeoutMs: 60000}
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 95, y: 142}
+- sleep: 2500
+- click: {x: 300, y: 170}
+- sleep: 2500
+- click: {x: 525, y: 277}
+- sleep: 1500
+- screenshot: previa-acessorio-1
+- sleep: 900
+- screenshot: previa-acessorio-2
+- sleep: 900
+- screenshot: previa-acessorio-3
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 95, y: 169}
+- sleep: 2500
+- click: {x: 300, y: 170}
+- sleep: 2500
+- click: {x: 525, y: 277}
+- sleep: 1500
+- screenshot: previa-balao-1
+- sleep: 900
+- screenshot: previa-balao-2
+- sleep: 900
+- screenshot: previa-balao-3
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 95, y: 196}
+- sleep: 2500
+- click: {x: 300, y: 170}
+- sleep: 2500
+- click: {x: 525, y: 277}
+- sleep: 1500
+- screenshot: previa-aura-1
+- sleep: 900
+- screenshot: previa-aura-2
+- sleep: 900
+- screenshot: previa-aura-3
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 95, y: 223}
+- sleep: 2500
+- click: {x: 300, y: 170}
+- sleep: 2500
+- click: {x: 525, y: 277}
+- sleep: 1500
+- screenshot: previa-rastro-1
+- sleep: 900
+- screenshot: previa-rastro-2
+- sleep: 900
+- screenshot: previa-rastro-3
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 95, y: 250}
+- sleep: 2500
+- click: {x: 300, y: 170}
+- sleep: 2500
+- click: {x: 525, y: 277}
+- sleep: 1500
+- screenshot: previa-salto-1
+- sleep: 900
+- screenshot: previa-salto-2
+- sleep: 900
+- screenshot: previa-salto-3
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 133, y: 304}
+- sleep: 2500
+- click: {x: 95, y: 223}
+- sleep: 2500
+- click: {x: 207, y: 170}
+- sleep: 2500
+- click: {x: 525, y: 277}
+- sleep: 1500
+- screenshot: previa-kill-1
+- sleep: 900
+- screenshot: previa-kill-2
+- sleep: 900
+- screenshot: previa-kill-3
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 95, y: 250}
+- sleep: 2500
+- click: {x: 207, y: 170}
+- sleep: 2500
+- click: {x: 525, y: 277}
+- sleep: 1500
+- screenshot: previa-morte-1
+- sleep: 900
+- screenshot: previa-morte-2
+- sleep: 900
+- screenshot: previa-morte-3
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 121, y: 70}
+- sleep: 2500
+- click: {x: 55, y: 304}
+- sleep: 2500
+- key: ESCAPE

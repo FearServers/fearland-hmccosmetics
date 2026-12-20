@@ -1,11 +1,1 @@
-{
-  "artifacts": [
-    {
-      "id": "hmccosmetics",
-      "platform": "paper",
-      "task": "shadowJar",
-      "prefix": "HMCCosmeticsRemapped",
-      "destinations": ["lobby"]
-    }
-  ]
-}
+{"artifacts":[{"id":"fearland-hmccosmetics","platform":"paper","task":"shadowJar","prefix":"HMCCosmeticsRemapped","destinations":["lobby","smp","practice"]}]}

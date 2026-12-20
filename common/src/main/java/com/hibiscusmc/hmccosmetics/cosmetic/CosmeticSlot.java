@@ -21,6 +21,17 @@ public class CosmeticSlot {
     public static final CosmeticSlot BACKPACK = register("BACKPACK");
     public static final CosmeticSlot BALLOON = register("BALLOON");
 
+    // FearLand slots: behaviour in com.hibiscusmc.hmccosmetics.fearland; persisted like the others (SLOT=id).
+    public static final CosmeticSlot AURA = register("AURA");
+    public static final CosmeticSlot TRAIL = register("TRAIL");
+    public static final CosmeticSlot JUMP = register("JUMP");
+    public static final CosmeticSlot JOIN_MESSAGE = register("JOIN_MESSAGE");
+    public static final CosmeticSlot QUIT_MESSAGE = register("QUIT_MESSAGE");
+    public static final CosmeticSlot CHAT_COLOR = register("CHAT_COLOR");
+    public static final CosmeticSlot ULTRA_TAG = register("ULTRA_TAG");
+    public static final CosmeticSlot KILL_EFFECT = register("KILL_EFFECT");
+    public static final CosmeticSlot DEATH_EFFECT = register("DEATH_EFFECT");
+
     private final String name;
 
     private CosmeticSlot(@NotNull String name) {

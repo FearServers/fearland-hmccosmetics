@@ -23,6 +23,8 @@ dependencyResolutionManagement {
         maven("https://maven.enginehub.org/repo/") // WorldGuard
         maven("https://repo.nexomc.com/releases") // Nexo
         maven("https://jitpack.io") // BetterHud
+        maven("https://repo.codemc.io/repository/maven-releases/") // PacketEvents (a separate plugin, same version as the servers)
+        maven("https://repo.codemc.io/repository/maven-snapshots/")
 
         // ModelEngine publishes no metadata, only the artifact itself
         maven("https://mvn.lumine.io/repository/maven-public") {

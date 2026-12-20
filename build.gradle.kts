@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "com.hibiscusmc"
-version = "2.9.3-fearland.2"
+version = "2.9.3-fearland.39"
 
 val javaVersion = JavaLanguageVersion.of(libs.versions.java.get())
 
@@ -89,10 +89,12 @@ bukkit {
     libraries = listOf("com.zaxxer:HikariCP:6.3.0", "org.postgresql:postgresql:42.7.7")
     load = PluginLoadOrder.POSTWORLD
     authors = listOf("LoJoSho", "boy0000")
-    depend = listOf("HibiscusCommons")
+    // FearLandAPI provides the shared Dialog engine (br.fearland.paper.dialog) the /cosmeticos dialog draws with
+    depend = listOf("HibiscusCommons", "FearLandAPI")
     softDepend = listOf(
         "Nexo", "BetterHud", "ModelEngine", "Oraxen", "ItemsAdder", "Geary", "HMCColor", "WorldGuard",
-        "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco"
+        "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco",
+        "FearLandEconomy", "LuckPerms", "packetevents"
     )
 
     commands {
@@ -100,12 +102,21 @@ bukkit {
             description = "Base Cosmetic Command"
             aliases = listOf("cosmetic", "cosmetics")
         }
+        register("previa") {
+            description = "Shows a temporary preview of a cosmetic in front of you"
+            usage = "/previa <id>"
+        }
+        register("cosmeticos") {
+            description = "Opens the cosmetics dialog, optionally on one tab"
+            usage = "/cosmeticos [colecao|loja|presets|top]"
+            permission = "hmccosmetics.cmd.dialog"
+        }
     }
 
     permissions {
         val everyone = listOf(
             "cmd.default", "cmd.apply", "cmd.unapply", "cmd.dye", "cmd.wardrobe", "cmd.menu",
-            "emote.shiftrun", "cmd.emote"
+            "emote.shiftrun", "cmd.emote", "cmd.dialog"
         )
         val operators = listOf(
             "cmd.playemote", "cmd.playemote.other", "cmd.emote.other", "cmd.setwardrobesetting", "cmd.dataclear",
@@ -114,6 +125,16 @@ bukkit {
             "cmd.debug", "unapplydeath.bypass", "cmd.disableall", "cmd.hiddenreasons", "cmd.clearhiddenreasons",
             "cmd.hiddenreasons.other", "cmd.clearhiddenreasons.other"
         )
+
+        // FearLand Cosmetics: exact nodes, neither implies the other and neither has children
+        register("fearland.cosmetics.all") {
+            description = "Use any catalog cosmetic without buying it (no Cash, no ownership row)"
+            default = Default.FALSE
+        }
+        register("fearland.cosmetics.admin") {
+            description = "Administer the rotating Vitrine (/cosmeticos admin)"
+            default = Default.OP
+        }
 
         for (node in everyone) register("hmccosmetics.$node") { default = Default.TRUE }
         for (node in operators) register("hmccosmetics.$node") { default = Default.OP }

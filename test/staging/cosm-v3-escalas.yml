@@ -1,0 +1,31 @@
+# /cosmeticos v3 em STAGING (change cosmeticos-v3). `fl test --staging test/staging/cosm-v3-escalas.yml`. Só leitura: não compra nem equipa. Cliques em px de GUI, janela 1280x720, escala 2. Capturas por escala da GUI.
+players: 1
+- section: Entrada
+- wait: {connected: true, timeoutMs: 60000}
+- wait: {settled: true, timeoutMs: 60000}
+- guiScale: 2
+- sleep: 1500
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- screenshot: escala-2-loja
+- key: ESCAPE
+- sleep: 800
+- guiScale: 3
+- sleep: 1500
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- screenshot: escala-3-loja
+- key: ESCAPE
+- sleep: 800
+- guiScale: 4
+- sleep: 1500
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- screenshot: escala-4-loja
+- key: ESCAPE
+- sleep: 800
+- guiScale: 2
+- key: ESCAPE

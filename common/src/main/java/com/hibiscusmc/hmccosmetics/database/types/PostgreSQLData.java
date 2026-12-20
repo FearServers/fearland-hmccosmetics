@@ -3,10 +3,12 @@ package com.hibiscusmc.hmccosmetics.database.types;
 import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
 import com.hibiscusmc.hmccosmetics.config.section.DatabaseSettings;
 import com.hibiscusmc.hmccosmetics.database.UserData;
+import com.hibiscusmc.hmccosmetics.fearland.store.Schema;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -41,6 +43,7 @@ public class PostgreSQLData extends Data {
     private static final long WRITE_RETRY_MS = 3000;
 
     private HikariDataSource pool;
+    private volatile boolean fearlandSchema;
     private ExecutorService writer;
     private ExecutorService reader;
     private Logger log;
@@ -86,6 +89,28 @@ public class PostgreSQLData extends Data {
         } catch (SQLException e) {
             log.severe("PostgreSQL table setup failed (" + e.getMessage() + "); reads will retry.");
         }
+        migrateFearland(); // before any save of this instance
+    }
+
+    /**
+     * Creates the FearLand Cosmetics tables and, once, the copy of the old equipment ({@link Schema#LEGACY_COPY}).
+     * Idempotent; tried again by the caller while it fails (a database that was down at start).
+     * @return true when the tables exist
+     */
+    public synchronized boolean migrateFearland() {
+        if (fearlandSchema) return true;
+        try (Connection c = pool.getConnection()) {
+            Schema.migrate(c);
+            fearlandSchema = true;
+        } catch (SQLException e) {
+            log.severe("FearLand Cosmetics tables could not be created (" + e.getMessage() + "); ownership, presets and the ranking stay off until this succeeds.");
+        }
+        return fearlandSchema;
+    }
+
+    /** The pool for FearLand Cosmetics once {@link #migrateFearland()} succeeded; null before. */
+    public DataSource fearlandDataSource() {
+        return fearlandSchema ? pool : null;
     }
 
     void setRetryMs(long ms) {
@@ -120,6 +145,8 @@ public class PostgreSQLData extends Data {
     }
 
     private void write(UUID id, String serialized) throws SQLException {
+        // The legacy copy of the old equipment must exist before the first save this code makes (it drops removed slots).
+        if (!fearlandSchema && !migrateFearland()) throw new SQLException("FearLand Cosmetics migration is pending");
         if (stale.contains(id)) {
             log.warning("Discarded a cosmetics save of " + id + ": an earlier save lost to a newer stored row and the player was not reloaded since.");
             return;

@@ -127,7 +127,12 @@ public class CosmeticUser implements CosmeticHolder {
      * This is used to help hooking plugins apply custom logic to the user.
      */
     protected boolean canApplyCosmetic(@NotNull Cosmetic cosmetic) {
-        return canEquipCosmetic(cosmetic, false);
+        if (!canEquipCosmetic(cosmetic, false)) return false;
+        // FearLand: stored equipment that breaks "one per category" is ignored (not deleted from ownership)
+        for (CosmeticSlot rival : com.hibiscusmc.hmccosmetics.fearland.service.OwnershipGate.rivals(cosmetic)) {
+            if (playerCosmetics.containsKey(rival)) return false;
+        }
+        return true;
     }
 
     /**
@@ -204,7 +209,9 @@ public class CosmeticUser implements CosmeticHolder {
 
         this.updateCosmetic();
 
-        if(isHidden() && !playerCosmetics.isEmpty()) {
+        // FearLand: a preview's instruction or refusal owns the action bar
+        if(isHidden() && !playerCosmetics.isEmpty()
+                && !com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService.holdsActionBar(uniqueId)) {
             MessagesUtil.sendActionBar(getPlayer(), "hidden-cosmetics");
         }
     }
@@ -237,6 +244,10 @@ public class CosmeticUser implements CosmeticHolder {
             return;
         }
         cosmetic = event.getCosmetic();
+        // FearLand: one cosmetic per catalog category (the three accessory slots hold only one)
+        for (CosmeticSlot rival : com.hibiscusmc.hmccosmetics.fearland.service.OwnershipGate.rivals(cosmetic)) {
+            if (playerCosmetics.containsKey(rival)) removeCosmeticSlot(rival);
+        }
         // Internal
         if (playerCosmetics.containsKey(cosmetic.getSlot())) {
             removeCosmeticSlot(cosmetic.getSlot());
@@ -678,6 +689,9 @@ public class CosmeticUser implements CosmeticHolder {
 
     @Override
     public boolean canEquipCosmetic(@NotNull Cosmetic cosmetic, boolean ignoreWardrobe) {
+        // FearLand: ownership (a purchase, a migrated permission or a free cosmetic) replaces the permission node
+        Boolean owned = com.hibiscusmc.hmccosmetics.fearland.service.OwnershipGate.check(getUniqueId(), cosmetic);
+        if (owned != null) return owned;
         if (!cosmetic.requiresPermission()) return true;
         if (isInWardrobe() && !ignoreWardrobe) {
             if (WardrobeSettings.isTryCosmeticsInWardrobe() && userWardrobeManager.getWardrobeStatus().equals(UserWardrobeManager.WardrobeStatus.RUNNING)) return true;

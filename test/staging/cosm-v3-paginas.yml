@@ -1,0 +1,63 @@
+# /cosmeticos v3 em STAGING (change cosmeticos-v3). `fl test --staging test/staging/cosm-v3-paginas.yml`. Só leitura: não compra nem equipa. Cliques em px de GUI, janela 1280x720, escala 2.
+players: 1
+- section: Entrada
+- wait: {connected: true, timeoutMs: 60000}
+- wait: {settled: true, timeoutMs: 60000}
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: loja
+- hover: {x: 112, y: 165}
+- sleep: 1500
+- screenshot: loja-hover-1
+- hover: {x: 278, y: 165}
+- sleep: 1500
+- screenshot: loja-hover-2
+- hover: {x: 112, y: 273}
+- sleep: 1500
+- screenshot: loja-hover-3
+- hover: {x: 278, y: 273}
+- sleep: 1500
+- screenshot: loja-hover-4
+- click: {x: 121, y: 70}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: colecao
+- hover: {x: 300, y: 170}
+- sleep: 1500
+- screenshot: colecao-hover-card
+- hover: {x: 207, y: 170}
+- sleep: 1500
+- screenshot: colecao-hover-selecionado
+- click: {x: 424, y: 106}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: colecao-pagina-2
+- click: {x: 259, y: 106}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: colecao-adquiridos
+- click: {x: 95, y: 115}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: equipados
+- command: cosmeticos
+- wait: {screen: "Cosméticos", timeoutMs: 10000}
+- sleep: 1500
+- click: {x: 193, y: 70}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: presets
+- click: {x: 254, y: 70}
+- sleep: 2500
+- hover: {x: 4, y: 4}
+- sleep: 1500
+- screenshot: top
+- key: ESCAPE
