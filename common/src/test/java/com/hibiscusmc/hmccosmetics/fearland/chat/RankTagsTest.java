@@ -18,26 +18,24 @@ class RankTagsTest {
     }
 
     @Test
-    void aModSeesModAndEveryStaffRankBelowButNothingAbove() {
-        Set<String> mod = allowed("mod");
-        assertEquals(List.of("mod", "suporte", "staff", "promotor"), List.copyOf(mod));
-        assertFalse(mod.contains("coord"));
-        assertFalse(mod.contains("vip"), "a staff rank opens no VIP tag");
+    void eachPlayerWearsOnlyTheirOwnRank() {
+        assertEquals(Set.of("mod"), allowed("mod"));
+        // LuckPerms reports inherited groups too: the highest one is the player's rank
+        assertEquals(Set.of("gerente"), allowed("gerente", "admin", "coord", "mod", "suporte"));
+        assertEquals(Set.of("promotor"), allowed("pro"));
+        assertTrue(allowed().isEmpty());
     }
 
     @Test
     void eachLadderIsIndependent() {
-        // LuckPerms reports inherited groups too: the highest one decides
-        Set<String> both = allowed("admin", "mod", "elite", "vip");
-        assertTrue(both.containsAll(List.of("admin", "coord", "mod", "suporte", "staff", "promotor")));
-        assertFalse(both.contains("ultra"));
-        assertFalse(both.contains("gerente"));
+        assertEquals(Set.of("admin", "ultra"), allowed("admin", "mod", "ultra", "elite"));
+        assertEquals(Set.of("admin"), allowed("admin", "elite", "vip"));
     }
 
     @Test
-    void aMemberSeesNoneAndAPromotorOnlyPromotor() {
-        assertTrue(allowed().isEmpty());
-        assertEquals(Set.of("promotor"), allowed("pro"));
+    void devWearsAnyRankExceptEliteMvpAndVip() {
+        assertEquals(Set.of("dev", "gerente", "admin", "coord", "mod", "suporte", "staff", "promotor", "ultra"),
+            allowed("dev"));
     }
 
     @Test
@@ -46,12 +44,6 @@ class RankTagsTest {
         assertEquals(Set.of("ultra"), allowed("ultra", "elite", "mvp", "vip"));
         // a configured ladder cannot bring them back
         assertTrue(RankTags.allowed("vip"::equals, List.of(List.of("vip", "elite", "mvp"))).isEmpty());
-    }
-
-    @Test
-    void theGenericStaffTagNeedsARankAboveIt() {
-        assertTrue(allowed("suporte").contains("staff"));
-        assertFalse(allowed("pro").contains("staff"));
     }
 
     @Test

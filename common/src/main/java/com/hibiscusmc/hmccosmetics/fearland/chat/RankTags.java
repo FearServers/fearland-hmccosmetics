@@ -43,6 +43,8 @@ public final class RankTags {
         "#584068", // Safira
         "#584044"); // Prata
     /** The store ranks below Ultra keep their normal tag: no effect variant of theirs can be worn. */
+    /** The only group that may wear the variants of every rank. */
+    private static final String ANY_RANK_GROUP = "dev";
     private static final Set<String> NOT_WEARABLE = Set.of("elite", "mvp", "vip");
     private static final Pattern HEX = Pattern.compile("#[0-9a-fA-F]{6}");
     /** Every way a name can already be coloured: MiniMessage color tags and legacy {@code &f} / {@code §x} codes. */
@@ -115,16 +117,20 @@ public final class RankTags {
         return (c >= 0xA48A && c <= 0xA49E) || c == 0xA437 || ofBase(c) != null;
     }
 
-    /** The ranks {@code hasGroup} (a group name, e.g. {@code mod}) lets the player wear, in ladder order. */
+    /**
+     * The ranks whose effect variants {@code hasGroup} (a group name, e.g. {@code mod}) lets the player wear: only the
+     * player's own rank, the highest one held in each ladder. DEV wears any rank's. ELITE, MVP and VIP: nobody.
+     */
     public static @NotNull Set<String> allowed(@NotNull Predicate<String> hasGroup, @NotNull List<List<String>> ladders) {
+        boolean any = hasGroup.test(ANY_RANK_GROUP);
         Set<String> out = new LinkedHashSet<>();
         for (List<String> ladder : ladders) {
-            boolean reached = false;
             for (String id : ladder) {
                 Rank rank = rank(id);
                 if (rank == null) continue;
-                if (!reached && rank.group() != null && hasGroup.test(rank.group())) reached = true;
-                if (reached && !NOT_WEARABLE.contains(rank.id())) out.add(rank.id());
+                boolean own = rank.group() != null && hasGroup.test(rank.group());
+                if ((any || own) && !NOT_WEARABLE.contains(rank.id())) out.add(rank.id());
+                if (own && !any) break; // LuckPerms also reports inherited groups: only the highest is theirs
             }
         }
         return out;
