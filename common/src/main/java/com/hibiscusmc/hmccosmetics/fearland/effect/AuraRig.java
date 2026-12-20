@@ -35,11 +35,6 @@ import java.util.UUID;
  * the aura ends. Displays move with a teleport duration equal to the update interval, so the client interpolates them;
  * they are non-persistent, tagged entities ({@link FearlandEntities}). Main thread only.
  * <p>
- * The wearer's client is ahead of what the server knows by its ping, so while they move the displays (and particles)
- * would hang behind them in their own view, looking like a trail: the wearer does not see their aura until they stop.
- * Everyone else sees wearer and aura with the same delay and keeps seeing it, except the particles on the ground,
- * which linger and belong to the trail while walking.
- * <p>
  * Preview: {@code AuraRig rig = AuraRig.preview(plugin, cosmetic, anchor, viewer)}; only {@code viewer} sees it.
  */
 public final class AuraRig implements AutoCloseable {
@@ -51,11 +46,6 @@ public final class AuraRig implements AutoCloseable {
      * blocks, so elytra, riptide and launch pads keep the same displays.
      */
     private static final double MAX_STEP_SQUARED = 144;
-    /** Horizontal distance per update from which the wearer is walking (sneaking stays under it). */
-    private static final double WALK_STEP = 0.15;
-    /** Updates without walking before the aura comes back to its wearer, so that a short stop does not flicker. */
-    static final int SETTLE_UPDATES = 5;
-
     private static final class Element {
         final AuraLayer layer;
         final int index;
@@ -90,8 +80,7 @@ public final class AuraRig implements AutoCloseable {
     private final Location center = new Location(null, 0, 0, 0);
     private long ticks;
     private boolean viewersReady;
-    private int walking;
-    /** The wearer does not see the aura now: they walk, or watch a preview. */
+    /** The wearer does not see the aura now: they watch a preview. */
     private boolean concealed;
 
     private AuraRig(Plugin plugin, String cosmeticId, AuraSpec spec, @Nullable Player only, @Nullable Player wearer,
@@ -224,9 +213,8 @@ public final class AuraRig implements AutoCloseable {
     public void tick(@NotNull Location anchor) {
         ticks += UPDATE_TICKS;
         viewersReady = false;
-        walking = walking(walking, anchor.getX() - last.getX(), anchor.getZ() - last.getZ());
         remember(anchor);
-        boolean conceal = walking > 0 || wearer != null && PreviewConceal.active(wearer.getUniqueId());
+        boolean conceal = wearer != null && PreviewConceal.active(wearer.getUniqueId());
         if (conceal != concealed) {
             concealed = conceal;
             showToWearer(!conceal);
@@ -247,21 +235,10 @@ public final class AuraRig implements AutoCloseable {
         }
         for (int i = 0; i < spec.layers().size(); i++) {
             AuraLayer layer = spec.layers().get(i);
-            if (!layer.isDisplay() && ticks % layer.every() == 0 && layer.active(ticks)
-                && !(walking > 0 && ground(layer))) particles(layer, anchor);
+            if (!layer.isDisplay() && ticks % layer.every() == 0 && layer.active(ticks)) particles(layer, anchor);
         }
         if (AuraFeature.newRound(ticks, UPDATE_TICKS)) effectRound(anchor, ticks / AuraFeature.PERIOD);
         if (ticks % 20 == 0) syncVisibility(anchor);
-    }
-
-    /** Updates of walking left after a step of ({@code dx}, {@code dz}). */
-    static int walking(int left, double dx, double dz) {
-        if (dx * dx + dz * dz >= WALK_STEP * WALK_STEP) return SETTLE_UPDATES;
-        return Math.max(0, left - 1);
-    }
-
-    private static boolean ground(AuraLayer layer) {
-        return layer.y() + layer.height() < 0.5;
     }
 
     private void showToWearer(boolean show) {

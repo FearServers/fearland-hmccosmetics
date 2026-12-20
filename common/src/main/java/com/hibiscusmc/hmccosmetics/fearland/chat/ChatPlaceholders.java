@@ -24,7 +24,8 @@ import org.jetbrains.annotations.Nullable;
  * PlaceholderAPI expansion {@code fearlandcosmetics} for the chat format (fearland-chat):
  * <ul>
  *   <li>{@code %fearlandcosmetics_chat_color%}: the opening MiniMessage tag of the equipped "Cor do chat" (key
- *       {@code color} of the cosmetic, e.g. {@code <#71C7FF>} or {@code <gradient:#a:#b>}), or empty.</li>
+ *       {@code color} of the cosmetic, e.g. {@code <#71C7FF>} or {@code <gradient:#a:#b>}); without one, the effect
+ *       color of the worn rank tag variant, or empty.</li>
  *   <li>{@code %fearlandcosmetics_identity%} and {@code %fearlandcosmetics_prefix%}: {@code %rank_identity%} and
  *       {@code %luckperms_prefix%} with the Ultra tag swapped for the equipped "Cor da tag Ultra", only while the player
  *       is Ultra ({@code ultra-permission}); otherwise unchanged (the cosmetic stays equipped and stored). Chat, TAB and
@@ -78,11 +79,8 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
                 if (!settings.enabled(Category.TAG_ULTRA)) return base;
                 RankTags.Rank rank = RankTags.rank(nodeOf(player, CosmeticSlot.ULTRA_TAG, "rank"));
                 if (rank != null) {
-                    // a rank tag variant: only while the player still holds that rank or one above it
-                    String effect = RankTags.effect(nodeOf(player, CosmeticSlot.ULTRA_TAG, "tint"));
-                    boolean allowed = effect != null && RankTags.allowed(group -> hasRankGroup(player, group),
-                        settings.tagLadders()).contains(rank.id());
-                    if (!allowed) return base;
+                    String effect = effectOf(player, settings, rank);
+                    if (effect == null) return base;
                     String style = name.equals("identity") ? RankTags.suffix(effect) : null;
                     if (name.equals("suffix")) return RankTags.recolorSuffix(base, RankTags.suffix(effect), player.getName());
                     return style != null ? styledIdentity(player, rank, effect, style)
@@ -102,10 +100,23 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
                 }
                 return UltraTags.swap(base, glyph);
             }
-            return resolve(params, settings.enabled(Category.CORES_CHAT) ? nodeOf(player, CosmeticSlot.CHAT_COLOR, "color") : null);
+            String color = resolve(params, settings.enabled(Category.CORES_CHAT) ? nodeOf(player, CosmeticSlot.CHAT_COLOR, "color") : null);
+            // a bought "Cor do chat" wins; without one the message takes the effect of the worn rank tag variant
+            if (!color.isEmpty() || !name.equals("chat_color") || !settings.enabled(Category.TAG_ULTRA)) return color;
+            RankTags.Rank rank = RankTags.rank(nodeOf(player, CosmeticSlot.ULTRA_TAG, "rank"));
+            String effect = rank == null ? null : RankTags.suffix(effectOf(player, settings, rank));
+            return effect == null ? "" : effect;
         } catch (RuntimeException e) {
             return base; // a chat message must never fail because of a cosmetic
         }
+    }
+
+    /** The effect of the worn variant of {@code rank}, only while the player may still wear that rank; else null. */
+    private static @Nullable String effectOf(Player player, FearlandSettings settings, RankTags.Rank rank) {
+        String effect = RankTags.effect(nodeOf(player, CosmeticSlot.ULTRA_TAG, "tint"));
+        boolean allowed = effect != null && RankTags.allowed(group -> hasRankGroup(player, group),
+            settings.tagLadders()).contains(rank.id());
+        return allowed ? effect : null;
     }
 
     private static @NotNull String styledIdentity(Player player, RankTags.Rank rank, String effect, String style) {

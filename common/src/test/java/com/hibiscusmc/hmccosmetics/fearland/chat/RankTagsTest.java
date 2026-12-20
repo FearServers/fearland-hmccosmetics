@@ -18,33 +18,32 @@ class RankTagsTest {
     }
 
     @Test
-    void aModSeesModAndEveryStaffRankBelowButNothingAbove() {
-        Set<String> mod = allowed("mod");
-        assertEquals(List.of("mod", "suporte", "staff", "promotor"), List.copyOf(mod));
-        assertFalse(mod.contains("coord"));
-        assertFalse(mod.contains("vip"), "a staff rank opens no VIP tag");
+    void eachPlayerWearsOnlyTheirOwnRank() {
+        assertEquals(Set.of("mod"), allowed("mod"));
+        // LuckPerms reports inherited groups too: the highest one is the player's rank
+        assertEquals(Set.of("gerente"), allowed("gerente", "admin", "coord", "mod", "suporte"));
+        assertEquals(Set.of("promotor"), allowed("pro"));
+        assertTrue(allowed().isEmpty());
     }
 
     @Test
     void eachLadderIsIndependent() {
-        // LuckPerms reports inherited groups too: the highest one decides
-        Set<String> both = allowed("admin", "mod", "elite", "vip");
-        assertTrue(both.containsAll(List.of("admin", "coord", "mod", "suporte", "staff", "promotor", "elite", "mvp", "vip")));
-        assertFalse(both.contains("ultra"));
-        assertFalse(both.contains("gerente"));
+        assertEquals(Set.of("admin", "ultra"), allowed("admin", "mod", "ultra", "elite"));
+        assertEquals(Set.of("admin"), allowed("admin", "elite", "vip"));
     }
 
     @Test
-    void aMemberSeesNoneAndAPromotorOnlyPromotor() {
-        assertTrue(allowed().isEmpty());
-        assertEquals(Set.of("promotor"), allowed("pro"));
-        assertEquals(Set.of("vip"), allowed("vip"));
+    void devWearsAnyRankExceptEliteMvpAndVip() {
+        assertEquals(Set.of("dev", "gerente", "admin", "coord", "mod", "suporte", "staff", "promotor", "ultra"),
+            allowed("dev"));
     }
 
     @Test
-    void theGenericStaffTagNeedsARankAboveIt() {
-        assertTrue(allowed("suporte").contains("staff"));
-        assertFalse(allowed("pro").contains("staff"));
+    void eliteMvpAndVipVariantsAreNeverWearable() {
+        for (String group : List.of("elite", "mvp", "vip")) assertTrue(allowed(group).isEmpty(), group);
+        assertEquals(Set.of("ultra"), allowed("ultra", "elite", "mvp", "vip"));
+        // a configured ladder cannot bring them back
+        assertTrue(RankTags.allowed("vip"::equals, List.of(List.of("vip", "elite", "mvp"))).isEmpty());
     }
 
     @Test
@@ -65,17 +64,33 @@ class RankTagsTest {
     }
 
     @Test
+    void theBackendRefusesOnlyTheEliteMvpAndVipVariants() {
+        for (String id : java.util.List.of("elite", "mvp", "vip")) {
+            assertTrue(RankTags.unwearable(RankTags.rank(id)), id);
+        }
+        assertFalse(RankTags.unwearable(RankTags.rank("ultra")));
+        assertFalse(RankTags.unwearable(RankTags.rank("dev")));
+        assertFalse(RankTags.unwearable(null));
+    }
+
+    @Test
     void theSuffixNameTakesTheTagEffectColour() {
-        String cookie = RankTags.suffix("#54406c");
-        assertEquals("<gradient:#FFF0B3:#E8A33D:#FFF0B3>", cookie);
+        assertEquals("<#54406C>", RankTags.suffix("#54406c"));
         assertNull(RankTags.suffix("#123456"));
-        assertEquals("<gradient:#FFE08A:#FF7A2E:#FF3B1F>Ana</gradient>", RankTags.recolorSuffix(
-            "<gradient:#F07A0E:#F7AA64:#F07A0E>%player_name%</gradient>",
-            "<gradient:#FFE08A:#FF7A2E:#FF3B1F>", "Ana"));
-        assertEquals("<gradient:#FFF0B3:#E8A33D:#FFF0B3>Ana</gradient>",
-            RankTags.recolorSuffix("", cookie, "Ana"));
+        assertEquals("<#584080>Ana</#584080>", RankTags.recolorSuffix(
+            "<gradient:#F07A0E:#F7AA64:#F07A0E>%player_name%</gradient>", "<#584080>", "Ana"));
+        assertEquals("<#54406C>Ana</#54406C>", RankTags.recolorSuffix("", "<#54406C>", "Ana"));
         assertEquals("<gradient:#F07A0E>%player_name%</gradient>",
             RankTags.recolorSuffix("<gradient:#F07A0E>%player_name%</gradient>", null, "Ana"));
+    }
+
+    @Test
+    void noOldColourOrLegacyCodeSurvivesUnderTheEffect() {
+        assertEquals("<#584088>Ana</#584088>", RankTags.recolorSuffix("&f%player_name%", "<#584088>", "Ana"));
+        assertEquals("<#584088><bold>Ana</bold></#584088>", RankTags.recolorSuffix(
+            "§x§f§f§0§0§0§0<red><bold><gradient:#000000:#FFFFFF>%player_name%</gradient></bold></red>&#FF0000",
+            "<#584088>", "Ana"));
+        assertEquals("<gradient:#A:#B>Ana</gradient>", RankTags.recolorSuffix("&f%player_name%", "<gradient:#A:#B>", "Ana"));
     }
 
     @Test

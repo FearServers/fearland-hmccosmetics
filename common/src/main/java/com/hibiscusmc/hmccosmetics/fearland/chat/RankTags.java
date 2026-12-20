@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
  *
  * <p>Who may wear one: the ranks are in ladders (staff and VIP by default, {@code tag-ladders} in fearland.yml), highest
  * first. A player may wear the tags of the highest rank they hold in a ladder and of every rank below it in that ladder,
- * never one above. A rank without a group (the generic {@code staff} tag) comes with any rank above it.
+ * never one above. A rank without a group (the generic {@code staff} tag) comes with any rank above it. ELITE, MVP and
+ * VIP variants are never wearable, whatever the ladders say.
  */
 public final class RankTags {
 
@@ -27,11 +28,31 @@ public final class RankTags {
     public record Rank(@NotNull String id, char base, @Nullable String group, @NotNull String label) {}
 
     private static final Map<String, Rank> RANKS = new LinkedHashMap<>();
-    private static final Map<String, String> SUFFIX_STYLES = new LinkedHashMap<>();
+    /** The GLSL tag effects of the pack; the tag, the name and the message are all drawn in the effect color. */
+    private static final Set<String> EFFECTS = Set.of(
+        "#54406C", // Cookie
+        "#544070", // Matrix
+        "#58448C", // Galáxia
+        "#5844A0", // Arco-íris
+        "#584080", // Chamas
+        "#584088", // Gelo
+        "#544040", // Obsidiana
+        "#584040", // Ouro
+        "#584070", // Diamante
+        "#584060", // Rubi
+        "#584064", // Esmeralda
+        "#584068", // Safira
+        "#584044"); // Prata
+    /** The store ranks below Ultra keep their normal tag: no effect variant of theirs can be worn. */
+    /** The only group that may wear the variants of every rank. */
+    private static final String ANY_RANK_GROUP = "dev";
+    private static final Set<String> NOT_WEARABLE = Set.of("elite", "mvp", "vip");
     private static final Pattern HEX = Pattern.compile("#[0-9a-fA-F]{6}");
-    private static final Pattern LEADING_COLOR = Pattern.compile(
-        "^(?:<gradient(?::[^>]*)?>|<transition(?::[^>]*)?>|<rainbow(?::[^>]*)?>|<#[0-9a-fA-F]{6}>|<[a-z_]{3,16}>)");
-    private static final Pattern TRAILING_COLOR = Pattern.compile("</(?:gradient|transition|rainbow)>$");
+    /** Every way a name can already be coloured: MiniMessage color tags and legacy {@code &f} / {@code §x} codes. */
+    private static final Pattern COLOR = Pattern.compile(
+        "</?(?:gradient|transition|rainbow|colou?r|c|black|dark_blue|dark_green|dark_aqua|dark_red|dark_purple|gold"
+            + "|gr[ae]y|dark_gr[ae]y|blue|green|aqua|red|light_purple|yellow|white|#[0-9a-fA-F]{6})(?::[^<>]*)?>"
+            + "|(?i:[&§]#[0-9a-f]{6}|[&§][0-9a-fk-orx])");
 
     static {
         add("dev", '\uA4A0', "dev", "DEV");
@@ -46,22 +67,6 @@ public final class RankTags {
         add("elite", '\uA4B1', "elite", "ELITE");
         add("mvp", '\uA4B0', "mvp", "MVP");
         add("vip", '\uA4AF', "vip", "VIP");
-    }
-
-    static {
-        // the name (suffix) takes the colour of the equipped tag effect, like the tag itself
-        SUFFIX_STYLES.put("#54406C", "<gradient:#FFF0B3:#E8A33D:#FFF0B3>"); // Cookie
-        SUFFIX_STYLES.put("#58448C", "<gradient:#E0C8FF:#9D7BFF:#6C5CE7>"); // Galáxia
-        SUFFIX_STYLES.put("#5844A0", "<gradient:#FF7AD9:#FFD166:#7FE7F2:#9D7BFF>"); // Arco-íris
-        SUFFIX_STYLES.put("#584080", "<gradient:#FFE08A:#FF7A2E:#FF3B1F>"); // Chamas
-        SUFFIX_STYLES.put("#584088", "<gradient:#FFFFFF:#8FD8FF:#5FB8FF>"); // Gelo
-        SUFFIX_STYLES.put("#544040", "<gradient:#D8CCFF:#8A6BFF:#4A3A8F>"); // Obsidiana
-        SUFFIX_STYLES.put("#584040", "<gradient:#FFF3B0:#FFD54A:#E8A317>"); // Ouro
-        SUFFIX_STYLES.put("#584070", "<gradient:#E8FFFF:#7FE7F2:#4CC9F0>"); // Diamante
-        SUFFIX_STYLES.put("#584060", "<gradient:#FFC2D1:#FF4D6D:#D90429>"); // Rubi
-        SUFFIX_STYLES.put("#584064", "<gradient:#C7FFE0:#3DDC84:#12A150>"); // Esmeralda
-        SUFFIX_STYLES.put("#584068", "<gradient:#C2D8FF:#5B8CFF:#2F5FE0>"); // Safira
-        SUFFIX_STYLES.put("#584044", "<gradient:#FFFFFF:#D9DEE7:#A8B0BD>"); // Prata
     }
 
     /** The default ladders, highest rank first. */
@@ -86,6 +91,11 @@ public final class RankTags {
         return cosmetic instanceof com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic fc ? rank(fc.node("rank").getString()) : null;
     }
 
+    /** Whether the cosmetic is a tag variant nobody may wear (ELITE, MVP and VIP): refused even to admin commands. */
+    public static boolean unwearable(@Nullable Rank rank) {
+        return rank != null && NOT_WEARABLE.contains(rank.id());
+    }
+
     /** The rank whose base glyph is {@code c}, or null. */
     public static @Nullable Rank ofBase(int c) {
         for (Rank rank : RANKS.values()) if (rank.base() == c) return rank;
@@ -108,16 +118,20 @@ public final class RankTags {
         return (c >= 0xA48A && c <= 0xA49E) || c == 0xA437 || ofBase(c) != null;
     }
 
-    /** The ranks {@code hasGroup} (a group name, e.g. {@code mod}) lets the player wear, in ladder order. */
+    /**
+     * The ranks whose effect variants {@code hasGroup} (a group name, e.g. {@code mod}) lets the player wear: only the
+     * player's own rank, the highest one held in each ladder. DEV wears any rank's. ELITE, MVP and VIP: nobody.
+     */
     public static @NotNull Set<String> allowed(@NotNull Predicate<String> hasGroup, @NotNull List<List<String>> ladders) {
+        boolean any = hasGroup.test(ANY_RANK_GROUP);
         Set<String> out = new LinkedHashSet<>();
         for (List<String> ladder : ladders) {
-            boolean reached = false;
             for (String id : ladder) {
                 Rank rank = rank(id);
                 if (rank == null) continue;
-                if (!reached && rank.group() != null && hasGroup.test(rank.group())) reached = true;
-                if (reached) out.add(rank.id());
+                boolean own = rank.group() != null && hasGroup.test(rank.group());
+                if ((any || own) && !NOT_WEARABLE.contains(rank.id())) out.add(rank.id());
+                if (own && !any) break; // LuckPerms also reports inherited groups: only the highest is theirs
             }
         }
         return out;
@@ -143,23 +157,23 @@ public final class RankTags {
         return found ? out.toString() : tag + prefix;
     }
 
-    /** The suffix gradient that matches the tag effect colour, or null when there is no known style. */
+    /** The opening tag that draws the name with the tag effect, or null when it is not one of the effects. */
     public static @Nullable String suffix(@Nullable String effect) {
         if (effect == null) return null;
-        return SUFFIX_STYLES.get(effect.toUpperCase(Locale.ROOT));
+        String hex = effect.toUpperCase(Locale.ROOT);
+        return EFFECTS.contains(hex) ? "<" + hex + ">" : null;
     }
 
     /**
-     * {@code suffix} (the LuckPerms suffix, e.g. {@code <gradient:#…>%player_name%</gradient>}) wrapped in the tag
-     * colour {@code style}. The old colour wrapper is replaced, the name is filled once. Null style leaves it as is.
+     * {@code suffix} (the LuckPerms suffix, e.g. {@code <gradient:#…>%player_name%</gradient>}) in the tag colour
+     * {@code style} (a gradient or an effect color): every color it had is removed, so none can win over the tag's,
+     * and the name is filled once. Null style leaves it as is.
      */
     public static @NotNull String recolorSuffix(@NotNull String suffix, @Nullable String style, @NotNull String name) {
         if (style == null) return suffix;
-        String inner = suffix.strip();
-        inner = LEADING_COLOR.matcher(inner).replaceFirst("");
-        inner = TRAILING_COLOR.matcher(inner).replaceFirst("");
+        String inner = COLOR.matcher(suffix).replaceAll("").strip();
         if (inner.isEmpty()) inner = name;
-        inner = inner.replace("%player_name%", name);
-        return style + inner + "</gradient>";
+        String close = style.startsWith("<gradient") ? "</gradient>" : "</" + style.substring(1);
+        return style + inner.replace("%player_name%", name) + close;
     }
 }
