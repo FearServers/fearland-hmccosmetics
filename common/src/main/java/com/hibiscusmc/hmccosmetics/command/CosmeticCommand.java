@@ -161,7 +161,10 @@ public class CosmeticCommand implements CommandExecutor {
                     }
                 }
 
-                if (sender == target && !user.canEquipCosmetic(cosmetic)) {
+                // FearLand: unwearable tag variants are refused to everyone, so never report them as equipped
+                if (com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.unwearable(
+                        com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rankOf(cosmetic.getId()))
+                        || (sender == target && !user.canEquipCosmetic(cosmetic))) {
                     if (!silent) MessagesUtil.sendMessage(sender, "no-cosmetic-permission");
                     return true;
                 }
