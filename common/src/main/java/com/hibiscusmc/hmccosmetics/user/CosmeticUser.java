@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.user;
 
+import com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConceal;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
 import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
@@ -385,7 +386,7 @@ public class CosmeticUser implements CosmeticHolder {
 
         final Entity entity = this.getEntity();
         if(!items.isEmpty() && entity != null) {
-            NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), items).sendPacket(HMCCPacketManager.getViewers(entity.getLocation()));
+            NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), items).sendPacket(wornViewers(entity.getLocation()));
             MessagesUtil.sendDebugMessages("updateCosmetic (All) - end - " + items.size());
         }
     }
@@ -789,6 +790,13 @@ public class CosmeticUser implements CosmeticHolder {
         }
         updateCosmetic();
         MessagesUtil.sendDebugMessages("ShowCosmetics");
+    }
+
+    /** Who receives this user's worn armour cosmetics: without the user themselves while concealed in PvP (OwnConceal). */
+    public List<Player> wornViewers(Location location) {
+        List<Player> viewers = HMCCPacketManager.getViewers(location);
+        if (!OwnConceal.active(getUniqueId())) return viewers;
+        return viewers.stream().filter(viewer -> !viewer.getUniqueId().equals(getUniqueId())).toList();
     }
 
     public boolean isHidden() {

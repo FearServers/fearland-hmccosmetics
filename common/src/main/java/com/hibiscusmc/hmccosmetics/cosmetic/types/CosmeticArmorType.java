@@ -43,7 +43,7 @@ public class CosmeticArmorType extends Cosmetic implements CosmeticUpdateBehavio
         }
         ItemStack item = getItem(user);
         if (item == null) return;
-        HMCCPacketManager.equipmentSlotUpdate(entity.getEntityId(), equipSlot, item, HMCCPacketManager.getViewers(entity.getLocation()));
+        HMCCPacketManager.equipmentSlotUpdate(entity.getEntityId(), equipSlot, item, user.wornViewers(entity.getLocation()));
     }
 
     public ItemStack getItem(@NotNull CosmeticUser user) {

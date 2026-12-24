@@ -4,6 +4,7 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.entity.FearlandEntities;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConceal;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewConceal;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -214,7 +215,8 @@ public final class AuraRig implements AutoCloseable {
         ticks += UPDATE_TICKS;
         viewersReady = false;
         remember(anchor);
-        boolean conceal = wearer != null && PreviewConceal.active(wearer.getUniqueId());
+        boolean conceal = wearer != null
+            && (PreviewConceal.active(wearer.getUniqueId()) || OwnConceal.active(wearer.getUniqueId()));
         if (conceal != concealed) {
             concealed = conceal;
             showToWearer(!conceal);
