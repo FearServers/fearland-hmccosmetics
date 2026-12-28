@@ -21,8 +21,9 @@ class RankTagsTest {
     void eachPlayerWearsOnlyTheirOwnRank() {
         assertEquals(Set.of("mod"), allowed("mod"));
         // LuckPerms reports inherited groups too: the highest one is the player's rank
-        assertEquals(Set.of("gerente"), allowed("gerente", "admin", "coord", "mod", "suporte"));
-        assertEquals(Set.of("promotor"), allowed("pro"));
+        assertEquals(Set.of("gerente"), allowed("gerente", "admin", "coord", "mod", "ajudante"));
+        assertEquals(Set.of("suporte"), allowed("ajudante")); // the tag keeps its id, the group is ajudante
+        assertEquals(Set.of("promotor"), allowed("promotor"));
         assertTrue(allowed().isEmpty());
     }
 

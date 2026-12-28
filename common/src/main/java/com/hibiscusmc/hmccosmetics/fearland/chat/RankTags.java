@@ -60,9 +60,9 @@ public final class RankTags {
         add("admin", '\uA4A2', "admin", "ADMIN");
         add("coord", '\uA4A3', "coord", "COORD");
         add("mod", '\uA4A4', "mod", "MOD");
-        add("suporte", '\uA4A5', "suporte", "SUPORTE");
+        add("suporte", '\uA4A5', "ajudante", "SUPORTE");
         add("staff", '\uA4A6', null, "STAFF");
-        add("promotor", '\uA4AE', "pro", "PROMOTOR");
+        add("promotor", '\uA4AE', "promotor", "PROMOTOR");
         add("ultra", '\uA49F', "ultra", "ULTRA");
         add("elite", '\uA4B1', "elite", "ELITE");
         add("mvp", '\uA4B0', "mvp", "MVP");
