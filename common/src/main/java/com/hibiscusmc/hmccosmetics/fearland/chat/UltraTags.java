@@ -58,6 +58,11 @@ public final class UltraTags {
         return SUFFIX_STYLES.get(id(glyph));
     }
 
+    /** {@code glyph} when {@code prefix} shows an Ultra tag it can take the place of; null under a rank tag above Ultra. */
+    public static @Nullable String over(@NotNull String prefix, @Nullable String glyph) {
+        return prefix.chars().anyMatch(UltraTags::is) ? glyph : null;
+    }
+
     /** {@code text} with every Ultra tag replaced by {@code glyph}; unchanged when {@code glyph} is null. */
     public static @NotNull String swap(@NotNull String text, @Nullable String glyph) {
         if (glyph == null) return text;
