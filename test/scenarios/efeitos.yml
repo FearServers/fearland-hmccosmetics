@@ -1,6 +1,6 @@
 # Gatilhos reais dos cosméticos de efeito com bots (sem capturas): a prova é o servidor a contar as entidades
 # (os efeitos são item/block/text displays reais, marcados e nunca persistidos).
-server: smp
+server: questsmp
 players: 4
 plugins: packetevents, Nexo, PlaceholderAPI, LuckPerms
 - section: Preparar
