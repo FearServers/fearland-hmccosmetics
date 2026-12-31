@@ -23,6 +23,7 @@ public final class FearlandCosmetics {
         new com.hibiscusmc.hmccosmetics.fearland.entity.EntityFeatures(),
         new com.hibiscusmc.hmccosmetics.fearland.preview.PreviewFeature(),
         new com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConcealFeature(),
+        new com.hibiscusmc.hmccosmetics.fearland.glider.GliderFeature(),
         new com.hibiscusmc.hmccosmetics.fearland.gui.CosmeticsGui()
     );
 

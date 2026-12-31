@@ -260,6 +260,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         return category == null ? "Cosmético" : switch (category) {
             case ACESSORIOS -> "Acessório";
             case BALOES -> "Balão";
+            case PLANADORES -> "Planador";
             case AURAS -> "Aura";
             case RASTROS -> "Rastro";
             case SALTOS -> "Efeito de salto";
@@ -531,7 +532,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             switch (cosmetic.getSlot().getName()) {
                 case "HELMET" -> packets.equip(npc, EquipmentSlot.HEAD, cosmetic.getItem());
                 case "OFFHAND" -> packets.equip(npc, EquipmentSlot.OFF_HAND, cosmetic.getItem());
-                case "BACKPACK" -> { // like HMCC's: an invisible stand riding the wearer
+                case "BACKPACK", "GLIDER" -> { // like HMCC's: an invisible stand riding the wearer (the glider over the head)
                     carried = packets.stand(origin, false, cosmetic.getItem());
                     packets.passengers(npc, carried);
                 }
@@ -552,7 +553,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             }
             switch (slot.getName()) {
                 case "HELMET", "OFFHAND" -> turn(origin.getYaw() + PreviewMotion.TURN_SPEED * tick);
-                case "BACKPACK" -> turn(origin.getYaw() + PreviewMotion.frontBackYaw(tick));
+                case "BACKPACK", "GLIDER" -> turn(origin.getYaw() + PreviewMotion.frontBackYaw(tick));
                 case "BALLOON" -> stroll();
                 case "AURA" -> aura();
                 case "TRAIL" -> trail();
