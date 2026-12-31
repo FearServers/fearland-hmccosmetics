@@ -225,10 +225,10 @@ public final class AdminCommands {
     /** Products with ids, time left, mode, who and when changed. */
     static Component describe(ShowcaseAdminState state, Showcase showcase, Instant now, List<CatalogEntry> catalog) {
         StringBuilder text = new StringBuilder();
-        text.append("<").append(HIGHLIGHT).append(">Vitrine</").append(HIGHLIGHT).append("> <").append(SECONDARY).append(">·</").append(SECONDARY)
+        text.append("<").append(HIGHLIGHT).append(">Vitrine</").append(HIGHLIGHT).append("> <").append(SECONDARY).append("> </").append(SECONDARY)
             .append("> <").append(BODY).append(">modo </").append(BODY).append("><").append(HIGHLIGHT).append(">")
-            .append(state.manual() ? "manual" : "automático").append("</").append(HIGHLIGHT).append("> <").append(SECONDARY).append(">· seleção #")
-            .append(showcase.number()).append(" · faltam ").append(left(Duration.between(now, showcase.end()))).append("</").append(SECONDARY).append(">");
+            .append(state.manual() ? "manual" : "automático").append("</").append(HIGHLIGHT).append("> <").append(SECONDARY).append("> seleção #")
+            .append(showcase.number()).append(", faltam ").append(left(Duration.between(now, showcase.end()))).append("</").append(SECONDARY).append(">");
         int slot = 1;
         for (String id : showcase.products()) {
             String name = catalog.stream().filter(e -> e.id().equals(id)).map(CatalogEntry::name).findFirst().orElse(id);
