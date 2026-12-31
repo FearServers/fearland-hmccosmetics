@@ -7,13 +7,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * The eleven categories of FearLand Cosmetics, in display order, with their group and the HMCC slots they hold.
+ * The twelve categories of FearLand Cosmetics, in display order, with their group and the HMCC slots they hold.
  * At most one cosmetic per category is equipped; Acessórios spans three slots and still holds only one.
  * {@code id} is the key in {@code fearland.yml > categories} that turns the category on or off per server.
  */
 public enum Category {
     ACESSORIOS(Group.VISUAL, "acessorios", "Acessórios", CosmeticSlot.HELMET, CosmeticSlot.BACKPACK, CosmeticSlot.OFFHAND),
     BALOES(Group.VISUAL, "baloes", "Balões", CosmeticSlot.BALLOON),
+    PLANADORES(Group.VISUAL, "planadores", "Planadores", CosmeticSlot.GLIDER),
     AURAS(Group.PARTICULAS, "auras", "Auras", CosmeticSlot.AURA),
     RASTROS(Group.PARTICULAS, "rastros", "Rastros", CosmeticSlot.TRAIL),
     SALTOS(Group.PARTICULAS, "saltos", "Efeitos de salto", CosmeticSlot.JUMP),
