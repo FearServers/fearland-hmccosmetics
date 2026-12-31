@@ -31,6 +31,7 @@ public class CosmeticSlot {
     public static final CosmeticSlot ULTRA_TAG = register("ULTRA_TAG");
     public static final CosmeticSlot KILL_EFFECT = register("KILL_EFFECT");
     public static final CosmeticSlot DEATH_EFFECT = register("DEATH_EFFECT");
+    public static final CosmeticSlot GLIDER = register("GLIDER");
 
     private final String name;
 

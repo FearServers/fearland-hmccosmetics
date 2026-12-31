@@ -3,6 +3,7 @@
 categories:
   acessorios: true
   baloes: true
+  planadores: false            # só o Battle Pit tem a descida onde o planador aparece
   auras: true
   rastros: true
   saltos: true
