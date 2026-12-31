@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.packets;
 
+import com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConceal;
 import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
 import com.hibiscusmc.hmccosmetics.config.Settings;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
@@ -39,7 +40,8 @@ public class CosmeticPacketInterface implements PacketInterface {
 
         HashMap<Integer, ItemStack> cosmeticItems = new HashMap<>();
 
-        if (!user.isInWardrobe()) {
+        // PvP (OwnConceal): the owner sees the real armour, not their hat
+        if (!user.isInWardrobe() && !OwnConceal.active(player.getUniqueId())) {
             for (Cosmetic cosmetic : user.getCosmetics()) {
                 if (cosmetic instanceof CosmeticArmorType armorType) {
                     boolean requireEmpty = Settings.getSlotOption(armorType.getEquipSlot()).isRequireEmpty();
@@ -74,7 +76,7 @@ public class CosmeticPacketInterface implements PacketInterface {
         if (windowId != 0) return PacketAction.NOTHING;
 
         CosmeticUser user = CosmeticUsers.getUser(player);
-        if (user == null || user.isInWardrobe()) return PacketAction.NOTHING;
+        if (user == null || user.isInWardrobe() || OwnConceal.active(player.getUniqueId())) return PacketAction.NOTHING;
 
         MessagesUtil.sendDebugMessages("SetSlot Slot " + slot);
         CosmeticSlot cosmeticSlot = HMCCInventoryUtils.NMSCosmeticSlot(slot);
@@ -92,7 +94,7 @@ public class CosmeticPacketInterface implements PacketInterface {
     public @NotNull PacketAction writeEquipmentContent(@NotNull Player player, @NotNull EntityEquipmentWrapper wrapper) {
         if (player.getEntityId() != wrapper.getEntityId()) return PacketAction.NOTHING;
         CosmeticUser user = CosmeticUsers.getUser(player);
-        if (user == null || user.isInWardrobe()) return PacketAction.NOTHING;
+        if (user == null || user.isInWardrobe() || OwnConceal.active(player.getUniqueId())) return PacketAction.NOTHING;
         Map<EquipmentSlot, ItemStack> armor = wrapper.getArmor();
 
         for (Map.Entry<EquipmentSlot, ItemStack> armorSlot : armor.entrySet()) {

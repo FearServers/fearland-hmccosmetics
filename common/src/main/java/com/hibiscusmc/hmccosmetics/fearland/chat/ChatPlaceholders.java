@@ -86,8 +86,7 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
                     return style != null ? styledIdentity(player, rank, effect, style)
                         : RankTags.render(base, rank, effect);
                 }
-                boolean on = ultraActive(player, settings);
-                String glyph = on ? UltraTags.glyph(nodeOf(player, CosmeticSlot.ULTRA_TAG, "tag")) : null;
+                String glyph = ultraGlyph(player, settings);
                 if (name.equals("identity") && glyph != null) {
                     String style = UltraTags.suffix(glyph.charAt(0));
                     if (style != null) {
@@ -101,10 +100,12 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
                 return UltraTags.swap(base, glyph);
             }
             String color = resolve(params, settings.enabled(Category.CORES_CHAT) ? nodeOf(player, CosmeticSlot.CHAT_COLOR, "color") : null);
-            // a bought "Cor do chat" wins; without one the message takes the effect of the worn rank tag variant
+            // a bought "Cor do chat" wins; without one the message takes the color of the worn tag
             if (!color.isEmpty() || !name.equals("chat_color") || !settings.enabled(Category.TAG_ULTRA)) return color;
             RankTags.Rank rank = RankTags.rank(nodeOf(player, CosmeticSlot.ULTRA_TAG, "rank"));
-            String effect = rank == null ? null : RankTags.suffix(effectOf(player, settings, rank));
+            String glyph = rank == null ? ultraGlyph(player, settings) : null;
+            String effect = rank != null ? RankTags.suffix(effectOf(player, settings, rank))
+                : glyph != null ? UltraTags.suffix(glyph.charAt(0)) : null;
             return effect == null ? "" : effect;
         } catch (RuntimeException e) {
             return base; // a chat message must never fail because of a cosmetic
@@ -151,6 +152,13 @@ public final class ChatPlaceholders extends PlaceholderExpansion {
     private static boolean hasRankGroup(Player player, String group) {
         return VipAccess.inGroup(Services.find(VipInfo.class), player.getUniqueId(), group,
             () -> player.hasPermission("group." + group));
+    }
+
+    /** The Ultra tag the player wears, only while the tag on screen is an Ultra one; else null. */
+    private static @Nullable String ultraGlyph(@NotNull Player player, @NotNull FearlandSettings settings) {
+        if (!ultraActive(player, settings)) return null;
+        return UltraTags.over(identityValue(player, "prefix", "%luckperms_prefix%"),
+            UltraTags.glyph(nodeOf(player, CosmeticSlot.ULTRA_TAG, "tag")));
     }
 
     private static boolean ultraActive(@NotNull Player player, @NotNull FearlandSettings settings) {

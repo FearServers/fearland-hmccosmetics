@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.cosmetic.types;
 
+import com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConceal;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewConceal;
 import com.hibiscusmc.hmccosmetics.config.Settings;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
@@ -120,7 +121,7 @@ public class CosmeticBalloonType extends Cosmetic implements CosmeticUpdateBehav
     }
 
     private static List<Player> withoutPreviewing(List<Player> viewers, CosmeticUser user) {
-        if (!PreviewConceal.active(user.getUniqueId())) return viewers;
+        if (!PreviewConceal.active(user.getUniqueId()) && !OwnConceal.active(user.getUniqueId())) return viewers;
         return viewers.stream().filter(viewer -> !viewer.getUniqueId().equals(user.getUniqueId())).toList();
     }
 

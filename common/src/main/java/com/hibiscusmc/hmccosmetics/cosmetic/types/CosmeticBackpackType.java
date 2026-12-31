@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.cosmetic.types;
 
+import com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConceal;
 import com.hibiscusmc.hmccosmetics.config.Settings;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.behavior.CosmeticMovementBehavior;
@@ -101,7 +102,8 @@ public class CosmeticBackpackType extends Cosmetic implements CosmeticUpdateBeha
             if (hasExistingPassengers) newViewerBundle.add(packetBuilder.buildEntityMountPacket(firstArmorStandId, existingPassengers));
         }
 
-        if (isFirstPersonCompadible() && !user.isInWardrobe() && user.getPlayer() != null) {
+        if (isFirstPersonCompadible() && !user.isInWardrobe() && user.getPlayer() != null
+            && !OwnConceal.active(user.getUniqueId())) {
             final ArrayList<PacketWrapper> ownerBundle = new ArrayList<>();
 
             ArrayList<Integer> particleCloud = backpackManager.getAreaEffectEntityId();

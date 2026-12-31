@@ -44,7 +44,7 @@ class NexoContractTest {
         Path servers = fonts.toAbsolutePath().getParent().getParent().getParent().getParent().resolve("servers");
         Pattern name = Pattern.compile("^\\s+item:.*\\bname: \"([^\"]*)\"");
         List<String> cut = new ArrayList<>();
-        for (String server : List.of("lobby", "smp", "practice")) {
+        for (String server : List.of("lobby", "battlepit")) {
             try (Stream<Path> files = Files.list(servers.resolve(server).resolve("plugins/HMCCosmetics/cosmetics"))) {
                 for (Path file : files.filter(f -> f.toString().endsWith(".yml")).toList()) {
                     for (String line : Files.readAllLines(file)) {
@@ -68,7 +68,7 @@ class NexoContractTest {
         Path server = fonts.toAbsolutePath();
         while (server != null && !Files.isDirectory(server.resolve("servers"))) server = server.getParent();
         assertTrue(server != null, "no servers/ above " + fonts);
-        for (String name : new String[] {"lobby", "smp", "practice"}) {
+        for (String name : new String[] {"lobby", "battlepit"}) {
             Path yml = server.resolve("servers/" + name + "/plugins/HMCCosmetics/cosmetics/tag-ultra.yml");
             Matcher m = Pattern.compile("(?m)^\\s+tag:\\s*\"?([^\"\\r\\n]+)\"?").matcher(Files.readString(yml));
             List<String> glyphs = new ArrayList<>();

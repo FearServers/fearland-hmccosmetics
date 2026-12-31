@@ -3,6 +3,7 @@ package com.hibiscusmc.hmccosmetics.user.manager;
 import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
 import com.hibiscusmc.hmccosmetics.config.Settings;
 import com.hibiscusmc.hmccosmetics.cosmetic.types.CosmeticBalloonType;
+import com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConceal;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUsers;
 import com.hibiscusmc.hmccosmetics.util.HMCCServerUtils;
@@ -93,11 +94,32 @@ public class UserBalloonManager {
             BukkitEntityData data = (BukkitEntityData) modeledEntity.getBase().getData();
             data.setBlockedCullIgnoreRadius((double) Settings.getViewDistance());
             data.getTracked().setPlayerPredicate(this::playerCheck);
+            applyOwnConceal();
             return;
         }
         if (balloonType == BalloonType.ITEM) {
             modelEntity.getEquipment().setHelmet(cosmeticBalloonType.getItem());
         }
+        applyOwnConceal();
+    }
+
+    /**
+     * PvP (OwnConceal): hides the balloon model from its owner only, or shows it again. The others keep it; the
+     * pufferfish and the leash follow through UserEntity.refreshViewers.
+     */
+    public void applyOwnConceal() {
+        Player owner = user.getPlayer();
+        if (owner == null || !modelEntity.isValid()) return;
+        boolean concealed = OwnConceal.active(owner.getUniqueId());
+        if (balloonType == BalloonType.MODELENGINE) {
+            ModeledEntity modeled = ModelEngineAPI.getModeledEntity(modelEntity);
+            if (modeled != null && modeled.getBase().getData() instanceof BukkitEntityData data) {
+                if (concealed) data.getTracked().addForcedHidden(owner);
+                else data.getTracked().removeForcedHidden(owner);
+            }
+        }
+        if (concealed) owner.hideEntity(HMCCosmeticsPlugin.getInstance(), modelEntity);
+        else owner.showEntity(HMCCosmeticsPlugin.getInstance(), modelEntity);
     }
 
     public void remove() {
@@ -219,7 +241,7 @@ public class UserBalloonManager {
         CosmeticUser viewer = CosmeticUsers.getUser(player.getUniqueId());
 
         if (user.getPlayer() == player) {
-            return (!user.isHidden());
+            return (!user.isHidden() && !OwnConceal.active(user.getUniqueId()));
         } else {
             if (user.isInWardrobe()) return false;
             MessagesUtil.sendDebugMessages("playerCheck - Not Same Player");

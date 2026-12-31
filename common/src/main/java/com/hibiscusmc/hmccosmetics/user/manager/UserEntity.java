@@ -2,6 +2,7 @@ package com.hibiscusmc.hmccosmetics.user.manager;
 
 import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
 import com.hibiscusmc.hmccosmetics.config.Settings;
+import com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConceal;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUsers;
 import com.hibiscusmc.hmccosmetics.util.MessagesUtil;
@@ -59,6 +60,11 @@ public class UserEntity {
 
         // Go through all nearby players, check if they are new to the viewers list.
         for (Player player : players) {
+            // PvP: the owner does not see their own worn entities; the others do (OwnConceal)
+            if (player.getUniqueId().equals(owner) && OwnConceal.active(owner)) {
+                if (viewers.contains(player)) removePlayerIds.add(owner);
+                continue;
+            }
             CosmeticUser user = CosmeticUsers.getUser(player);
             if(
                 user != null

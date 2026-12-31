@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.user.manager;
 
+import com.hibiscusmc.hmccosmetics.fearland.conceal.OwnConceal;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.cosmetic.types.CosmeticBackpackType;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
@@ -106,7 +107,8 @@ public class UserBackpackManager {
         outsideBundle.add(packetBuilder.buildEntityEquipmentSlotUpdatePacket(getFirstArmorStandId(), Map.of(EquipmentSlot.HEAD, user.getUserCosmeticItem(cosmeticBackpackType))));
         outsideBundle.add(packetBuilder.buildEntityMountPacket(entity.getEntityId(), passengerIDs));
 
-        NMSHandlers.getHandler().getPacketSender().sendBundle(ownerBundle, user.getPlayer());
+        // PvP: the owner gets neither the first-person backpack nor its clouds (OwnConceal)
+        if (!OwnConceal.active(user.getUniqueId())) NMSHandlers.getHandler().getPacketSender().sendBundle(ownerBundle, user.getPlayer());
         NMSHandlers.getHandler().getPacketSender().sendBundle(outsideBundle, outsideViewers);
 
         MessagesUtil.sendDebugMessages("spawnBackpack Bukkit - Finish");

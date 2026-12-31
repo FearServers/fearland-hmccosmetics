@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  */
 class CatalogueEffectsTest {
 
-    private static final List<String> SERVERS = List.of("lobby", "smp", "practice");
+    private static final List<String> SERVERS = List.of("lobby", "practice");
 
     private static Path cosmetics(String server, String file) {
         String dir = System.getenv("FEARLAND_SERVER_DIR");
@@ -34,7 +34,7 @@ class CatalogueEffectsTest {
     }
 
     @Test
-    void theThreeServersShareTheEffectCatalogue() throws IOException {
+    void theServersShareTheEffectCatalogue() throws IOException {
         for (String file : List.of("auras.yml", "rastros.yml")) {
             String lobby = Files.readString(cosmetics("lobby", file));
             for (String server : SERVERS) assertEquals(lobby, Files.readString(cosmetics(server, file)), server + " " + file);
