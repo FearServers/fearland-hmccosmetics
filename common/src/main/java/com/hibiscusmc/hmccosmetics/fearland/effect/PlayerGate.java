@@ -26,13 +26,13 @@ public final class PlayerGate {
         Category category = Category.of(slot);
         if (category == null || !FearlandSettings.get().enabled(category)) return null;
         CosmeticUser user = CosmeticUsers.getUser(player);
-        if (user == null || user.isHidden()) return null;
+        if (user == null || user.isHidden() || com.hibiscusmc.hmccosmetics.fearland.situation.Situations.hides(player.getUniqueId(), slot)) return null;
         return visible(player) ? cosmetic(user, slot) : null;
     }
 
     /** Like {@link #worn} for an already resolved user (the aura loop). */
     public static @Nullable FearlandCosmetic worn(@NotNull CosmeticUser user, @NotNull Player player, @NotNull CosmeticSlot slot) {
-        if (user.isHidden() || !visible(player)) return null;
+        if (user.isHidden() || !visible(player) || com.hibiscusmc.hmccosmetics.fearland.situation.Situations.hides(player.getUniqueId(), slot)) return null;
         return cosmetic(user, slot);
     }
 
@@ -53,7 +53,8 @@ public final class PlayerGate {
         Category category = Category.of(slot);
         if (category == null || !FearlandSettings.get().enabled(category)) return null;
         CosmeticUser user = CosmeticUsers.getUser(player);
-        if (user == null || user.isHidden(CosmeticUser.HiddenReason.VANISH)) return null;
+        if (user == null || user.isHidden(CosmeticUser.HiddenReason.VANISH)
+            || com.hibiscusmc.hmccosmetics.fearland.situation.Situations.hides(player.getUniqueId(), slot)) return null;
         return cosmetic(user, slot);
     }
 

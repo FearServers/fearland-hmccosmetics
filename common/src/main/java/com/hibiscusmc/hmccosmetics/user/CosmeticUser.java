@@ -399,7 +399,7 @@ public class CosmeticUser implements CosmeticHolder {
 
     public ItemStack getUserCosmeticItem(@NotNull Cosmetic cosmetic) {
         ItemStack item = null;
-        if (!hiddenReason.isEmpty()) {
+        if (!hiddenReason.isEmpty() || situationHides(cosmetic.getSlot())) {
             if (cosmetic instanceof CosmeticBackpackType || cosmetic instanceof CosmeticBalloonType) return new ItemStack(Material.AIR);
             return getPlayer().getInventory().getItem(HMCCInventoryUtils.getEquipmentSlot(cosmetic.getSlot()));
         }
@@ -594,6 +594,7 @@ public class CosmeticUser implements CosmeticHolder {
 
     public void spawnBackpack(CosmeticBackpackType cosmeticBackpackType) {
         if (this.userBackpackManager != null || getEntity() == null) return;
+        if (situationHides(CosmeticSlot.BACKPACK)) return;
         this.userBackpackManager = new UserBackpackManager(this);
         userBackpackManager.spawnBackpack(cosmeticBackpackType);
     }
@@ -613,7 +614,7 @@ public class CosmeticUser implements CosmeticHolder {
     }
 
     public void spawnBalloon(CosmeticBalloonType cosmeticBalloonType) {
-        if (this.userBalloonManager != null) return;
+        if (this.userBalloonManager != null || situationHides(CosmeticSlot.BALLOON)) return;
 
         org.bukkit.entity.Entity entity = getEntity();
         if (entity == null) return;
@@ -625,6 +626,11 @@ public class CosmeticUser implements CosmeticHolder {
         userBalloonManager1.addPlayerToModel(this, cosmeticBalloonType, getCosmeticColor(cosmeticBalloonType.getSlot()));
 
         this.userBalloonManager = userBalloonManager1;
+    }
+
+    /** FearLand: playing or in combat. The wardrobe always shows the piece being tried on. */
+    private boolean situationHides(CosmeticSlot slot) {
+        return !isInWardrobe() && com.hibiscusmc.hmccosmetics.fearland.situation.Situations.hides(uniqueId, slot);
     }
 
     public void despawnBalloon() {
@@ -775,14 +781,14 @@ public class CosmeticUser implements CosmeticHolder {
 
         hiddenReason.remove(reason);
         if (isHidden()) return;
-        if (hasCosmeticInSlot(CosmeticSlot.BALLOON)) {
+        if (hasCosmeticInSlot(CosmeticSlot.BALLOON) && !situationHides(CosmeticSlot.BALLOON)) {
             if (!isBalloonSpawned()) respawnBalloon();
             CosmeticBalloonType balloonType = (CosmeticBalloonType) getCosmetic(CosmeticSlot.BALLOON);
             getBalloonManager().addPlayerToModel(this, balloonType);
             List<Player> viewer = HMCCPacketManager.getViewers(getEntity().getLocation());
             HMCCPacketManager.sendLeashPacket(getBalloonManager().getPufferfishBalloonId(), getPlayer().getEntityId(), viewer);
         }
-        if (hasCosmeticInSlot(CosmeticSlot.BACKPACK)) {
+        if (hasCosmeticInSlot(CosmeticSlot.BACKPACK) && !situationHides(CosmeticSlot.BACKPACK)) {
             if (!isBackpackSpawned()) respawnBackpack();
             CosmeticBackpackType cosmeticBackpackType = (CosmeticBackpackType) getCosmetic(CosmeticSlot.BACKPACK);
             ItemStack item = getUserCosmeticItem(cosmeticBackpackType);
