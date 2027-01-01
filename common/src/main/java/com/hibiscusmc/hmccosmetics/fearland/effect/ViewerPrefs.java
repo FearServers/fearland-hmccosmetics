@@ -62,7 +62,7 @@ public final class ViewerPrefs {
     }
 
     /** {@code owner} null: nobody's effect, treated as the viewer's own. */
-    static boolean sees(@NotNull Player viewer, @Nullable UUID owner, int ordinal) {
+    public static boolean sees(@NotNull Player viewer, @Nullable UUID owner, int ordinal) {
         UUID id = viewer.getUniqueId();
         if (id.equals(owner) && OwnConceal.active(id)) return false;
         return get(id).allows(owner == null || owner.equals(id), ordinal);

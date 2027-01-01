@@ -25,7 +25,8 @@ public enum Category {
     SAIDA(Group.CHAT, "saida", "Mensagens de saída", CosmeticSlot.QUIT_MESSAGE),
     TAG_ULTRA(Group.CHAT, "tag-ultra", "Tags", CosmeticSlot.ULTRA_TAG),
     KILL(Group.COMBATE, "kill", "Efeitos de kill", CosmeticSlot.KILL_EFFECT),
-    MORTE(Group.COMBATE, "morte", "Efeitos de morte", CosmeticSlot.DEATH_EFFECT);
+    MORTE(Group.COMBATE, "morte", "Efeitos de morte", CosmeticSlot.DEATH_EFFECT),
+    VITORIA(Group.COMBATE, "vitoria", "Efeitos de vitória", CosmeticSlot.VICTORY_EFFECT);
 
     private final Group group;
     private final String id;

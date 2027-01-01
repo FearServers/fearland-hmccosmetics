@@ -5,6 +5,7 @@ import br.fearland.core.Services;
 import br.fearland.cosmetics.api.PlayerActivity;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
+import com.hibiscusmc.hmccosmetics.fearland.victory.VictoryEffects;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUsers;
 import org.bukkit.Bukkit;
@@ -24,11 +25,13 @@ import java.util.UUID;
 /** Publishes {@link PlayerActivity} for the games and follows CombatLog, applying {@link Situations}. */
 public final class SituationFeature implements FearlandFeature, Listener, PlayerActivity {
 
+    private Plugin plugin;
     private BukkitTask task;
     private boolean registered;
 
     @Override
     public void start(@NotNull Plugin plugin) {
+        this.plugin = plugin;
         Bukkit.getPluginManager().registerEvents(this, plugin);
         Services.register(PlayerActivity.class, this);
         registered = true;
@@ -59,12 +62,13 @@ public final class SituationFeature implements FearlandFeature, Listener, Player
 
     @Override
     public void won(@NotNull Player winner, @NotNull Collection<? extends Player> viewers) {
-        // Victory effects arrive with their cosmetic type (cosmeticos-em-jogo 3.1).
+        if (plugin != null) VictoryEffects.play(plugin, winner, viewers);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuit(PlayerQuitEvent event) {
         Situations.forget(event.getPlayer().getUniqueId());
+        VictoryEffects.forget(event.getPlayer().getUniqueId());
     }
 
     private static void update(UUID playerId) {

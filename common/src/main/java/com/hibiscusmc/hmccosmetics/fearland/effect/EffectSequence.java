@@ -102,6 +102,12 @@ public final class EffectSequence {
         playTrail(plugin, anchor, viewer, List.of(viewer), budget, alive);
     }
 
+    /** At a fixed anchor for exactly {@code only}, who already passed the viewer preferences; stops with {@code alive}. */
+    public void playFor(@NotNull Plugin plugin, @NotNull Location anchor, @NotNull Player wearer,
+                        @NotNull List<Player> only, @NotNull BooleanSupplier alive) {
+        playTrail(plugin, anchor, wearer, only, EffectDisplays.Budget.sequence(), alive);
+    }
+
     private void playTrail(Plugin plugin, Location anchor, Player wearer, @Nullable List<Player> only,
                            EffectDisplays.Budget budget, BooleanSupplier alive) {
         if (steps.isEmpty()) return;

@@ -13,6 +13,7 @@ categories:
   tag-ultra: true
   kill: true
   morte: true
+  vitoria: true
 
 # The collections (in this order). A cosmetic joins one with `collection: <id>`; only the ones with `menu: true` are
 # shown. Hiding one deletes nothing: its cosmetics stay owned and wearable. A collection without cosmetics is not shown.
