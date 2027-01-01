@@ -208,7 +208,7 @@ final class Pages {
 
     /** The rarity in the color of its label, on the dark panels. */
     static Sheet.Style rarityStyle(CatalogEntry e) {
-        return Sheet.Style.of(net.kyori.adventure.text.format.TextColor.color(e.rarity().color()), true);
+        return Sheet.Style.of(net.kyori.adventure.text.format.TextColor.fromHexString(e.rarity().color()), true);
     }
 
     static String stateTitle(OwnState state) {

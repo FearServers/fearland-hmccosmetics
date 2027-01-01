@@ -3,7 +3,7 @@ package com.hibiscusmc.hmccosmetics.fearland.catalog;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.Origin;
-import com.hibiscusmc.hmccosmetics.fearland.model.Rarity;
+import br.fearland.core.rarity.Rarity;
 import me.lojosho.shaded.configurate.ConfigurationNode;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -40,7 +40,7 @@ public final class CatalogReader {
         Rarity rarity = Rarity.COMUM;
         String rarityText = config.node("rarity").getString();
         if (rarityText != null && !rarityText.isBlank()) {
-            Rarity parsed = Rarity.byId(normalize(rarityText));
+            Rarity parsed = Rarity.parse(rarityText).orElse(null);
             if (parsed == null) problems.report(id + ": rarity '" + rarityText + "' is unknown, using comum");
             else rarity = parsed;
         }

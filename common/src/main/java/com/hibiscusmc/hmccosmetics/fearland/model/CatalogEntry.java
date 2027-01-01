@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.model;
 
+import br.fearland.core.rarity.Rarity;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

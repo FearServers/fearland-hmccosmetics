@@ -3,7 +3,7 @@ package com.hibiscusmc.hmccosmetics.fearland.service;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.Origin;
-import com.hibiscusmc.hmccosmetics.fearland.model.Rarity;
+import br.fearland.core.rarity.Rarity;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

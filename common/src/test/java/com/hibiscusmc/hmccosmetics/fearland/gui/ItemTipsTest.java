@@ -5,7 +5,7 @@ import br.fearland.paper.tooltip.Tooltips;
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
-import com.hibiscusmc.hmccosmetics.fearland.model.Rarity;
+import br.fearland.core.rarity.Rarity;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

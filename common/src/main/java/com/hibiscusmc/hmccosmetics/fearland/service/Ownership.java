@@ -5,6 +5,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,15 +35,28 @@ public final class Ownership {
 
     private final Map<UUID, Player> players = new ConcurrentHashMap<>();
 
-    public void put(@NotNull UUID uuid, @NotNull Player player) {
+    /** Granted while a load was reading: its snapshot may be older than the row. */
+    private final Map<UUID, Set<String>> late = new HashMap<>();
+
+    /** A load of this player is about to read the store. */
+    public synchronized void loading(@NotNull UUID uuid) {
+        late.put(uuid, new HashSet<>());
+    }
+
+    /** Publishes what a load read, plus what was granted since it began. */
+    public synchronized void put(@NotNull UUID uuid, @NotNull Player player) {
+        Set<String> granted = late.remove(uuid);
+        if (granted != null) player.owned.addAll(granted);
         players.put(uuid, player);
     }
 
-    public void forget(@NotNull UUID uuid) {
+    public synchronized void forget(@NotNull UUID uuid) {
+        late.remove(uuid);
         players.remove(uuid);
     }
 
-    public void clear() {
+    public synchronized void clear() {
+        late.clear();
         players.clear();
     }
 
@@ -68,7 +83,9 @@ public final class Ownership {
         return n;
     }
 
-    public void addOwned(@NotNull UUID uuid, @NotNull String id) {
+    public synchronized void addOwned(@NotNull UUID uuid, @NotNull String id) {
+        Set<String> granted = late.get(uuid);
+        if (granted != null) granted.add(id);
         Player player = players.get(uuid);
         if (player != null) player.owned.add(id);
     }

@@ -582,7 +582,7 @@ class GuiLayoutTest {
     @Test
     void everyPieceTheCodeAsksForIsInTheCharmap() {
         List<String> missing = new ArrayList<>();
-        for (var r : com.hibiscusmc.hmccosmetics.fearland.model.Rarity.values()) {
+        for (var r : br.fearland.core.rarity.Rarity.values()) {
             for (String id : List.of("v2_etq_" + r.id(), "v3_carta_s_" + r.id(), "v3_pn_lc0s_" + r.id(), "v3_pn_lc1s_" + r.id())) {
                 if (!ART.has(id)) missing.add(id);
             }
