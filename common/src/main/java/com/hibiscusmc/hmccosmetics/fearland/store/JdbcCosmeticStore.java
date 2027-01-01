@@ -152,14 +152,17 @@ public final class JdbcCosmeticStore implements CosmeticStore {
     }
 
     @Override
-    public void useCapsule(@NotNull UUID player, @NotNull String cosmeticId, long seconds) {
-        query("use capsule " + cosmeticId + " of " + player, c -> {
+    public long useCapsule(@NotNull UUID player, @NotNull String cosmeticId, long seconds) {
+        return query("use capsule " + cosmeticId + " of " + player, c -> {
             try (PreparedStatement ps = c.prepareStatement("UPDATE fearland_cosmetics_capsules SET"
-                    + " seconds_left = GREATEST(0, seconds_left - ?), updated_at = now() WHERE uuid = ? AND cosmetic_id = ?")) {
+                    + " seconds_left = GREATEST(0, seconds_left - ?), updated_at = now() WHERE uuid = ? AND cosmetic_id = ?"
+                    + " RETURNING seconds_left")) {
                 ps.setLong(1, seconds);
                 ps.setObject(2, player);
                 ps.setString(3, cosmeticId);
-                return ps.executeUpdate();
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? rs.getLong(1) : 0L;
+                }
             }
         });
     }

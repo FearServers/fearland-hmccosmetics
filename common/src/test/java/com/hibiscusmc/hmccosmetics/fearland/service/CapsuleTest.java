@@ -70,12 +70,12 @@ class CapsuleTest {
             (proxy, method, args) -> {
                 assertEquals("useCapsule", method.getName());
                 saved.add((Long) args[2]);
-                return null;
+                return 602 - saved.stream().mapToLong(Long::longValue).sum();
             });
-        CapsuleClock clock = new CapsuleClock(() -> db, Runnable::run, Logger.getAnonymousLogger());
+        Ownership ownership = new Ownership();
+        CapsuleClock clock = new CapsuleClock(() -> db, ownership, Runnable::run, Logger.getAnonymousLogger());
         var data = new Ownership.Player(Set.of(), Map.of(), Set.of());
         data.capsules.put("aura", new Capsule(0, 602));
-        Ownership ownership = new Ownership();
         ownership.put(player, data);
         CatalogEntry aura = new CatalogEntry("aura", Category.AURAS, "Aura", Rarity.RARA, 10, Origin.LOJA, "");
         assertTrue(ownership.owns(player, aura));
@@ -88,5 +88,36 @@ class CapsuleTest {
         assertEquals(602, saved.stream().mapToLong(Long::longValue).sum());
         assertEquals(CapsuleClock.SAVE_EVERY, saved.getFirst());
         assertFalse(ownership.owns(player, aura));
+    }
+
+    @Test
+    void spentTimeNeverComesBackAndAnotherServersLateSaveIsPickedUp() throws Exception {
+        try (EmbeddedPostgres pg = EmbeddedPostgres.start()) {
+            var source = pg.getPostgresDatabase();
+            try (Connection c = source.getConnection()) {
+                Schema.migrate(c);
+            }
+            var db = new JdbcCosmeticStore(source);
+            UUID player = UUID.randomUUID();
+            db.grantCapsule(player, "aura", true, UUID.randomUUID());
+            db.grantCapsule(player, "aura", true, UUID.randomUUID());
+            db.activateCapsule(player, "aura", 1000);
+            Ownership ownership = new Ownership();
+            List<Runnable> later = new ArrayList<>(); // saves not yet run
+            CapsuleClock clock = new CapsuleClock(() -> db, ownership, later::add, Logger.getAnonymousLogger());
+            var data = new Ownership.Player(Set.of(), Map.of(), Set.of());
+            ownership.put(player, data);
+            clock.refresh(player, data);
+            for (int i = 0; i < CapsuleClock.SAVE_EVERY; i++) clock.second(player, data, "aura");
+            clock.refresh(player, data); // a grant or a reload before the save ran
+            assertEquals(940, data.capsules.get("aura").seconds());
+            assertTrue(clock.activate(player, "aura", 1000));
+            assertEquals(1940, data.capsules.get("aura").seconds());
+
+            db.useCapsule(player, "aura", 5000); // the server left behind writes after this one loaded
+            later.forEach(Runnable::run);
+            assertEquals(1, data.capsules.get("aura").seconds());
+            assertEquals(CapsuleClock.Tick.END, clock.second(player, data, "aura"));
+        }
     }
 }

@@ -43,7 +43,7 @@ final class BedrockList {
                 case UNLOCK -> Texts.t("gui.acao.desbloquear") + " " + Texts.t("gui.presets.titulo", asked.slot());
                 case UPDATE -> Texts.t("gui.acao.atualizar") + " " + Texts.t("gui.presets.titulo", asked.slot());
             };
-            out.add(asked.price() > 0 ? what + " · " + Format.number(asked.price()) + " " + snap.symbol() : what);
+            out.add(asked.price() > 0 ? what + ", " + Format.number(asked.price()) + " " + snap.symbol() : what);
         }
         if (state.tab() == GuiState.Tab.LOJA || state.tab() == GuiState.Tab.CHAT) out.add(Texts.t("gui.dica.saldo", Format.number(snap.balance()), snap.symbol()));
         if (state.tab() == GuiState.Tab.COLECAO) {
@@ -52,6 +52,9 @@ final class BedrockList {
                 out.add(Texts.t("gui.album.titulo", name) + ": " + pieces.stream().filter(c -> c.state() != OwnState.LOCKED).count() + "/" + pieces.size());
                 for (Card c : pieces) out.add(c.entry().name() + (c.state() == OwnState.LOCKED ? " (" + Texts.t("gui.album.sem") + ")" : ""));
             });
+        }
+        if (state.tab() == GuiState.Tab.VISUAL && state.equipped()) { // what the Java rows say: hours, on or off
+            for (Card c : snap.products()) out.add(c.entry().name() + ": " + VisualPage.secondLine(snap, c));
         }
         return out;
     }
@@ -65,7 +68,7 @@ final class BedrockList {
             for (Card c : snap.products()) {
                 if (c.state() != OwnState.LOCKED) continue;
                 var e = c.entry();
-                out.add(new Option(e.name() + " · " + Format.number(e.price()),
+                out.add(new Option(e.name() + ", " + Format.number(e.price()),
                         p -> actions.open(p, state.withConfirm(Confirm.buy(e.id(), e.name(), e.price())))));
             }
         } else if (state.tab() == GuiState.Tab.CHAT) {
@@ -75,12 +78,14 @@ final class BedrockList {
         } else if (state.tab() == GuiState.Tab.VISUAL && (state.place() != null || state.equipped())) {
             for (Card c : state.equipped() ? snap.products() : snap.cards()) {
                 if (state.equipped() && snap.capsules().getOrDefault(c.entry().id(), com.hibiscusmc.hmccosmetics.fearland.model.Capsule.NONE).count() > 0) {
-                    out.add(new Option(Texts.t("gui.extras.ativar") + ": " + c.entry().name(), p -> actions.activate(p, state, c.entry().id())));
+                    out.add(new Option(Texts.t("gui.extras.ativar") + ": " + c.entry().name()
+                            + " (" + Format.hours(snap.capsules().get(c.entry().id()).each()) + ")", p -> actions.activate(p, state, c.entry().id())));
                 }
                 if (c.state() == OwnState.LOCKED) continue;
                 String id = c.entry().id();
                 boolean worn = c.state() == OwnState.EQUIPPED;
-                out.add(new Option((worn ? Texts.t("gui.visual.tirar") : Texts.t("gui.visual.ligar")) + ": " + c.entry().name(),
+                String verb = state.equipped() ? (worn ? "gui.extras.desligar" : "gui.extras.ligar") : (worn ? "gui.visual.tirar" : "gui.visual.ligar");
+                out.add(new Option(Texts.t(verb) + ": " + c.entry().name(),
                         p -> {
                             if (worn) actions.unequip(p, state, id);
                             else actions.equip(p, state, id);
@@ -115,7 +120,7 @@ final class BedrockList {
             } else if (c.state() != OwnState.LOCKED) {
                 out.add(new Option(Texts.t("gui.visual.ligar") + ": " + e.name(), p -> actions.equip(p, state, e.id())));
             } else if (e.sold() && !Pages.vitrineOnly(snap, e)) {
-                out.add(new Option(e.name() + " · " + Format.number(e.price()),
+                out.add(new Option(e.name() + ", " + Format.number(e.price()),
                         p -> actions.open(p, state.withConfirm(Confirm.buy(e.id(), e.name(), e.price())))));
             }
         }
@@ -126,7 +131,7 @@ final class BedrockList {
             int slot = v.slot();
             String name = Texts.t("gui.presets.titulo", slot);
             if (!v.unlocked()) {
-                if (v.price() >= 0) out.add(new Option(Texts.t("gui.acao.desbloquear") + " " + name + " · " + Format.number(v.price()),
+                if (v.price() >= 0) out.add(new Option(Texts.t("gui.acao.desbloquear") + " " + name + ", " + Format.number(v.price()),
                         p -> actions.open(p, state.withConfirm(Confirm.unlock(slot, v.price())))));
             } else if (v.empty()) {
                 out.add(new Option(Texts.t("gui.acao.salvar") + " " + name, p -> actions.savePreset(p, state, slot)));

@@ -181,7 +181,7 @@ final class VisualPage {
             s.pieceAt(y - 2, 238, p.samples.pieces(thumb), thumb);
             s.textAt(y + 6, 286, TextWidth.fit(e.name(), 84, false), F_TEXT);
             boolean worn = card.state() == OwnState.EQUIPPED;
-            s.textAt(y + 17, 286, secondLine(p, card), worn ? F_GREEN : F_DIM);
+            s.textAt(y + 17, 286, secondLine(p.snap, card), worn ? F_GREEN : F_DIM);
             GuiState pick = st.withSelected(e.id()).withPage(page).withSelected(e.id());
             s.hit(ROW_HIT_Y[i], 236, 138, ROW_HIT_H[i], on ? null : p.go(pick), p.tips.entry(card, p.snap, on));
         }
@@ -209,9 +209,9 @@ final class VisualPage {
     }
 
     /** "Cápsula, 10h", "Ativo, 7h 20m", "Desligado, 7h 20m", or just "Ativo"/"Desligado" when it is for good. */
-    static String secondLine(Painter p, Card card) {
+    static String secondLine(Snapshot snap, Card card) {
         String id = card.entry().id();
-        Capsule capsule = p.snap.capsules().get(id);
+        Capsule capsule = snap.capsules().get(id);
         if (capsule != null && capsule.seconds() <= 0) {
             return Texts.t("gui.extras.capsula") + (capsule.each() == 0 ? "" : ", " + Format.hours(capsule.each()));
         }

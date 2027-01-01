@@ -64,8 +64,8 @@ public interface CosmeticStore {
         throw new StoreException("This store has no capsules", null);
     }
 
-    /** Takes {@code seconds} of use off what is left (never below zero). */
-    default void useCapsule(@NotNull UUID player, @NotNull String cosmeticId, long seconds) {
+    /** Takes {@code seconds} of use off what is left (never below zero); returns what is left. */
+    default long useCapsule(@NotNull UUID player, @NotNull String cosmeticId, long seconds) {
         throw new StoreException("This store has no capsules", null);
     }
 

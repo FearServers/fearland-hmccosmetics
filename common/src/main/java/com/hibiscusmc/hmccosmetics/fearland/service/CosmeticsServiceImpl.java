@@ -97,7 +97,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         this.economy = economy;
         this.executor = executor;
         this.purchaseExecutor = purchaseExecutor;
-        this.capsuleClock = new CapsuleClock(store, executor, log);
+        this.capsuleClock = new CapsuleClock(store, ownership, executor, log);
         this.clock = clock;
         this.purchases = new Purchases(store, economy, ownership, log, () -> { });
         this.admin = new ShowcaseAdminService(store, executor, clock, this::scheduleNow,
@@ -600,7 +600,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     @NotNull Map<String, Duration> capsuleDurations() {
         Map<String, Duration> out = new java.util.LinkedHashMap<>();
         FearlandSettings.get().capsules().forEach((id, each) -> {
-            if (entry(id).filter(e -> !e.free() && e.category().extra()).isPresent()) out.put(id, each);
+            if (entry(id).filter(e -> !e.free() && (e.category() == Category.AURAS || e.category() == Category.RASTROS)).isPresent()) out.put(id, each);
         });
         return out;
     }
@@ -625,18 +625,12 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public @NotNull CompletableFuture<Boolean> activateCapsule(@NotNull Player player, @NotNull String cosmeticId) {
         UUID uuid = player.getUniqueId();
         Duration each = capsuleDurations().get(cosmeticId);
-        if (each == null || !capsules(player).containsKey(cosmeticId) || !activating.add(uuid)) {
+        if (each == null || !entry(cosmeticId).map(e -> enabledHere(e.category())).orElse(false)
+                || !capsules(player).containsKey(cosmeticId) || !activating.add(uuid)) {
             return CompletableFuture.completedFuture(false);
         }
-        return CompletableFuture.supplyAsync(() -> {
-            Optional<Capsule> row = store.get().activateCapsule(uuid, cosmeticId, each.toSeconds());
-            Ownership.Player data = ownership.get(uuid);
-            if (data != null) {
-                row.ifPresent(r -> data.capsules.put(cosmeticId,
-                    new Capsule(r.count(), Math.max(0, r.seconds() - capsuleClock.unsaved(uuid, cosmeticId)))));
-            }
-            return row.isPresent();
-        }, purchaseExecutor).exceptionally(error -> {
+        return CompletableFuture.supplyAsync(() -> capsuleClock.activate(uuid, cosmeticId, each.toSeconds()), purchaseExecutor)
+            .exceptionally(error -> {
             log.warning("Capsule " + cosmeticId + " of " + uuid + " not activated: " + error.getMessage());
             return false;
         }).whenComplete((done, error) -> activating.remove(uuid));
@@ -645,9 +639,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     /** A capsule was given while the player is here: read their capsules again. Off the main thread. */
     void reloadCapsules(@NotNull UUID uuid) {
         Ownership.Player data = ownership.get(uuid);
-        if (data == null) return;
-        store.get().capsules(uuid).forEach((id, c) -> data.capsules.put(id,
-            new Capsule(c.count(), Math.max(0, c.seconds() - capsuleClock.unsaved(uuid, id)))));
+        if (data != null) capsuleClock.refresh(uuid, data);
     }
 
     /** Once a second, main thread: the hours go down only while the extra is seen (worn, free, visible). */
@@ -756,7 +748,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             Map<Integer, List<String>> presets = new HashMap<>(db.presets(uuid));
             Set<Integer> slots = db.unlockedSlots(uuid);
             Ownership.Player data = new Ownership.Player(owned, presets, slots);
-            data.capsules.putAll(db.capsules(uuid));
+            capsuleClock.refresh(uuid, data);
             ownership.put(uuid, data);
             db.settings(uuid).ifPresent(prefs -> ViewerPrefs.set(uuid, prefs));
             if (!online.contains(uuid)) { // left while the load was running
