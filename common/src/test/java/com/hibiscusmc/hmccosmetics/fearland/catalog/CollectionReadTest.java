@@ -48,6 +48,8 @@ class CollectionReadTest {
             YamlConfigurationLoader.builder().buildAndLoadString("{price: 500}"), "H", CatalogReader.Problems.NONE);
         assertTrue(loose.showcased());
         assertFalse(read("{price: 500}").showcased()); // an aura
+        assertTrue(CatalogReader.read("v", Category.VITORIA, YamlConfigurationLoader.builder()
+            .buildAndLoadString("{price: 500, origin: vitrine}"), "V", CatalogReader.Problems.NONE).showcased());
         assertFalse(CatalogReader.read("r", Category.CHAPEU, YamlConfigurationLoader.builder()
             .buildAndLoadString("{price: 500, collection: real}"), "R", CatalogReader.Problems.NONE).showcased());
     }

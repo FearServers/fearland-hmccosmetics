@@ -34,6 +34,7 @@ gui:
     extras: "Extras"
   dica:
     lugar: "{0}\nClique para escolher a peça"
+    em-combate: "Ver em mim\nNão dá em combate nem em partida."
     aba:
       visual: "Meu visual\nO que está a usar agora.\nClique num lugar para trocar.\nClique para abrir"
       loja: "Loja\nA rotação de cosméticos à venda agora.\nTroca sozinha de tempos em tempos.\nClique para abrir a Loja"
@@ -165,6 +166,7 @@ gui:
     tag-ultra: "Tags"
     kill: "Kills"
     morte: "Mortes"
+    vitoria: "Vitórias"
   presets:
     titulo: "Preset {0}"
     contagem: "{0} cosméticos"

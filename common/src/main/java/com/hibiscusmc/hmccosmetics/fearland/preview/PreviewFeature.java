@@ -13,6 +13,8 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.fearland.effect.AuraRig;
 import com.hibiscusmc.hmccosmetics.fearland.effect.EffectCatalog;
+import com.hibiscusmc.hmccosmetics.fearland.effect.EffectMaterials;
+import com.hibiscusmc.hmccosmetics.fearland.victory.VictoryEffects;
 import com.hibiscusmc.hmccosmetics.fearland.effect.EffectDisplays;
 import com.hibiscusmc.hmccosmetics.fearland.effect.TrailFeature;
 import com.hibiscusmc.hmccosmetics.fearland.effect.TrailThrottle;
@@ -272,6 +274,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
             case TAG_ULTRA -> "Tag";
             case KILL -> "Efeito de kill";
             case MORTE -> "Efeito de morte";
+            case VITORIA -> "Efeito de vitória";
         };
     }
 
@@ -539,6 +542,11 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                     packets.passengers(npc, carried);
                 }
                 case "KILL_EFFECT" -> packets.equip(npc, EquipmentSlot.HAND, new ItemStack(Material.IRON_SWORD));
+                case "VICTORY_EFFECT" -> {
+                    String hand = fearland == null ? null : fearland.node("winner", "hand").getString();
+                    ItemStack held = hand == null ? null : EffectMaterials.item(hand);
+                    if (held != null) packets.equip(npc, EquipmentSlot.HAND, held);
+                }
                 default -> {
                 }
             }
@@ -560,6 +568,9 @@ public final class PreviewFeature implements FearlandFeature, Listener {
                 case "AURA" -> aura();
                 case "TRAIL" -> trail();
                 case "JUMP" -> jump();
+                case "VICTORY_EFFECT" -> {
+                    if (tick % (VictoryEffects.TICKS + 20) == 1) effect(npcAt);
+                }
                 default -> {
                 }
             }

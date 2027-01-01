@@ -4,7 +4,9 @@ import br.fearland.paper.dialog.Sheet;
 import br.fearland.paper.dialog.DialogArt;
 import br.fearland.paper.dialog.DialogScreen;
 
+import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
+import com.hibiscusmc.hmccosmetics.fearland.situation.Situations;
 import com.hibiscusmc.hmccosmetics.fearland.Permissions;
 import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import com.hibiscusmc.hmccosmetics.fearland.service.AdminCommands;
@@ -44,6 +46,8 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     private static volatile CosmeticsGui instance;
 
     private Plugin plugin;
+    private Spin spin;
+    private java.util.Set<String> turnable = java.util.Set.of();
     private DialogArt art;
     private SampleArt samples;
     private Tips tips;
@@ -60,6 +64,8 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
 
     @Override
     public void start(@NotNull Plugin plugin) {
+        spin = new Spin(plugin);
+        turnable = turnable(plugin);
         this.plugin = plugin;
         this.art = GuiArt.bundled();
         this.samples = SampleArt.bundled();
@@ -78,6 +84,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     @Override
     public void stop() {
         instance = null;
+        if (spin != null) spin.stopAll();
         drawn.clear();
         if (plugin == null) return;
         PluginCommand command = plugin.getServer().getPluginCommand("cosmeticos");
@@ -131,8 +138,18 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         try {
             Snapshot snap = Snapshot.collect(service, player, shown, Instant.now());
             Sheet sheet = Pages.sheet(art, shown);
-            Pages.draw(new Painter(sheet, samples, tips, this, snap, shown, player.getUniqueId(), skins::cached));
-            player.showDialog(DialogScreen.dialog(art, Texts.t("gui.titulo"), sheet));
+            Painter painter = new Painter(sheet, samples, tips, this, snap, shown, player.getUniqueId(), skins::cached);
+            if (player.getProtocolVersion() >= Spin.MIN_PROTOCOL) painter.turns = turnable::contains;
+            painter.busy = busy(player);
+            Pages.draw(painter);
+            if (painter.turning == null) {
+                spin.stop(player);
+                player.showDialog(DialogScreen.dialog(art, Texts.t("gui.titulo"), sheet));
+            } else {
+                var item = Spin.item(painter.turning);
+                spin.start(player, item);
+                player.showDialog(Spin.dialog(art, Texts.t("gui.titulo"), sheet, item));
+            }
             if (warm) warmSkins(player, shown, snap, generation);
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "could not draw /cosmeticos for " + player.getName(), e);
@@ -332,7 +349,12 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
         CosmeticsService service = service(player);
         if (service == null) return;
+        if (busy(player)) {
+            open(player, with(state, Texts.t("gui.erro.previa"), false));
+            return;
+        }
         if (service.preview(player, cosmeticId, () -> open(player, state))) { // a click or the timeout brings the dialog back on this state
+            spin.stop(player);
             player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
         } else {
             open(player, with(state, Texts.t("gui.erro.previa"), false));
@@ -380,6 +402,19 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         if (notice != null && player.isOnline()) {
             player.sendMessage(net.kyori.adventure.text.Component.text(notice.text(),
                 notice.good() ? net.kyori.adventure.text.format.NamedTextColor.GREEN : net.kyori.adventure.text.format.NamedTextColor.RED));
+        }
+    }
+
+    /** In combat or in a match (the same rule that hides what is worn). */
+    private static boolean busy(Player player) {
+        return Situations.hides(player.getUniqueId(), CosmeticSlot.BACKPACK);
+    }
+
+    private static java.util.Set<String> turnable(Plugin plugin) {
+        try (var in = plugin.getResource("fearland/spin.txt")) {
+            return in == null ? java.util.Set.of() : new java.util.HashSet<>(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
         }
     }
 

@@ -23,7 +23,7 @@ import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 final class VisualPage {
 
     static final int W = 380;
-    static final int LINES = 20;
+    static final int LINES = 19;
     static final int PANEL_Y = 21;
     static final int RIGHT_X = 231;
     static final int SLOT_W = 68;
@@ -113,8 +113,12 @@ final class VisualPage {
             return;
         }
         CatalogEntry e = card.entry();
-        String sample = p.samples.sampleId(e.id());
-        s.pieceAt(16 + (150 - SampleArt.SAMPLE_H) / 2, 4 + (220 - SampleArt.SAMPLE_W) / 2, p.samples.pieces(sample), sample);
+        if (p.turns.test(e.id())) {
+            p.turning = e.id();
+        } else {
+            String sample = p.samples.sampleId(e.id());
+            s.pieceAt(PANEL_Y + 16 + (100 - SampleArt.SAMPLE_H) / 2, 4 + (220 - SampleArt.SAMPLE_W) / 2, p.samples.pieces(sample), sample);
+        }
         // the tag and the name, centred together in the band at the bottom
         int tag = Painter.rarityWidth(s.art(), e.rarity());
         String name = TextWidth.fit(e.name(), 212 - tag - 6, false);
@@ -189,6 +193,19 @@ final class VisualPage {
                 }), null);
     }
 
+    /** "Ver em mim": grey, with the reason on hover, in combat or in a match. */
+    static void seeOnMe(Painter p, String id, int y) {
+        GuiState st = p.state;
+        String label = Texts.t("gui.visual.ver-em-mim");
+        if (p.busy) {
+            Widgets.button(p.sheet, y, 236, 138, Widgets.Button.of(Widgets.Tone.OFF, 18), label, null, null);
+            p.sheet.hit(y, 236, 138, 18, null, p.hint("em-combate"));
+            return;
+        }
+        Widgets.button(p.sheet, y, 236, 138, Widgets.Button.of(Widgets.Tone.NEUTRO, 18), label,
+                p.click(player -> p.actions.preview(player, st, id)), p.hint("previa"));
+    }
+
     private static int pages(int size, int per) {
         return Math.max(1, (size + per - 1) / per);
     }
@@ -240,8 +257,7 @@ final class VisualPage {
 
         if (worn == null) return;
         CatalogEntry e = worn.entry();
-        var see = e.physical() ? p.click(player -> p.actions.preview(player, st, e.id())) : null;
-        if (e.physical()) Widgets.button(s, SEE_Y, 236, 138, Widgets.Button.of(Widgets.Tone.NEUTRO, 18), Texts.t("gui.visual.ver-em-mim"), see, p.hint("previa"));
+        if (e.physical()) seeOnMe(p, e.id(), SEE_Y);
         Widgets.button(s, OFF_Y, 236, 138, Widgets.Button.of(Widgets.Tone.NEUTRO, 18), Texts.t("gui.visual.tirar"),
                 p.click(player -> p.actions.unequip(player, st, e.id())), null);
     }
