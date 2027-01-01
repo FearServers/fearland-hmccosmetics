@@ -27,6 +27,12 @@ public record CatalogEntry(@NotNull String id, @NotNull Category category, @NotN
         return price > 0 && (origin == Origin.LOJA || origin == Origin.VITRINE);
     }
 
+    /** May be in the rotating showcase: a sellable hat, backpack, balloon or kill effect of no collection. */
+    public boolean showcased() {
+        return sold() && collection == null && (category == Category.CHAPEU || category == Category.MOCHILA
+                || category == Category.BALOES || category == Category.KILL);
+    }
+
     public boolean free() {
         return origin == Origin.GRATIS;
     }

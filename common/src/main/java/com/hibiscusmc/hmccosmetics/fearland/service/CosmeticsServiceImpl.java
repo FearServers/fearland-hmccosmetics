@@ -101,7 +101,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         this.clock = clock;
         this.purchases = new Purchases(store, economy, ownership, log, this::invalidateRanking);
         this.admin = new ShowcaseAdminService(store, executor, clock, this::scheduleNow,
-            id -> entry(id).map(CatalogEntry::sold).orElse(false), log);
+            id -> entry(id).map(CatalogEntry::showcased).orElse(false), log);
     }
 
     Ownership ownership() {

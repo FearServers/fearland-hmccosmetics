@@ -67,8 +67,8 @@ final class ItemTips implements Tips {
         boolean needsUltra = e.category() == Category.TAG_ULTRA && !snap.ultra() && com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rankOf(e.id()) == null;
         List<TooltipCard.Row> rows = new ArrayList<>();
         if (!e.description().isBlank()) rows.add(new TooltipCard.Row(null, e.description(), GRAY));
-        if (e.collection() != null) {
-            String name = snap.collections().getOrDefault(e.collection(), e.collection());
+        String name = e.collection() == null ? null : snap.collections().get(e.collection());
+        if (name != null) {
             rows.add(said("gui.dica-item.colecao", GRAY, name));
         }
         if (state == OwnState.LOCKED) {
@@ -93,6 +93,7 @@ final class ItemTips implements Tips {
                     ? new TooltipCard.Row(cash, Texts.t("gui.dica-item.preco-saldo", Format.number(e.price()), Format.number(missing)), RED)
                     : new TooltipCard.Row(cash, Format.number(e.price()), GOLD);
         }
+        if (e.origin() == Origin.CAIXA) return said("gui.origem.caixa", GRAY);
         if (e.rarity() == Rarity.EXCLUSIVA) return said("gui.dica-item.exclusivo", RED);
         return said(e.origin() == Origin.EVENTO ? "gui.dica-item.evento" : "gui.estado.bloqueado", GRAY);
     }

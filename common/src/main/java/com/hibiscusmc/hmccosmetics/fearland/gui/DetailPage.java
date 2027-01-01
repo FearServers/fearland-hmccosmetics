@@ -60,8 +60,8 @@ final class DetailPage {
         y += name.size() * 9 + 6;
         s.centerAt(y, x, x + w, Texts.t("gui.detalhe.categoria", CollectionPage.categoryName(e.category())), DIM);
         y += 14;
-        if (e.collection() != null) {
-            String collection = p.snap.collections().getOrDefault(e.collection(), e.collection());
+        String collection = e.collection() == null ? null : p.snap.collections().get(e.collection());
+        if (collection != null) {
             s.centerAt(y, x, x + w, Texts.t("gui.detalhe.colecao", collection), DIM);
             y += 14;
         }

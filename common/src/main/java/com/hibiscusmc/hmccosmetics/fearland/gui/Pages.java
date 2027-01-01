@@ -336,7 +336,8 @@ final class Pages {
                     if (e.origin() == Origin.EVENTO) {
                         yield new Action(Texts.t("gui.motivo.requisito"), null, null, Widgets.Tone.OFF, Texts.t("gui.motivo.requisito-dica", e.origin().title()));
                     }
-                    yield new Action(Texts.t("gui.acao.indisponivel"), null, null, Widgets.Tone.OFF, null);
+                    yield new Action(Texts.t(e.origin() == Origin.CAIXA ? "gui.motivo.so-caixa" : "gui.acao.indisponivel"), null, null,
+                            Widgets.Tone.OFF, e.origin() == Origin.CAIXA ? Texts.t("gui.origem.caixa") : null);
                 }
                 if (p.snap.balance() < e.price()) {
                     String url = cashUrl();

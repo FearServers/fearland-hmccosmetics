@@ -31,10 +31,24 @@ class CollectionReadTest {
     }
 
     @Test
-    void theCollectionsKeepTheOrderOfTheFile() throws IOException {
-        FearlandSettings settings = FearlandSettings.of(YamlConfigurationLoader.builder()
-            .buildAndLoadString("collections:\n  67: \"67\"\n  espacial: Espacial\n"));
-        assertEquals(List.of("67", "espacial"), List.copyOf(settings.collections().keySet()));
-        assertEquals("Espacial", settings.collections().get("espacial"));
+    void onlyTheCollectionsMarkedForTheMenuAreNamed() throws IOException {
+        FearlandSettings settings = FearlandSettings.of(YamlConfigurationLoader.builder().buildAndLoadString(
+            "collections:\n  67: {name: \"67\", menu: true}\n  horn: {name: Horn, menu: true}\n"
+                + "  real: {name: Real, menu: false}\n  espacial: Espacial\n"));
+        assertEquals(List.of("67", "horn"), List.copyOf(settings.collections().keySet()));
+        assertEquals("Horn", settings.collections().get("horn"));
+    }
+
+    @Test
+    void aCrateCosmeticIsNotSoldAndTheShowcaseTakesNoCollectionNorExtra() throws IOException {
+        CatalogEntry crate = read("{price: 500, origin: caixa}");
+        assertEquals(Origin.CAIXA, crate.origin());
+        assertFalse(crate.sold());
+        CatalogEntry loose = CatalogReader.read("h", Category.CHAPEU,
+            YamlConfigurationLoader.builder().buildAndLoadString("{price: 500}"), "H", CatalogReader.Problems.NONE);
+        assertTrue(loose.showcased());
+        assertFalse(read("{price: 500}").showcased()); // an aura
+        assertFalse(CatalogReader.read("r", Category.CHAPEU, YamlConfigurationLoader.builder()
+            .buildAndLoadString("{price: 500, collection: real}"), "R", CatalogReader.Problems.NONE).showcased());
     }
 }

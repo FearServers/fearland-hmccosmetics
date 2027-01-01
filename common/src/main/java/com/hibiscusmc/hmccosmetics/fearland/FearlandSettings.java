@@ -74,12 +74,16 @@ public final class FearlandSettings {
         return value == null || value.isBlank() ? DEFAULT_CURRENCY : value.trim();
     }
 
-    /** {@code collections}: id to display name, in the order of the file. */
+    /**
+     * The collections the menu shows, id to display name, in the order of the file: the ones written as
+     * {@code horn: { name: "Horn", menu: true }}. A hidden one ({@code menu: false}, or the old {@code horn: "Horn"})
+     * is not named anywhere; its cosmetics stay owned and wearable.
+     */
     public @NotNull Map<String, String> collections() {
         Map<String, String> out = new LinkedHashMap<>();
         root.node("collections").childrenMap().forEach((key, value) -> {
             String id = String.valueOf(key).toLowerCase(Locale.ROOT);
-            out.put(id, value.getString(id));
+            if (value.node("menu").getBoolean(false)) out.put(id, value.node("name").getString(id));
         });
         return out;
     }

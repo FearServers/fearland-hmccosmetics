@@ -182,7 +182,7 @@ public final class AdminCommands {
     public static @NotNull List<String> complete(@NotNull CommandSender sender, @NotNull String[] args) {
         if (!sender.hasPermission(Permissions.ADMIN)) return List.of();
         List<String> sellable = new ArrayList<>();
-        for (CatalogEntry entry : catalog()) if (entry.sold()) sellable.add(entry.id());
+        for (CatalogEntry entry : catalog()) if (entry.showcased()) sellable.add(entry.id());
         return complete(args, sellable);
     }
 

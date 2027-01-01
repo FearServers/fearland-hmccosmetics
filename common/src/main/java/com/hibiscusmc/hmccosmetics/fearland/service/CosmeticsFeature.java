@@ -10,6 +10,7 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import com.hibiscusmc.hmccosmetics.fearland.chat.ChatPlaceholders;
 import com.hibiscusmc.hmccosmetics.fearland.economy.EconomyGateways;
+import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore;
 import com.hibiscusmc.hmccosmetics.fearland.store.JdbcCosmeticStore;
 import com.hibiscusmc.hmccosmetics.fearland.store.NoStore;
@@ -143,7 +144,7 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
                 }
             }
             var root = YamlConfigurationLoader.builder().path(file.toPath()).build().load();
-            return ShopConfig.read(root, id -> service.entry(id).map(entry -> entry.sold()).orElse(false));
+            return ShopConfig.read(root, id -> service.entry(id).map(CatalogEntry::showcased).orElse(false));
         } catch (IOException | RuntimeException e) {
             plugin.getLogger().log(Level.SEVERE, "shop.yml could not be read; the showcase is empty", e);
             return new ShowcaseSchedule(java.time.Duration.ofHours(24), Instant.EPOCH, 0, 0, java.util.List.of());
