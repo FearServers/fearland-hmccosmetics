@@ -13,10 +13,12 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
                        @Nullable String selected, int shopIndex, int presetSlot, int topStart,
                        @Nullable Ranking ranking, boolean rankingLoaded, @Nullable Notice notice,
                        @Nullable Confirm confirm, @Nullable String detail, boolean equipped, int equippedPage, int categoryPage,
-                       @Nullable String collection, @Nullable String tagRank) {
+                       @Nullable String collection, @Nullable String tagRank,
+                       @Nullable Category place) {
 
     /** The four pages, in the order of the tabs (CDR-01). */
     public enum Tab {
+        VISUAL("visual"),
         LOJA("loja"),
         COLECAO("colecao"),
         PRESETS("presets"),
@@ -50,7 +52,7 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
     public record Notice(@NotNull String text, boolean good) {}
 
     public static @NotNull GuiState of(@NotNull Tab tab) {
-        return new GuiState(tab, Category.CHAPEU, false, 0, null, 0, 0, 0, null, false, null, null, null, false, 0, 0, null, null);
+        return new GuiState(tab, Category.CHAPEU, false, 0, null, 0, 0, 0, null, false, null, null, null, false, 0, 0, null, null, null);
     }
 
     /** A copy to change one thing at a time; every wither below says what it resets. */
@@ -63,6 +65,7 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
         Ranking ranking; boolean rankingLoaded; Notice notice; Confirm confirm; String detail; boolean equipped; int equippedPage; int categoryPage; String collection;
 
         String tagRank;
+        Category place;
 
         Mut(GuiState s) {
             tab = s.tab; category = s.category; onlyOwned = s.onlyOwned; page = s.page; selected = s.selected; shopIndex = s.shopIndex;
@@ -70,12 +73,13 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
             confirm = s.confirm; detail = s.detail; equipped = s.equipped; equippedPage = s.equippedPage; categoryPage = s.categoryPage;
             collection = s.collection;
             tagRank = s.tagRank;
+            place = s.place;
         }
 
         /** Every move clears the answer and the question unless it is the move that sets them. */
         GuiState build() {
             return new GuiState(tab, category, onlyOwned, page, selected, shopIndex, presetSlot, topStart, ranking, rankingLoaded,
-                    notice, confirm, detail, equipped, equippedPage, categoryPage, collection, tagRank);
+                    notice, confirm, detail, equipped, equippedPage, categoryPage, collection, tagRank, place);
         }
 
         Mut clean() {
@@ -88,7 +92,14 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
     /** Another tab: page, Top and the Ver mais / Equipados views start over. */
     public @NotNull GuiState withTab(@NotNull Tab next) {
         Mut m = mut().clean();
-        m.tab = next; m.page = 0; m.topStart = 0; m.ranking = null; m.rankingLoaded = false; m.detail = null; m.equipped = false; m.equippedPage = 0;
+        m.tab = next; m.page = 0; m.topStart = 0; m.ranking = null; m.rankingLoaded = false; m.detail = null; m.equipped = false; m.equippedPage = 0; m.place = null;
+        return m.build();
+    }
+
+    /** "Meu visual": the pieces of one place, or the places again (null). */
+    public @NotNull GuiState withPlace(@Nullable Category next) {
+        Mut m = mut().clean();
+        m.place = next; m.page = 0;
         return m.build();
     }
 

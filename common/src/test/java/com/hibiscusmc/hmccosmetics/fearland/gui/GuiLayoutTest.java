@@ -32,6 +32,8 @@ class GuiLayoutTest {
     private static final DialogArt ART = GuiArt.bundled();
     private static final SampleArt SAMPLES = SampleArt.bundled();
     private static final Instant NOW = Instant.parse("2026-12-05T12:00:00Z");
+    // the 590-px pages; Meu visual has its own 380-px header (VisualPageTest)
+    private static final List<Tab> OLD_TABS = List.of(Tab.LOJA, Tab.COLECAO, Tab.PRESETS, Tab.TOP);
 
     private static Sheet draw(FakeCosmetics fake, GuiState state) {
         Snapshot snap = Snapshot.collect(fake, null, state, NOW);
@@ -95,12 +97,12 @@ class GuiLayoutTest {
     @Test
     void theArtIsShiftedAndTheFourTabsComeInOrder() {
         assertTrue(ART.shifted());
-        assertEquals(List.of(Tab.LOJA, Tab.COLECAO, Tab.PRESETS, Tab.TOP), List.of(Tab.values()));
+        assertEquals(List.of(Tab.VISUAL, Tab.LOJA, Tab.COLECAO, Tab.PRESETS, Tab.TOP), List.of(Tab.values()));
         assertEquals(590, Pages.W);
         assertEquals(33, Pages.LINES);
-        for (Tab open : Tab.values()) {
+        for (Tab open : OLD_TABS) {
             Sheet sheet = draw(new FakeCosmetics(14), GuiState.of(open));
-            for (Tab t : Tab.values()) assertTrue(plain(sheet).contains(t.title()), t + " on " + open);
+            for (Tab t : OLD_TABS) assertTrue(plain(sheet).contains(t.title()), t + " on " + open);
         }
         // the open tab has no click area: three of the four tabs can be pressed
         Sheet loja = draw(new FakeCosmetics(14), GuiState.of(Tab.LOJA));
@@ -112,7 +114,7 @@ class GuiLayoutTest {
     @Test
     void theBalanceNeverTouchesTheTabsWhateverItsSize() {
         for (long balance : new long[]{0, 999, 12_345, 99_999, 100_000, 6_767_673_767L, Long.MAX_VALUE}) {
-            for (Tab open : Tab.values()) {
+            for (Tab open : OLD_TABS) {
                 FakeCosmetics fake = new FakeCosmetics(14);
                 fake.balance = balance;
                 Sheet sheet = draw(fake, GuiState.of(open).withRanking(FakeCosmetics.ranking(10, 5)));
@@ -169,7 +171,7 @@ class GuiLayoutTest {
 
     @Test
     void nothingIsDrawnBehindTheCosmeticsButPlainPanels() {
-        java.util.regex.Pattern plainArt = java.util.regex.Pattern.compile("v3_pn_[a-z0-9_]+|v3_carta(_s_[a-z]+)?|v3_roupeiro|v3_mais|v3_chat_.*|v2_etq_.*");
+        java.util.regex.Pattern plainArt = java.util.regex.Pattern.compile("v3_pn_[a-z0-9_]+|v4_[a-z0-9_]+|v3_carta(_s_[a-z]+)?|v3_roupeiro|v3_mais|v3_chat_.*|v2_etq_.*");
         for (Sheet sheet : everyPage()) {
             for (Sheet.Placed pl : sheet.placed()) {
                 if (ART.has(pl.id())) assertTrue(plainArt.matcher(pl.id()).matches(), "ornament " + pl.id());

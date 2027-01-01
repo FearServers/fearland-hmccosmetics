@@ -54,8 +54,18 @@ final class Pages {
         return new Sheet(art, W, LINES).limits(LINES, W);
     }
 
+    /** The sheet of {@code state}'s page: Meu visual is the 380-px panel of v3. */
+    static @NotNull Sheet sheet(@NotNull DialogArt art, @NotNull GuiState state) {
+        return state.tab() == Tab.VISUAL && state.confirm() == null
+                ? new Sheet(art, VisualPage.W, VisualPage.LINES).limits(VisualPage.LINES, VisualPage.W) : sheet(art);
+    }
+
     /** Draws the page of {@code p.state.tab()} onto the sheet. */
     static void draw(@NotNull Painter p) {
+        if (p.state.tab() == Tab.VISUAL && p.state.confirm() == null) {
+            VisualPage.draw(p);
+            return;
+        }
         boolean detail = p.state.detail() != null && p.state.confirm() == null && (p.state.tab() == Tab.LOJA || p.state.tab() == Tab.COLECAO);
         if (detail) {
             DetailPage.draw(p);
@@ -67,6 +77,7 @@ final class Pages {
             return;
         }
         switch (p.state.tab()) {
+            case VISUAL -> VisualPage.draw(p);
             case LOJA -> ShopPage.draw(p);
             case COLECAO -> CollectionPage.draw(p);
             case PRESETS -> PresetsPage.draw(p);
@@ -88,6 +99,7 @@ final class Pages {
         Sheet s = p.sheet;
         List<Widgets.Tab> tabs = new ArrayList<>();
         for (Tab tab : Tab.values()) {
+            if (tab == Tab.VISUAL) continue; // its own header (VisualPage)
             boolean on = tab == p.state.tab();
             tabs.add(new Widgets.Tab(tab.title(), null, null, tabWidth(tab), on,
                     on ? null : p.go(p.state.withTab(tab)), on ? null : p.hint("aba." + tab.id())));
@@ -104,7 +116,7 @@ final class Pages {
     /** x where the tabs end (a test asserts the balance starts after it). */
     static int tabsEnd() {
         int at = TABS_X;
-        for (Tab tab : Tab.values()) at += tabWidth(tab) + TAB_GAP;
+        for (Tab tab : Tab.values()) if (tab != Tab.VISUAL) at += tabWidth(tab) + TAB_GAP;
         return at - TAB_GAP;
     }
 

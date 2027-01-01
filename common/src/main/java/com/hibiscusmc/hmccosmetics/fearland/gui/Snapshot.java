@@ -63,6 +63,15 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
         List<String> tagRanks = List.of();
 
         switch (state.tab()) {
+            case VISUAL -> {
+                for (Category c : VisualPage.PLACES) {
+                    counts.put(c, new Count(svc.ownedCount(player, c), svc.catalog(c).size(), svc.enabledHere(c)));
+                }
+                for (CatalogEntry e : svc.equippedEntries(player)) equipped.add(new Card(e, OwnState.EQUIPPED));
+                if (state.place() != null) {
+                    for (CatalogEntry e : visible(svc, player, svc.catalog(state.place()))) cards.add(new Card(e, svc.state(player, e.id())));
+                }
+            }
             case COLECAO -> {
                 showcase = svc.showcase(now); // to tell a vitrine item that is not in the selection from one that can be bought
                 for (Category c : Category.values()) {

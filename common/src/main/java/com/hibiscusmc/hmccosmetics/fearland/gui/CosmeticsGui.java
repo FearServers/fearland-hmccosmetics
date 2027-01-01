@@ -125,12 +125,15 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         CosmeticsService service = service(player);
         if (service == null) return;
         int generation = drawn.merge(player.getUniqueId(), 1, Integer::sum); // any later draw makes a pending skin redraw stale
+        // a collection hidden by a reload while it was open: back to the categories
+        if (state.collection() != null && !service.collections().containsKey(state.collection())) state = state.withCollection(null);
+        GuiState shown = state;
         try {
-            Snapshot snap = Snapshot.collect(service, player, state, Instant.now());
-            Sheet sheet = Pages.sheet(art);
-            Pages.draw(new Painter(sheet, samples, tips, this, snap, state, player.getUniqueId(), skins::cached));
+            Snapshot snap = Snapshot.collect(service, player, shown, Instant.now());
+            Sheet sheet = Pages.sheet(art, shown);
+            Pages.draw(new Painter(sheet, samples, tips, this, snap, shown, player.getUniqueId(), skins::cached));
             player.showDialog(DialogScreen.dialog(art, Texts.t("gui.titulo"), sheet));
-            if (warm) warmSkins(player, state, snap, generation);
+            if (warm) warmSkins(player, shown, snap, generation);
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "could not draw /cosmeticos for " + player.getName(), e);
             player.sendMessage(net.kyori.adventure.text.Component.text(Texts.t("gui.erro.abrir"), net.kyori.adventure.text.format.NamedTextColor.RED));
@@ -401,7 +404,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 else say(player, NamedTextColor.GRAY, Texts.t("gui.outros.uso", label, prefs.showOthers() ? "mostrar" : "ocultar"));
                 return true;
             }
-            Tab tab = Tab.LOJA;
+            Tab tab = Tab.VISUAL;
             if (args.length > 0) {
                 Tab found = Tab.byId(args[0].toLowerCase(Locale.ROOT));
                 if (found == null) {
