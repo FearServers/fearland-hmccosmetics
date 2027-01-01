@@ -104,6 +104,10 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             id -> entry(id).map(CatalogEntry::sold).orElse(false), log);
     }
 
+    Ownership ownership() {
+        return ownership;
+    }
+
     /** The admin of the rotating Vitrine (shared state in PostgreSQL); {@link #showcase} already uses it. */
     public @NotNull ShowcaseAdminService admin() {
         return admin;

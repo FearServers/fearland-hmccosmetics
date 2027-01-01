@@ -62,6 +62,26 @@ public final class JdbcCosmeticStore implements CosmeticStore {
     }
 
     @Override
+    public boolean grantOnce(@NotNull UUID player, @NotNull String cosmeticId, @NotNull String source, @NotNull UUID operation) {
+        return query("grant " + cosmeticId + " to " + player, c -> {
+            try (PreparedStatement insert = c.prepareStatement("INSERT INTO fearland_cosmetics_owned (uuid, cosmetic_id, source, operation, acquired_at)"
+                    + " VALUES (?, ?, ?, ?, now()) ON CONFLICT (uuid, cosmetic_id) DO NOTHING");
+                 PreparedStatement read = c.prepareStatement("SELECT operation FROM fearland_cosmetics_owned WHERE uuid = ? AND cosmetic_id = ?")) {
+                insert.setObject(1, player);
+                insert.setString(2, cosmeticId);
+                insert.setString(3, source);
+                insert.setObject(4, operation);
+                insert.executeUpdate();
+                read.setObject(1, player);
+                read.setString(2, cosmeticId);
+                try (ResultSet rs = read.executeQuery()) {
+                    return rs.next() && operation.equals(rs.getObject(1, UUID.class));
+                }
+            }
+        });
+    }
+
+    @Override
     public int grantAll(@NotNull UUID player, @NotNull Collection<String> cosmeticIds, @NotNull String source) {
         if (cosmeticIds.isEmpty()) return 0;
         return query("grant " + cosmeticIds.size() + " cosmetics to " + player, c -> {

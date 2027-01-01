@@ -44,6 +44,14 @@ public interface CosmeticStore {
     /** Inserts the row; true if it was new ({@code ON CONFLICT DO NOTHING}), false if the player already had it. */
     boolean grant(@NotNull UUID player, @NotNull String cosmeticId, @NotNull String source);
 
+    /**
+     * Gives the row once: true when the player's row of this cosmetic was made by {@code operation}, now or on an
+     * earlier try; false when they already had it from anything else.
+     */
+    default boolean grantOnce(@NotNull UUID player, @NotNull String cosmeticId, @NotNull String source, @NotNull UUID operation) {
+        throw new StoreException("This store cannot grant by operation", null);
+    }
+
     /** Inserts the missing rows (source {@code legacy} for the migration); returns how many were new. */
     int grantAll(@NotNull UUID player, @NotNull Collection<String> cosmeticIds, @NotNull String source);
 

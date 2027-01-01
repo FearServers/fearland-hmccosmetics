@@ -20,6 +20,8 @@ public final class Schema {
     static final List<String> STATEMENTS = List.of(
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_owned (uuid uuid NOT NULL, cosmetic_id text NOT NULL, source text NOT NULL,"
             + " acquired_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (uuid, cosmetic_id))",
+        // the operation that gave the row (CosmeticGrants): the same one asked again gets the same answer
+        "ALTER TABLE fearland_cosmetics_owned ADD COLUMN IF NOT EXISTS operation uuid",
         "CREATE INDEX IF NOT EXISTS fearland_cosmetics_owned_cosmetic ON fearland_cosmetics_owned (cosmetic_id)",
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_presets (uuid uuid NOT NULL, slot integer NOT NULL, cosmetics text NOT NULL,"
             + " updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (uuid, slot))",

@@ -1,5 +1,9 @@
 package com.hibiscusmc.hmccosmetics.fearland.service;
 
+import br.fearland.core.Services;
+import br.fearland.cosmetics.api.CosmeticGrants;
+import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
+import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetics;
 import com.hibiscusmc.hmccosmetics.database.Database;
 import com.hibiscusmc.hmccosmetics.database.types.PostgreSQLData;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
@@ -11,6 +15,8 @@ import com.hibiscusmc.hmccosmetics.fearland.store.JdbcCosmeticStore;
 import com.hibiscusmc.hmccosmetics.fearland.store.NoStore;
 import me.lojosho.shaded.configurate.yaml.YamlConfigurationLoader;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
@@ -82,6 +88,9 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
         service.shop(this::loadShop);
         OwnershipGate.set(service);
         CosmeticsService.Holder.set(service);
+        CosmeticsServiceImpl catalog = service;
+        Services.register(CosmeticGrants.class, new Grants(catalog::entry, store::get, catalog.ownership(), purchaseExecutor,
+            CosmeticsFeature::item));
         Bukkit.getPluginManager().registerEvents(this, owner);
         skinStore = store::get;
         skinRecorder = new com.hibiscusmc.hmccosmetics.fearland.skin.SkinRecorder(store::get, executor, owner.getLogger());
@@ -141,6 +150,12 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
         }
     }
 
+    private static ItemStack item(String cosmeticId) {
+        Cosmetic cosmetic = Cosmetics.getCosmetic(cosmeticId);
+        ItemStack item = cosmetic == null ? null : cosmetic.getItem();
+        return item == null ? new ItemStack(Material.PAPER) : item.clone();
+    }
+
     @Override
     public void reload() {
         if (service != null) service.reload();
@@ -165,6 +180,7 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
             }
             placeholders = null;
         }
+        Services.unregister(CosmeticGrants.class);
         CosmeticsService.Holder.set(null);
         OwnershipGate.set(null);
         if (purchaseExecutor != null) {
