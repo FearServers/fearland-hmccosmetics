@@ -4,6 +4,7 @@ import br.fearland.paper.dialog.DialogArt;
 import br.fearland.paper.dialog.Sheet;
 
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
+import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -13,6 +14,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** "Meu visual": every state fits the 380 x 180 body and a place is clickable from its centre to its edges. */
 class VisualPageTest {
@@ -41,6 +43,17 @@ class VisualPageTest {
                 draw(fake, state.withPlace(place).withPage(99));
             }
         }
+    }
+
+    @Test
+    void extrasListOnlyWhatIsNotFreeAndEveryPageIsSound() {
+        FakeCosmetics fake = new FakeCosmetics(9);
+        GuiState extras = GuiState.of(GuiState.Tab.VISUAL).withEquipped(true);
+        for (int page : new int[] {0, 1, 99}) draw(fake, extras.withPage(page));
+        Snapshot snap = Snapshot.collect(fake, null, extras, Instant.parse("2026-12-05T12:00:00Z"));
+        assertTrue(snap.products().stream().noneMatch(c -> c.entry().free() && c.state() != OwnState.EQUIPPED));
+        assertTrue(Snapshot.collect(new FakeCosmetics(0), null, extras, Instant.EPOCH).products().isEmpty());
+        draw(new FakeCosmetics(0), extras);
     }
 
     @Test

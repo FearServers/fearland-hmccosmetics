@@ -28,6 +28,10 @@ gui:
     nenhuma: "Nenhuma peça ainda"
     ver-em-mim: "Ver em mim"
     tirar: "Tirar"
+    ligar: "Ativar"
+    ligado: "Ativo"
+    desligado: "Desligado"
+    extras: "Extras"
   dica:
     lugar: "{0}\nClique para escolher a peça"
     aba:

@@ -68,6 +68,12 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                     counts.put(c, new Count(svc.ownedCount(player, c), svc.catalog(c).size(), svc.enabledHere(c)));
                 }
                 for (CatalogEntry e : svc.equippedEntries(player)) equipped.add(new Card(e, OwnState.EQUIPPED));
+                for (Category c : VisualPage.EXTRAS) { // the extras the player has: never the free ones
+                    for (CatalogEntry e : visible(svc, player, svc.catalog(c))) {
+                        OwnState own = svc.state(player, e.id());
+                        if (own == OwnState.EQUIPPED || own == OwnState.OWNED && !e.free()) products.add(new Card(e, own));
+                    }
+                }
                 if (state.place() != null) {
                     for (CatalogEntry e : visible(svc, player, svc.catalog(state.place()))) cards.add(new Card(e, svc.state(player, e.id())));
                 }

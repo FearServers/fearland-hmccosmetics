@@ -42,6 +42,13 @@ final class VisualPage {
 
     /** The places of "Meu visual", in the order they are drawn; one without pieces in the catalog is left out. */
     static final List<Category> PLACES = List.of(Category.CHAPEU, Category.MOCHILA, Category.BALOES, Category.KILL);
+    /** What goes under "Extras" (CMN-04). */
+    static final List<Category> EXTRAS = List.of(Category.MAO, Category.PLANADORES, Category.AURAS, Category.RASTROS,
+            Category.SALTOS, Category.MORTE, Category.ENTRADA, Category.SAIDA);
+    static final int ROWS_PER_PAGE = 3;
+    // row i is drawn at 47 + 33 i, 31 tall; these are its lines of clicks
+    private static final int[] ROW_HIT_Y = {45, 81, 108};
+    private static final int[] ROW_HIT_H = {36, 27, 36};
 
     private VisualPage() {}
 
@@ -50,8 +57,9 @@ final class VisualPage {
         Card big = big(p);
         stage(p, big);
         p.sheet.plateAt(PANEL_Y, RIGHT_X, "v4_lado");
-        if (p.state.place() == null) places(p);
-        else place(p, p.state.place(), big);
+        if (p.state.place() != null) place(p, p.state.place(), big);
+        else if (p.state.equipped()) extras(p, big);
+        else places(p);
     }
 
     // ---- header: Meu visual, Loja, Coleção, Chat and the balance
@@ -75,6 +83,13 @@ final class VisualPage {
 
     /** The piece shown big: in an open place what is worn there, else the first one worn, in the order of the places. */
     private static @Nullable Card big(Painter p) {
+        if (p.state.place() == null && p.state.equipped()) {
+            // the chosen row, else the first one in use, else the first one
+            List<Card> mine = p.snap.products();
+            return mine.stream().filter(c -> c.entry().id().equals(p.state.selected())).findFirst()
+                    .or(() -> mine.stream().filter(c -> c.state() == OwnState.EQUIPPED).findFirst())
+                    .orElse(mine.isEmpty() ? null : mine.getFirst());
+        }
         List<Category> order = p.state.place() == null ? PLACES : List.of(p.state.place());
         for (Category c : order) {
             Card worn = worn(p, c);
@@ -111,13 +126,17 @@ final class VisualPage {
     private static void places(Painter p) {
         Sheet s = p.sheet;
         List<Category> places = PLACES.stream().filter(c -> p.snap.counts().get(c).total() > 0).toList();
-        for (int i = 0; i < places.size(); i++) {
-            Category place = places.get(i);
-            boolean alone = i == places.size() - 1 && i % 2 == 0;
+        boolean extras = !p.snap.products().isEmpty();
+        int slots = places.size() + (extras ? 1 : 0);
+        for (int i = 0; i < slots; i++) {
+            Category place = i < places.size() ? places.get(i) : null; // null: the Extras slot, the last one
+            boolean alone = i == slots - 1 && i % 2 == 0;
             int x = SLOT_X[i % 2];
             int y = SLOT_Y[i / 2];
             int w = alone ? 138 : SLOT_W;
-            Card worn = worn(p, place);
+            Card worn = place == null
+                    ? p.snap.products().stream().filter(c -> c.state() == OwnState.EQUIPPED).findFirst().orElse(null)
+                    : worn(p, place);
             s.plateAt(y, x, (alone ? "v4_lugarl_" : "v4_lugar_") + (worn == null ? "vazio" : worn.entry().rarity().id()));
             if (worn == null) {
                 s.centerAt(y + 22, x, x + w, Texts.t("gui.visual.vazio"), F_DIM);
@@ -125,10 +144,70 @@ final class VisualPage {
                 String thumb = p.samples.thumbId(worn.entry().id());
                 s.pieceAt(y + 12, x + (w - PIECE_W) / 2, p.samples.pieces(thumb), thumb);
             }
-            String label = Texts.t("gui.categoria." + place.id());
+            String label = place == null ? Texts.t("gui.visual.extras") : Texts.t("gui.categoria." + place.id());
             s.textAt(y + 3, x + 4, label, F_TEXT);
-            s.hit(SLOT_HIT_Y[i / 2], x, w, SLOT_HIT_H[i / 2], p.go(p.state.withPlace(place)), p.hint("lugar", label));
+            GuiState next = place == null ? p.state.withEquipped(true).withSelected(null).withPage(0) : p.state.withPlace(place);
+            s.hit(SLOT_HIT_Y[i / 2], x, w, SLOT_HIT_H[i / 2], p.go(next), p.hint("lugar", label));
         }
+    }
+
+    // ---- Extras: one row per piece the player has; the button turns the chosen one on or off
+
+    private static void extras(Painter p, @Nullable Card chosen) {
+        Sheet s = p.sheet;
+        GuiState st = p.state;
+        back(p, Texts.t("gui.visual.extras"), st.withEquipped(false).withSelected(null).withPage(0));
+        List<Card> mine = p.snap.products();
+        int pages = pages(mine.size(), ROWS_PER_PAGE);
+        int page = Math.min(st.page(), pages - 1);
+        for (int i = 0; i < ROWS_PER_PAGE && page * ROWS_PER_PAGE + i < mine.size(); i++) {
+            Card card = mine.get(page * ROWS_PER_PAGE + i);
+            CatalogEntry e = card.entry();
+            boolean on = chosen != null && chosen.entry().id().equals(e.id());
+            int y = PIECES_Y + i * 33;
+            s.plateAt(y, 236, (on ? "v4_linhas_" : "v4_linha_") + e.rarity().id());
+            String thumb = p.samples.thumbId(e.id());
+            s.pieceAt(y - 2, 238, p.samples.pieces(thumb), thumb);
+            s.textAt(y + 6, 286, TextWidth.fit(e.name(), 84, false), F_TEXT);
+            boolean worn = card.state() == OwnState.EQUIPPED;
+            s.textAt(y + 17, 286, Texts.t(worn ? "gui.visual.ligado" : "gui.visual.desligado"), worn ? F_GREEN : F_DIM);
+            GuiState pick = st.withSelected(e.id()).withPage(page).withSelected(e.id());
+            s.hit(ROW_HIT_Y[i], 236, 138, ROW_HIT_H[i], on ? null : p.go(pick), p.tips.entry(card, p.snap, on));
+        }
+        // a dialog page with no rows only happens after the last extra was taken away
+        arrows(p, page, pages);
+        if (chosen == null) return;
+        String id = chosen.entry().id();
+        boolean worn = chosen.state() == OwnState.EQUIPPED;
+        Widgets.button(s, OFF_Y, 236, 138, Widgets.Button.of(worn ? Widgets.Tone.NEUTRO : Widgets.Tone.VERDE, 18),
+                Texts.t(worn ? "gui.visual.tirar" : "gui.visual.ligar"),
+                p.click(player -> {
+                    if (worn) p.actions.unequip(player, st, id);
+                    else p.actions.equip(player, st, id);
+                }), null);
+    }
+
+    private static int pages(int size, int per) {
+        return Math.max(1, (size + per - 1) / per);
+    }
+
+    private static void back(Painter p, String title, GuiState to) {
+        Widgets.button(p.sheet, 27, 236, 20, Widgets.Button.of(Widgets.Tone.NEUTRO, 18), "<", p.go(to), p.hint("voltar"));
+        p.sheet.centerAt(32, 258, 330, title, TEXT);
+    }
+
+    /** The place page pages under its pieces; the Extras rows fill the panel, so theirs sit beside the title. */
+    private static void arrows(Painter p, int page, int pages) {
+        if (pages < 2) return;
+        Sheet s = p.sheet;
+        GuiState st = p.state;
+        boolean extras = st.place() == null;
+        int y = extras ? 27 : 117;
+        int left = extras ? 332 : 236;
+        var style = Widgets.Button.of(Widgets.Tone.NEUTRO, extras ? 18 : 14);
+        if (page > 0) Widgets.button(s, y, left, 20, style, "<", p.go(st.withPage(page - 1)), null);
+        if (page < pages - 1) Widgets.button(s, y, 354, 20, style, ">", p.go(st.withPage(page + 1)), null);
+        if (!extras) s.centerAt(120, 260, 350, (page + 1) + "/" + pages, TEXT2);
     }
 
     // ---- one place: the pieces the player owns for it
@@ -137,11 +216,10 @@ final class VisualPage {
         Sheet s = p.sheet;
         GuiState st = p.state;
         String label = Texts.t("gui.categoria." + place.id());
-        Widgets.button(s, 27, 236, 20, Widgets.Button.of(Widgets.Tone.NEUTRO, 18), "<", p.go(st.withPlace(null)), p.hint("voltar"));
-        s.centerAt(32, 258, 374, label, TEXT);
+        back(p, label, st.withPlace(null));
 
         List<Card> owned = p.snap.cards().stream().filter(c -> c.state() != OwnState.LOCKED).toList();
-        int pages = Math.max(1, (owned.size() + PIECES_PER_PAGE - 1) / PIECES_PER_PAGE);
+        int pages = pages(owned.size(), PIECES_PER_PAGE);
         int page = Math.min(st.page(), pages - 1);
         for (int i = 0; i < PIECES_PER_PAGE && page * PIECES_PER_PAGE + i < owned.size(); i++) {
             Card card = owned.get(page * PIECES_PER_PAGE + i);
@@ -156,11 +234,7 @@ final class VisualPage {
             s.hit(45 + (i / 3) * 36, x, PIECE_W, 36, on ? null : p.click(player -> p.actions.equip(player, st, e.id())), p.tips.entry(card, p.snap, on));
         }
         if (owned.isEmpty()) s.centerAt(PIECES_Y + 22, 236, 374, Texts.t("gui.visual.nenhuma"), DIM);
-        if (pages > 1) {
-            if (page > 0) Widgets.button(s, 117, 236, 20, Widgets.Button.of(Widgets.Tone.NEUTRO, 14), "<", p.go(st.withPage(page - 1)), null);
-            s.centerAt(120, 260, 350, (page + 1) + "/" + pages, TEXT2);
-            if (page < pages - 1) Widgets.button(s, 117, 354, 20, Widgets.Button.of(Widgets.Tone.NEUTRO, 14), ">", p.go(st.withPage(page + 1)), null);
-        }
+        arrows(p, page, pages);
 
         if (worn == null) return;
         CatalogEntry e = worn.entry();
