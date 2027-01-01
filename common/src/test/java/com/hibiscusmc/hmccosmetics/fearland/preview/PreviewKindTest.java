@@ -12,7 +12,7 @@ class PreviewKindTest {
     @Test
     void chatLineNamesTheKindOfEveryCatalogSlot() {
         assertEquals("Aura", PreviewFeature.kind(CosmeticSlot.AURA));
-        assertEquals("Acessório", PreviewFeature.kind(CosmeticSlot.BACKPACK));
+        assertEquals("Mochila", PreviewFeature.kind(CosmeticSlot.BACKPACK));
         assertEquals("Mensagem de saída", PreviewFeature.kind(CosmeticSlot.QUIT_MESSAGE));
         assertEquals("Tag", PreviewFeature.kind(CosmeticSlot.ULTRA_TAG));
     }

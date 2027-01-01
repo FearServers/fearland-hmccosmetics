@@ -89,7 +89,7 @@ class PurchasesTest {
     }
 
     final UUID player = UUID.fromString("00000000-0000-0000-0000-000000000001");
-    final CatalogEntry hat = new CatalogEntry("hat", Category.ACESSORIOS, "Chapéu", Rarity.RARA, 500, Origin.LOJA, "");
+    final CatalogEntry hat = new CatalogEntry("hat", Category.CHAPEU, "Chapéu", Rarity.RARA, 500, Origin.LOJA, "");
     FakeStore store;
     FakeEconomy economy;
     Ownership ownership;

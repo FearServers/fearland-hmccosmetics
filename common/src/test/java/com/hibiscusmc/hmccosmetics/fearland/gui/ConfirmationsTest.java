@@ -31,21 +31,21 @@ class ConfirmationsTest {
     @Test
     void buyPassesWhenNothingChanged() {
         FakeCosmetics f = new FakeCosmetics(14);
-        assertNull(refusal(f, buy(f, "acessorios_0")));
+        assertNull(refusal(f, buy(f, "chapeu_0")));
     }
 
     @Test
     void buyRefusedWhenAlreadyOwned() {
         FakeCosmetics f = new FakeCosmetics(14);
-        Confirm c = buy(f, "acessorios_0");
-        f.states.put("acessorios_0", OwnState.OWNED);
-        assertEquals(Texts.t("gui.aviso.ja-tem", f.entry("acessorios_0").orElseThrow().name()), refusal(f, c));
+        Confirm c = buy(f, "chapeu_0");
+        f.states.put("chapeu_0", OwnState.OWNED);
+        assertEquals(Texts.t("gui.aviso.ja-tem", f.entry("chapeu_0").orElseThrow().name()), refusal(f, c));
     }
 
     @Test
     void buyRefusedWhenBalanceDropped() {
         FakeCosmetics f = new FakeCosmetics(14);
-        Confirm c = buy(f, "acessorios_0");
+        Confirm c = buy(f, "chapeu_0");
         f.balance = 499;
         assertEquals(Texts.t("gui.aviso.saldo"), refusal(f, c));
     }
@@ -53,7 +53,7 @@ class ConfirmationsTest {
     @Test
     void buyRefusedWhenThePriceChanged() {
         FakeCosmetics f = new FakeCosmetics(14);
-        CatalogEntry e = f.entry("acessorios_0").orElseThrow();
+        CatalogEntry e = f.entry("chapeu_0").orElseThrow();
         Confirm c = Confirm.buy(e.id(), e.name(), e.price() - 100); // the question showed an older price
         assertEquals(Texts.t("gui.aviso.preco-mudou"), refusal(f, c));
     }
@@ -61,19 +61,19 @@ class ConfirmationsTest {
     @Test
     void buyRefusedWhenTheRotationEnded() {
         FakeCosmetics f = new FakeCosmetics(14);
-        Confirm c = buy(f, "acessorios_9"); // vitrine only, not in the current selection
-        assertTrue(f.entry("acessorios_9").orElseThrow().sold());
+        Confirm c = buy(f, "chapeu_9"); // vitrine only, not in the current selection
+        assertTrue(f.entry("chapeu_9").orElseThrow().sold());
         assertNotNull(refusal(f, c));
-        assertEquals(Texts.t("gui.aviso.rotacao-acabou", f.entry("acessorios_9").orElseThrow().name()), refusal(f, c));
+        assertEquals(Texts.t("gui.aviso.rotacao-acabou", f.entry("chapeu_9").orElseThrow().name()), refusal(f, c));
     }
 
     @Test
     void buyRefusedForAnUnknownOrUnsoldCosmetic() {
         FakeCosmetics f = new FakeCosmetics(14);
         assertEquals(Texts.t("gui.aviso.desconhecido"), refusal(f, Confirm.buy("nao_existe", "?", 1)));
-        // acessorios_6 is an event cosmetic: never sold
-        assertEquals(Texts.t("gui.aviso.nao-vende", f.entry("acessorios_6").orElseThrow().name()),
-                refusal(f, Confirm.buy("acessorios_6", "x", 0)));
+        // chapeu_6 is an event cosmetic: never sold
+        assertEquals(Texts.t("gui.aviso.nao-vende", f.entry("chapeu_6").orElseThrow().name()),
+                refusal(f, Confirm.buy("chapeu_6", "x", 0)));
     }
 
     @Test

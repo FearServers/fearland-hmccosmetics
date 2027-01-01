@@ -32,7 +32,7 @@ public final class FearlandSettings {
     private FearlandSettings(@NotNull ConfigurationNode root) {
         this.root = root;
         for (Category category : Category.values()) {
-            categories.put(category, root.node("categories", category.id()).getBoolean(true));
+            categories.put(category, root.node("categories", category.settingsKey()).getBoolean(true));
         }
     }
 

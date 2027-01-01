@@ -7,12 +7,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * The twelve categories of FearLand Cosmetics, in display order, with their group and the HMCC slots they hold.
- * At most one cosmetic per category is equipped; Acessórios spans three slots and still holds only one.
- * {@code id} is the key in {@code fearland.yml > categories} that turns the category on or off per server.
+ * The categories of FearLand Cosmetics, in display order, with their group and the HMCC slots they hold.
+ * At most one cosmetic per category is equipped.
+ * {@link #settingsKey} is the key in {@code fearland.yml > categories} that turns the category on or off per server.
  */
 public enum Category {
-    ACESSORIOS(Group.VISUAL, "acessorios", "Acessórios", CosmeticSlot.HELMET, CosmeticSlot.BACKPACK, CosmeticSlot.OFFHAND),
+    CHAPEU(Group.VISUAL, "chapeu", "Chapéu", CosmeticSlot.HELMET),
+    MOCHILA(Group.VISUAL, "mochila", "Mochila", CosmeticSlot.BACKPACK),
+    MAO(Group.VISUAL, "mao", "Na mão", CosmeticSlot.OFFHAND),
     BALOES(Group.VISUAL, "baloes", "Balões", CosmeticSlot.BALLOON),
     PLANADORES(Group.VISUAL, "planadores", "Planadores", CosmeticSlot.GLIDER),
     AURAS(Group.PARTICULAS, "auras", "Auras", CosmeticSlot.AURA),
@@ -43,6 +45,11 @@ public enum Category {
 
     public @NotNull String id() {
         return id;
+    }
+
+    /** Hat, backpack and hand keep the one switch they had as Acessórios. */
+    public @NotNull String settingsKey() {
+        return this == CHAPEU || this == MOCHILA || this == MAO ? "acessorios" : id;
     }
 
     public @NotNull String title() {

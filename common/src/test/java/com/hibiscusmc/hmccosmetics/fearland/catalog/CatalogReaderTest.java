@@ -24,7 +24,7 @@ class CatalogReaderTest {
     @Test
     void readsAllKeys() throws IOException {
         ConfigurationNode node = yaml("rarity: Épica\nprice: 1200\norigin: vitrine\nname: Chapéu\ndescription: Um chapéu\norder: 3\n");
-        CatalogEntry e = CatalogReader.read("hat", Category.ACESSORIOS, node, "Item", CatalogReader.Problems.NONE);
+        CatalogEntry e = CatalogReader.read("hat", Category.CHAPEU, node, "Item", CatalogReader.Problems.NONE);
         assertEquals(Rarity.EPICA, e.rarity());
         assertEquals(1200, e.price());
         assertEquals(Origin.VITRINE, e.origin());

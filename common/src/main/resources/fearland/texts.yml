@@ -132,7 +132,9 @@ gui:
     mensagem-exemplo: "Kaio: bora x1?"
     mensagem-depois: "Luna: gg"
   categoria:
-    acessorios: "Acessórios"
+    chapeu: "Chapéu"
+    mochila: "Mochila"
+    mao: "Na mão"
     baloes: "Balões"
     planadores: "Planadores"
     auras: "Auras"
