@@ -10,6 +10,8 @@ public enum Origin {
     VITRINE("Vitrine rotativa"),
     /** Given by staff or an event; never sold. */
     EVENTO("Evento"),
+    /** Only comes out of the lobby crates. */
+    CAIXA("Só nas caixas do lobby"),
     /** Free for every player. */
     GRATIS("Grátis");
 

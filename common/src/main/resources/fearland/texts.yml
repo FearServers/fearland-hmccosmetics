@@ -56,6 +56,8 @@ gui:
     sem-posicao: "Sem posição ainda\nO Top conta cosméticos adquiridos: compra, evento ou presente.\nEquipar ou ter acesso na Coleção não conta.\nAdquira o seu primeiro para entrar"
     minha-posicao: "Sua posição\nO Top conta cosméticos adquiridos.\nClique para ir até você na lista"
     minha-posicao-fora: "Sua posição\nO Top conta cosméticos adquiridos.\nClique para atualizar"
+  origem:
+    caixa: "Só nas caixas do lobby"
   dica-item:
     colecao: "Coleção: {0}"
     gratis: "Grátis para todos"
@@ -94,6 +96,7 @@ gui:
   motivo:
     so-vitrine: "Só na vitrine"
     so-evento: "Só em evento"
+    so-caixa: "Só em caixas"
     requisito: "Requisito especial"
     requisito-dica: "Como obter: {0}"
     requer-ultra: "Requer VIP Ultra"

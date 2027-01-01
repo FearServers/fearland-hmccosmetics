@@ -14,21 +14,21 @@ categories:
   kill: true
   morte: true
 
-# The collections of the Coleção page (id -> name, shown in this order). A cosmetic joins one with `collection: <id>`;
-# a collection without any cosmetic is not shown.
+# The collections (in this order). A cosmetic joins one with `collection: <id>`; only the ones with `menu: true` are
+# shown. Hiding one deletes nothing: its cosmetics stay owned and wearable. A collection without cosmetics is not shown.
 collections:
-  "67": "67"
-  "404": "404"
-  espacial: "Espacial"
-  cash: "Cash"
-  oceanica: "Oceânica"
-  infernal: "Infernal"
-  sombria: "Sombria"
-  real: "Real"
-  mistica: "Mística"
-  natureza: "Natureza"
-  arcade: "Arcade"
-  horn: "Horn"
+  "67": { name: "67", menu: false }
+  "404": { name: "404", menu: false }
+  espacial: { name: "Espacial", menu: false }
+  cash: { name: "Cash", menu: false }
+  oceanica: { name: "Oceânica", menu: false }
+  infernal: { name: "Infernal", menu: false }
+  sombria: { name: "Sombria", menu: false }
+  real: { name: "Real", menu: false }
+  mistica: { name: "Mística", menu: false }
+  natureza: { name: "Natureza", menu: false }
+  arcade: { name: "Arcade", menu: false }
+  horn: { name: "Horn", menu: true }
 
 # Purchases. Ownership is network-wide, so the currency must be NETWORK ("cash"); "coins" is SCOPED (one balance per
 # server) and a cosmetic bought on one server would be paid with a balance the player cannot spend on the others.
