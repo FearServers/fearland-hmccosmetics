@@ -1,143 +1,78 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import br.fearland.paper.dialog.Sheet;
-import br.fearland.paper.dialog.TextWidth;
 import br.fearland.paper.dialog.Widgets;
 
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
-import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
-import org.jetbrains.annotations.NotNull;
+import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 
-import java.time.Duration;
 import java.util.List;
 
 import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
- * The Loja (CDR-04, CDR-05): the rotation strip (title, time left, progress bar, pager when the selection has more than
- * four), the products two by two on plain cards, and the large Destaque of the one chosen on the right with its name,
- * rarity, price, description and actions. Buying goes through a confirmation (CDR-16).
+ * The Loja (CMN-05): the four pieces of the day as cards, the chosen one big on the left. "Comprar" asks in the same
+ * button ({@code state.confirm()} is the question, with the price it showed) and "Confirmar" charges.
  */
 final class ShopPage {
 
-    static final int PER_PAGE = 4;
-    static final int STRIP_Y = Pages.TOP;
-    static final int STRIP_H = 18;
-    static final int[] CARD_X = {10, 175};
-    static final int[] CARD_Y = {72, 180};
-    static final int CARD_W = 156;
-    static final int CARD_H = 99;
-    static final int DEST_X = 340;
-    static final int DEST_Y = 72;
-    static final int DEST_W = 239;
-    static final int PAGER_W = 72;
-    private static final int STRIP_END = Pages.RIGHT - 4;
+    static final int CARD_W = 68;
+    static final int CARD_H = 60;
+    static final int[] CARD_Y = {26, 88};
+    private static final int[] CARD_HIT_Y = {27, 90};
+    static final int BUY_Y = 153;
 
     private ShopPage() {}
 
-    /** Another page of the shop, with its first product selected (the detail never shows one that is not on the page). */
-    static @NotNull GuiState toPage(@NotNull GuiState st, int page) {
-        int p = Math.max(0, page);
-        return st.withPage(p).withShopIndex(p * PER_PAGE);
-    }
-
-    static int pageCount(@NotNull Snapshot snap) {
-        return Math.max(1, (snap.products().size() + PER_PAGE - 1) / PER_PAGE);
-    }
-
-    static int page(@NotNull Snapshot snap, @NotNull GuiState state) {
-        return Math.min(state.page(), pageCount(snap) - 1);
-    }
-
     static void draw(Painter p) {
         Sheet s = p.sheet;
-        Snapshot snap = p.snap;
-        Showcase show = snap.showcase();
-        Card sel = Pages.selectedProduct(snap, p.state);
-        int selected = Math.min(Math.max(p.state.shopIndex(), 0), Math.max(0, snap.products().size() - 1));
-
-        p.panel(Pages.LEFT, "v3_pn_faixa");
-        p.panel(DEST_X, "v3_pn_dest");
-        strip(p, show);
-
-        List<Card> products = snap.products();
-        int first = page(snap, p.state) * PER_PAGE;
-        for (int i = 0; i < PER_PAGE && first + i < products.size(); i++) {
-            card(p, products.get(first + i), i, first + i == selected);
+        VisualPage.header(p);
+        List<Card> products = p.snap.products();
+        Card sel = Pages.selectedProduct(p.snap, p.state);
+        VisualPage.stage(p, sel);
+        s.plateAt(VisualPage.PANEL_Y, VisualPage.RIGHT_X, "v4_lado");
+        if (sel == null) {
+            s.centerAt(CARD_Y[0] + 50, VisualPage.RIGHT_X, VisualPage.W - 1, Texts.t("gui.loja.vazia"), DIM);
+            return;
         }
-        if (products.isEmpty()) {
-            s.centerAt(171, Pages.LEFT, DEST_X - 9, Texts.t("gui.loja.vazia"), F_DIM);
-        }
-        detail(p, sel);
+        // shortcut: the rotation has four pieces (shop.yml size); a bigger manual selection shows its first four
+        for (int i = 0; i < Math.min(4, products.size()); i++) card(p, products.get(i), i, products.get(i) == sel);
+        button(p, sel);
     }
 
-    private static void strip(Painter p, Showcase show) {
-        Sheet s = p.sheet;
-        int pages = pageCount(p.snap);
-        int pager = pages > 1 ? PAGER_W + 12 : 0;
-        int ty = STRIP_Y + 5;
-        int from = Pages.LEFT + 8;
-        int bx = from; // where the bar may start: after the title and the time left, never over them
-        if (!Pages.notice(p, ty, from, STRIP_END - pager)) {
-            int w = s.textAt(ty, from, Texts.t("gui.loja.titulo"), TEXT_B);
-            bx = from + w + 12;
-            if (show == null) {
-                s.textAt(ty, bx, Texts.t("gui.loja.sem-selecao"), DIM);
-            } else {
-                String left = Texts.t("gui.loja.renova", Format.hoursMinutes(Duration.between(p.snap.now(), show.end())));
-                bx += s.textAt(ty, bx, left, TEXT2) + 12;
-            }
-        } else {
-            bx = STRIP_END - pager;
-        }
-        if (show != null && STRIP_END - pager - bx >= 30) {
-            Widgets.bar(s, STRIP_Y + 6, bx, STRIP_END - pager - bx, show.progress(p.snap.now()), Widgets.BarColor.VERDE);
-        }
-        if (pages > 1) {
-            int page = page(p.snap, p.state);
-            Pages.pager(p, STRIP_Y, STRIP_END - PAGER_W, PAGER_W, page + 1, pages, toPage(p.state, page - 1), toPage(p.state, page + 1));
-        }
-    }
-
-    // A product card: the sample (or its chat box) alone on the plain card, then the name in one line, then the rarity
-    // tag with the price (or the state), everything centered.
     private static void card(Painter p, Card card, int i, boolean selected) {
         Sheet s = p.sheet;
         CatalogEntry e = card.entry();
-        int x = CARD_X[i % CARD_X.length];
-        int y = CARD_Y[i / CARD_X.length];
-        p.panel(x, "v3_pn_lc" + (i / CARD_X.length) + (selected ? "s_" + e.rarity().id() : ""));
-        if (e.physical()) {
-            s.pieceAt(y + 3, x + (CARD_W - SampleArt.SAMPLE_W) / 2, p.samples.pieces(p.samples.sampleId(e.id())), p.samples.sampleId(e.id()));
+        int x = VisualPage.SLOT_X[i % 2];
+        int y = CARD_Y[i / 2];
+        s.plateAt(y, x, (selected ? "v4_lojas_" : "v4_loja_") + e.rarity().id());
+        String thumb = p.samples.thumbId(e.id());
+        s.pieceAt(y + 6, x + (CARD_W - VisualPage.PIECE_W) / 2, p.samples.pieces(thumb), thumb);
+        if (card.state() == OwnState.LOCKED) {
+            int left = x + (CARD_W - Painter.priceWidth(e.price())) / 2;
+            p.price(y + 47, left, e.price(), F_CASH);
         } else {
-            s.plateAt(y + 3, x + 6, "v3_chat_144x72");
-            Pages.chatLine(p, e, y + 27, x + 12, x + CARD_W - 12, 3);
+            s.centerAt(y + 47, x, x + CARD_W, Texts.t("gui.loja.ja-tem"), F_GREEN);
         }
-        p.nameLines(y + 76, x + 6, x + CARD_W - 6, e.name(), TEXT, 1);
-        Pages.tagLine(p, card, y + 87, x, x + CARD_W);
-        s.hit(y, x, CARD_W, CARD_H, p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(card, p.snap, selected));
+        s.hit(CARD_HIT_Y[i / 2], x, CARD_W, 63,
+                p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(card, p.snap, selected));
     }
 
-    private static void detail(Painter p, Card sel) {
-        Sheet s = p.sheet;
-        int x = DEST_X + 10;
-        int w = DEST_W - 20;
-        if (sel == null) {
-            s.centerAt(DEST_Y + 90, x, x + w, Texts.t("gui.loja.nada"), DIM);
+    private static void button(Painter p, Card sel) {
+        CatalogEntry e = sel.entry();
+        GuiState st = p.state;
+        Confirm asked = st.confirm();
+        boolean armed = asked != null && asked.id().equals(e.id());
+        String refusal = sel.state() != OwnState.LOCKED ? "gui.loja.ja-tem"
+                : p.snap.balance() < e.price() ? "gui.loja.sem-saldo" : null;
+        if (refusal != null) {
+            Widgets.button(p.sheet, BUY_Y, 236, 138, Widgets.Button.of(Widgets.Tone.OFF, 18), Texts.t(refusal), null, null);
             return;
         }
-        CatalogEntry e = sel.entry();
-        Pages.demo(p, e, x, DEST_Y + 9, w, 90);
-        s.centerAt(DEST_Y + 105, x, x + w, TextWidth.fit(e.name(), w, true), TEXT_B);
-        Pages.tagLine(p, sel, DEST_Y + 118, x, x + w);
-        if (!e.description().isBlank()) {
-            List<String> lines = TextWidth.lines(e.description(), w, false, 2);
-            for (int i = 0; i < lines.size(); i++) s.centerAt(DEST_Y + 133 + i * 10, x, x + w, lines.get(i), TEXT2);
-        }
-        int half = (w - 9) / 2;
-        Pages.moreButton(p, e, DEST_Y + 153, x, half, 18);
-        Pages.previewButton(p, e, DEST_Y + 153, x + half + 9, w - half - 9, 18);
-        Pages.actionButton(p, Pages.action(p, sel), DEST_Y + 180, x, w, 18);
+        Widgets.button(p.sheet, BUY_Y, 236, 138, Widgets.Button.of(armed ? Widgets.Tone.DOURADO : Widgets.Tone.VERDE, 18),
+                Texts.t(armed ? "gui.loja.confirmar" : "gui.loja.comprar"),
+                armed ? p.click(player -> p.actions.confirm(player, st)) : p.go(st.withConfirm(Confirm.buy(e.id(), e.name(), e.price()))),
+                null);
     }
 }

@@ -57,6 +57,26 @@ class VisualPageTest {
     }
 
     @Test
+    void theShopIsSoundAndBuyingAsksFirst() {
+        FakeCosmetics fake = new FakeCosmetics(9);
+        GuiState shop = GuiState.of(GuiState.Tab.LOJA);
+        for (long balance : new long[] {0, 1_000_000_000L}) {
+            fake.balance = balance;
+            for (int i = 0; i < 4; i++) {
+                draw(fake, shop.withShopIndex(i));
+                draw(fake, shop.withShopIndex(i).withConfirm(Confirm.buy("coroa_rei", "Coroa do Rei", 3000)));
+            }
+        }
+        fake.states.put("coroa_rei", OwnState.LOCKED);
+        Sheet sheet = draw(fake, shop);
+        assertNotNull(sheet.clickAt(236, 154)); // Comprar, edges and centre
+        assertNotNull(sheet.clickAt(373, 170));
+        assertNotNull(sheet.clickAt(305, 162));
+        fake.balance = 0;
+        assertNull(draw(fake, shop).clickAt(305, 162));
+    }
+
+    @Test
     void thePlacesAreClickableWhereTheyAreDrawn() {
         Sheet sheet = draw(new FakeCosmetics(3), GuiState.of(GuiState.Tab.VISUAL));
         // the first place, 68 x 48 at 236,26: its centre and its corners

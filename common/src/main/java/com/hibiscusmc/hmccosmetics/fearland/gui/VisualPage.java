@@ -103,9 +103,11 @@ final class VisualPage {
         return null;
     }
 
-    private static void stage(Painter p, @Nullable Card card) {
+    static void stage(Painter p, @Nullable Card card) {
         Sheet s = p.sheet;
         s.plateAt(PANEL_Y, 0, "v4_peca_" + (card == null ? "vazio" : card.entry().rarity().id()));
+        GuiState.Notice notice = p.state.notice(); // the answer to the last click
+        if (notice != null) s.centerAt(27, 4, 224, TextWidth.fit(notice.text(), 212, false), notice.good() ? F_GREEN : F_RED);
         if (card == null) {
             s.centerAt(PANEL_Y + 70, 4, 224, Texts.t("gui.visual.vazio"), F_DIM);
             return;

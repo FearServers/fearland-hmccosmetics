@@ -117,6 +117,10 @@ gui:
     sem-saldo-curto: "Sem saldo"
     nao-vende: "Não está à venda"
   loja:
+    comprar: "Comprar"
+    confirmar: "Confirmar"
+    ja-tem: "Você já tem"
+    sem-saldo: "Saldo insuficiente"
     titulo: "Rotação da loja"
     renova: "Renova em {0}"
     selecao: "Seleção {0}"

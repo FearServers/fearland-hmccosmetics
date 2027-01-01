@@ -53,7 +53,7 @@ class GoldenTest {
 
     private static Component body(FakeCosmetics fake, GuiState state) {
         Snapshot snap = Snapshot.collect(fake, null, state, NOW);
-        Sheet sheet = Pages.sheet(ART);
+        Sheet sheet = Pages.sheet(ART, state);
         Pages.draw(new Painter(sheet, SAMPLES, Tips.PLAIN, Actions.NONE, snap, state, UUID.randomUUID()));
         return sheet.build();
     }

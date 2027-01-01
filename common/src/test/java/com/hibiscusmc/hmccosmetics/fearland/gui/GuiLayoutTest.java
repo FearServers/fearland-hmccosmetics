@@ -32,12 +32,12 @@ class GuiLayoutTest {
     private static final DialogArt ART = GuiArt.bundled();
     private static final SampleArt SAMPLES = SampleArt.bundled();
     private static final Instant NOW = Instant.parse("2026-12-05T12:00:00Z");
-    // the 590-px pages; Meu visual has its own 380-px header (VisualPageTest)
-    private static final List<Tab> OLD_TABS = List.of(Tab.LOJA, Tab.COLECAO, Tab.PRESETS, Tab.TOP);
+    // the 590-px pages; Meu visual and Loja have the 380-px header (VisualPageTest)
+    private static final List<Tab> OLD_TABS = List.of(Tab.COLECAO, Tab.PRESETS, Tab.TOP);
 
     private static Sheet draw(FakeCosmetics fake, GuiState state) {
         Snapshot snap = Snapshot.collect(fake, null, state, NOW);
-        Sheet sheet = Pages.sheet(ART);
+        Sheet sheet = Pages.sheet(ART, state);
         Pages.draw(new Painter(sheet, SAMPLES, Tips.PLAIN, Actions.NONE, snap, state, UUID.randomUUID()));
         return sheet;
     }
@@ -105,7 +105,7 @@ class GuiLayoutTest {
             for (Tab t : OLD_TABS) assertTrue(plain(sheet).contains(t.title()), t + " on " + open);
         }
         // the open tab has no click area: three of the four tabs can be pressed
-        Sheet loja = draw(new FakeCosmetics(14), GuiState.of(Tab.LOJA));
+        Sheet loja = draw(new FakeCosmetics(14), GuiState.of(Tab.COLECAO));
         assertEquals(3, loja.areas().stream().filter(a -> a.line() >= 2 && a.line() <= 3 && a.x() < Pages.tabsEnd()).map(Sheet.Area::x).distinct().count());
     }
 
@@ -179,18 +179,6 @@ class GuiLayoutTest {
         }
     }
 
-    @Test
-    void theShopIsTwoByTwoCardsOnTheLeftAndALargeFeaturedPanelOnTheRight() {
-        Sheet sheet = draw(withProducts(8), GuiState.of(Tab.LOJA));
-        List<Sheet.Area> cards = sheet.areas().stream().filter(a -> a.width() == ShopPage.CARD_W).toList();
-        assertEquals(Set.of("10,8", "175,8", "10,20", "175,20"),
-                cards.stream().filter(a -> a.line() == 8 || a.line() == 20).map(a -> a.x() + "," + a.line()).collect(Collectors.toSet()));
-        // every card is pressable over its whole drawing and nothing else
-        assertEquals(4 * ShopPage.CARD_H / 9, cards.size());
-        assertTrue(ShopPage.CARD_X[1] + ShopPage.CARD_W < ShopPage.DEST_X && ShopPage.DEST_W > ShopPage.CARD_W);
-        assertTrue(ids(sheet).stream().anyMatch(id -> id.startsWith("v3_pn_dest")));
-    }
-
     // ---- Loja
 
     @Test
@@ -208,30 +196,6 @@ class GuiLayoutTest {
         assertSound(draw(fake, GuiState.of(Tab.LOJA)), "no money");
         fake.showcase = new Showcase(1, fake.showcase.start(), fake.showcase.end(), List.of());
         assertSound(draw(fake, GuiState.of(Tab.LOJA)), "empty showcase");
-    }
-
-    @Test
-    void theShopPagerAppearsOnlyAboveFourAndBuyingNeedsMoney() {
-        Sheet six = draw(withProducts(4), GuiState.of(Tab.LOJA));
-        Sheet eight = draw(withProducts(8), GuiState.of(Tab.LOJA));
-        assertEquals(1, ShopPage.pageCount(Snapshot.collect(withProducts(4), null, GuiState.of(Tab.LOJA), NOW)));
-        assertEquals(2, ShopPage.pageCount(Snapshot.collect(withProducts(8), null, GuiState.of(Tab.LOJA), NOW)));
-        assertTrue(eight.areas().size() > six.areas().size(), "the pager adds an area on page 1 (next)");
-        FakeCosmetics broke = withProducts(4);
-        broke.balance = 0;
-        FakeCosmetics rich = withProducts(4);
-        // product 1 is "locked, sold": the buy button needs the balance for its price, so it has no click without it
-        GuiState second = GuiState.of(Tab.LOJA).withShopIndex(1);
-        // without money the main action is Comprar Cash (it opens the official store), not a disabled button
-        assertTrue(plain(draw(broke, second)).contains(Texts.t("gui.acao.comprar-cash")));
-        assertTrue(plain(draw(rich, second)).contains(Texts.t("gui.acao.comprar")));
-    }
-
-    @Test
-    void theStripShowsTheTimeLeft() {
-        String text = plain(draw(withProducts(4), GuiState.of(Tab.LOJA)));
-        assertTrue(text.contains(Texts.t("gui.loja.titulo")), text);
-        assertTrue(text.contains("18h"), text); // the fake showcase has 18 h left
     }
 
     // ---- Coleção
@@ -317,24 +281,6 @@ class GuiLayoutTest {
     }
 
     @Test
-    void changingPageSelectsTheFirstItemOfTheDestinationPage() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState st = GuiState.of(Tab.COLECAO);
-        Snapshot snap = Snapshot.collect(fake, null, st, NOW);
-        assertTrue(CollectionPage.pageCount(snap) > 1);
-        GuiState picked = st.withSelected(snap.cards().get(1).entry().id());
-        GuiState next = picked.withPage(1);
-        assertEquals(CollectionPage.pageCards(snap, next).get(0).entry().id(), CollectionPage.selectedCard(snap, next).entry().id());
-        FakeCosmetics shop = withProducts(8);
-        GuiState s0 = GuiState.of(Tab.LOJA).withShopIndex(2);
-        Snapshot ss = Snapshot.collect(shop, null, s0, NOW);
-        GuiState s1 = ShopPage.toPage(s0, 1);
-        assertEquals(ss.products().get(ShopPage.PER_PAGE).entry().id(), Pages.selectedProduct(ss, s1).entry().id());
-        assertEquals(ss.products().get(0).entry().id(), Pages.selectedProduct(ss, ShopPage.toPage(s1, 0)).entry().id());
-        assertSound(draw(shop, s1), "second shop page");
-    }
-
-    @Test
     void aVitrineItemOutsideTheSelectionIsNotBuyableFromTheCollection() {
         FakeCosmetics fake = new FakeCosmetics(14);
         GuiState outside = GuiState.of(Tab.COLECAO).withCategory(Category.AURAS).withSelected("auras_9");
@@ -415,13 +361,13 @@ class GuiLayoutTest {
     void everyConfirmationFitsAndHasTwoButtons() {
         FakeCosmetics fake = withProducts(4);
         for (Confirm c : List.of(Confirm.buy("chapeu_0", "Acessórios 0", 500), Confirm.unlock(3, 5000), Confirm.update(1), Confirm.unequipAll())) {
-            Sheet sheet = draw(fake, GuiState.of(Tab.LOJA).withConfirm(c));
+            Sheet sheet = draw(fake, GuiState.of(Tab.COLECAO).withConfirm(c));
             assertSound(sheet, c.kind().toString());
             String text = plain(sheet);
             assertTrue(text.contains(Texts.t("gui.acao.confirmar")) && text.contains(Texts.t("gui.acao.voltar")), text);
         }
         // a confirmation replaces the page: the cards of the Loja are gone
-        assertTrue(ids(draw(fake, GuiState.of(Tab.LOJA).withConfirm(Confirm.update(1)))).stream().noneMatch(id -> id.startsWith("v3_pn_lc")));
+        assertTrue(ids(draw(fake, GuiState.of(Tab.COLECAO).withConfirm(Confirm.update(1)))).stream().noneMatch(id -> id.startsWith("v3_pn_lc")));
     }
 
     // ---- Ver mais (CDR-20)
