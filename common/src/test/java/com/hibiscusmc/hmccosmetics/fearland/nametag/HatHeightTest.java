@@ -9,11 +9,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class HatHeightTest {
 
@@ -24,6 +26,10 @@ class HatHeightTest {
     }
 
     private static double height(Map<String, String> models, String key) {
+        return measure(models, key).orElseThrow();
+    }
+
+    private static OptionalDouble measure(Map<String, String> models, String key) {
         return HatHeight.aboveHead(key, k -> models.containsKey(k) ? JsonParser.parseString(models.get(k)).getAsJsonObject() : null);
     }
 
@@ -44,7 +50,24 @@ class HatHeightTest {
             "a:child", "{\"parent\":\"a:base\",\"display\":{\"head\":{\"translation\":[0,16,0]}}}",
             "a:base", model(16, "{}"));
         assertEquals(0.6875, height(models, "a:child"), DELTA);
-        assertEquals(0, height(models, "a:missing"), DELTA);
+        // Unreadable is not "no height": it must not be remembered.
+        assertTrue(measure(models, "a:missing").isEmpty());
+        assertTrue(measure(Map.of("a:child", "{\"parent\":\"a:gone\"}"), "a:child").isEmpty());
+        assertEquals(0, height(Map.of("a:flat", "{\"parent\":\"minecraft:item/generated\"}"), "a:flat"), DELTA);
+    }
+
+    @Test
+    void rotationsRaiseTheHighestCorner() {
+        // A 16x16x16 box turned 45 degrees around x reaches half a diagonal (11.31) above the centre instead of 8.
+        String turned = "{\"elements\":[{\"from\":[0,0,0],\"to\":[16,16,16],\"rotation\":{\"angle\":45,\"axis\":\"x\",\"origin\":[8,8,8]}}]}";
+        String corner = "{\"elements\":[{\"from\":[0,0,0],\"to\":[16,16,16]}],\"display\":{\"head\":{\"rotation\":[45,0,0]}}}";
+        String both = "{\"elements\":[{\"from\":[0,0,0],\"to\":[16,16,16],\"rotation\":{\"x\":45,\"origin\":[8,8,8]}}]}";
+        double diagonal = 0.25 + 0.625 * 8 * Math.sqrt(2) / 16 - 0.5;
+        assertEquals(diagonal, height(Map.of("a:b", turned), "a:b"), DELTA);
+        assertEquals(diagonal, height(Map.of("a:b", corner), "a:b"), DELTA);
+        assertEquals(diagonal, height(Map.of("a:b", both), "a:b"), DELTA);
+        // The other way round, the shark hood's case: the angle's sign must not matter for a centred box.
+        assertEquals(diagonal, height(Map.of("a:b", turned.replace("45", "-45")), "a:b"), DELTA);
     }
 
     @Test
