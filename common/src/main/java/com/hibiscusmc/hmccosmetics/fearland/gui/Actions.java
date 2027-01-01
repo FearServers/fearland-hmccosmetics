@@ -21,6 +21,9 @@ public interface Actions {
     /** Starts the NPC preview (closing the dialog) or reports it is unavailable. */
     void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId);
 
+    /** "Ativar cápsula": spends one and turns the extra on. */
+    default void activate(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {}
+
     void savePreset(@NotNull Player player, @NotNull GuiState state, int slot);
 
     void applyPreset(@NotNull Player player, @NotNull GuiState state, int slot);

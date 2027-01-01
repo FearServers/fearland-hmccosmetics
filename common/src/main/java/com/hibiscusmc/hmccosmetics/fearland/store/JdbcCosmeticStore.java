@@ -2,6 +2,7 @@ package com.hibiscusmc.hmccosmetics.fearland.store;
 
 import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import br.fearland.cosmetics.api.CosmeticGrants;
+import com.hibiscusmc.hmccosmetics.fearland.model.Capsule;
 import org.jetbrains.annotations.NotNull;
 
 import javax.sql.DataSource;
@@ -66,6 +67,101 @@ public final class JdbcCosmeticStore implements CosmeticStore {
     @Override
     public @NotNull Optional<CosmeticGrants.Grant> grantResult(@NotNull UUID operation) {
         return query("grant operation " + operation, c -> recorded(c, operation));
+    }
+
+    @Override
+    public @NotNull java.util.Map<String, Capsule> capsules(@NotNull UUID player) {
+        return query("capsules of " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("SELECT cosmetic_id, capsules, seconds_left FROM fearland_cosmetics_capsules"
+                    + " WHERE uuid = ?")) { // used-up rows too: they tell expiry from lost access
+                ps.setObject(1, player);
+                java.util.Map<String, Capsule> out = new java.util.HashMap<>();
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) out.put(rs.getString(1), new Capsule(rs.getInt(2), rs.getLong(3)));
+                }
+                return out;
+            }
+        });
+    }
+
+    @Override
+    public @NotNull CosmeticGrants.Grant grantCapsule(@NotNull UUID player, @NotNull String cosmeticId, boolean known, @NotNull UUID operation) {
+        return query("capsule " + cosmeticId + " to " + player, c -> {
+            boolean auto = c.getAutoCommit();
+            c.setAutoCommit(false);
+            try (PreparedStatement before = c.prepareStatement("SELECT result FROM fearland_cosmetics_capsule_grants WHERE operation = ?");
+                 PreparedStatement claim = c.prepareStatement("INSERT INTO fearland_cosmetics_capsule_grants (operation, uuid, cosmetic_id, result)"
+                    + " SELECT ?, ?, ?, CASE WHEN EXISTS (SELECT 1 FROM fearland_cosmetics_owned WHERE uuid = ? AND cosmetic_id = ?)"
+                    + " THEN 'ALREADY_OWNED' ELSE 'GRANTED' END ON CONFLICT (operation) DO NOTHING RETURNING result");
+                 PreparedStatement give = c.prepareStatement("INSERT INTO fearland_cosmetics_capsules (uuid, cosmetic_id, capsules) VALUES (?, ?, 1)"
+                    + " ON CONFLICT (uuid, cosmetic_id) DO UPDATE SET capsules = fearland_cosmetics_capsules.capsules + 1, updated_at = now()")) {
+                before.setObject(1, operation);
+                CosmeticGrants.Grant result = null;
+                try (ResultSet rs = before.executeQuery()) {
+                    if (rs.next()) result = CosmeticGrants.Grant.valueOf(rs.getString(1));
+                }
+                if (result == null && !known) result = CosmeticGrants.Grant.UNKNOWN;
+                if (result == null) {
+                    claim.setObject(1, operation);
+                    claim.setObject(2, player);
+                    claim.setString(3, cosmeticId);
+                    claim.setObject(4, player);
+                    claim.setString(5, cosmeticId);
+                    try (ResultSet rs = claim.executeQuery()) {
+                        if (rs.next()) {
+                            result = CosmeticGrants.Grant.valueOf(rs.getString(1));
+                            if (result == CosmeticGrants.Grant.GRANTED) {
+                                give.setObject(1, player);
+                                give.setString(2, cosmeticId);
+                                give.executeUpdate();
+                            }
+                        }
+                    }
+                }
+                if (result == null) { // the same operation ran at the same time: the insert above waited for it
+                    try (ResultSet rs = before.executeQuery()) {
+                        rs.next();
+                        result = CosmeticGrants.Grant.valueOf(rs.getString(1));
+                    }
+                }
+                c.commit();
+                return result;
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(auto);
+            }
+        });
+    }
+
+    @Override
+    public @NotNull Optional<Capsule> activateCapsule(@NotNull UUID player, @NotNull String cosmeticId, long seconds) {
+        return query("activate capsule " + cosmeticId + " of " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("UPDATE fearland_cosmetics_capsules SET capsules = capsules - 1,"
+                    + " seconds_left = seconds_left + ?, updated_at = now() WHERE uuid = ? AND cosmetic_id = ? AND capsules > 0"
+                    + " RETURNING capsules, seconds_left")) {
+                ps.setLong(1, seconds);
+                ps.setObject(2, player);
+                ps.setString(3, cosmeticId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    return rs.next() ? Optional.of(new Capsule(rs.getInt(1), rs.getLong(2))) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    @Override
+    public void useCapsule(@NotNull UUID player, @NotNull String cosmeticId, long seconds) {
+        query("use capsule " + cosmeticId + " of " + player, c -> {
+            try (PreparedStatement ps = c.prepareStatement("UPDATE fearland_cosmetics_capsules SET"
+                    + " seconds_left = GREATEST(0, seconds_left - ?), updated_at = now() WHERE uuid = ? AND cosmetic_id = ?")) {
+                ps.setLong(1, seconds);
+                ps.setObject(2, player);
+                ps.setString(3, cosmeticId);
+                return ps.executeUpdate();
+            }
+        });
     }
 
     private static Optional<CosmeticGrants.Grant> recorded(Connection c, UUID operation) throws SQLException {

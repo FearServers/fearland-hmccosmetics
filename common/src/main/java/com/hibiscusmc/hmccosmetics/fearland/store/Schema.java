@@ -36,7 +36,14 @@ public final class Schema {
             + " mode text NOT NULL DEFAULT 'auto', products text NOT NULL DEFAULT '', salt integer NOT NULL DEFAULT 0,"
             + " changed_by text NOT NULL DEFAULT '', changed_at timestamptz NOT NULL DEFAULT now(), version bigint NOT NULL DEFAULT 0)",
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_settings (uuid uuid PRIMARY KEY, effects text NOT NULL,"
-            + " show_others boolean NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())"
+            + " show_others boolean NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())",
+        "CREATE TABLE IF NOT EXISTS fearland_cosmetics_capsules (uuid uuid NOT NULL, cosmetic_id text NOT NULL,"
+            + " capsules integer NOT NULL DEFAULT 0 CHECK (capsules >= 0),"
+            + " seconds_left bigint NOT NULL DEFAULT 0 CHECK (seconds_left >= 0),"
+            + " updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (uuid, cosmetic_id))",
+        // one row per capsule delivery: asked again, it gets the answer it got
+        "CREATE TABLE IF NOT EXISTS fearland_cosmetics_capsule_grants (operation uuid PRIMARY KEY, uuid uuid NOT NULL,"
+            + " cosmetic_id text NOT NULL, result text NOT NULL, given_at timestamptz NOT NULL DEFAULT now())"
     );
 
     private Schema() {

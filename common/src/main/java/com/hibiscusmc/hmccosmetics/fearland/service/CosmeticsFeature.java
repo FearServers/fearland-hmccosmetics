@@ -58,6 +58,7 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
     private BukkitTask retry;
     private BukkitTask sweep;
     private BukkitTask adminPoll;
+    private BukkitTask capsuleTask;
     private ChatPlaceholders placeholders;
 
     @Override
@@ -82,7 +83,8 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
         CosmeticsService.Holder.set(service);
         CosmeticsServiceImpl catalog = service;
         Services.register(CosmeticGrants.class, new Grants(catalog::entry, store::get, catalog.ownership(), purchaseExecutor,
-            CosmeticsFeature::item));
+            CosmeticsFeature::item, catalog::capsuleDurations, catalog::reloadCapsules));
+        capsuleTask = Bukkit.getScheduler().runTaskTimer(owner, service::capsuleTick, 20L, 20L);
         Bukkit.getPluginManager().registerEvents(this, owner);
         // fearland.cosmetics.all lost: worn cosmetics that are not owned come off (main thread, cheap checks)
         sweep = Bukkit.getScheduler().runTaskTimer(owner, service::sweepAccess, SWEEP_TICKS, SWEEP_TICKS);
@@ -159,6 +161,8 @@ public final class CosmeticsFeature implements FearlandFeature, Listener {
         sweep = null;
         if (adminPoll != null) adminPoll.cancel();
         adminPoll = null;
+        if (capsuleTask != null) capsuleTask.cancel();
+        capsuleTask = null;
         if (placeholders != null) {
             try {
                 placeholders.unregister();

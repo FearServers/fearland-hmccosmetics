@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.service;
 
+import com.hibiscusmc.hmccosmetics.fearland.model.Capsule;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -25,6 +26,7 @@ public final class Ownership {
         final Set<String> owned = ConcurrentHashMap.newKeySet();
         final Map<Integer, List<String>> presets = new ConcurrentHashMap<>();
         final Set<Integer> slots = ConcurrentHashMap.newKeySet();
+        final Map<String, Capsule> capsules = new ConcurrentHashMap<>();
 
         public Player(@NotNull Set<String> owned, @NotNull Map<Integer, List<String>> presets, @NotNull Set<Integer> slots) {
             this.owned.addAll(owned);
@@ -64,11 +66,12 @@ public final class Ownership {
         return players.containsKey(uuid);
     }
 
-    /** Owned = a row, or a free cosmetic. */
+    /** Owned = a row, a free cosmetic, or hours of a capsule left. */
     public boolean owns(@NotNull UUID uuid, @NotNull CatalogEntry entry) {
         if (entry.free()) return true;
         Player player = players.get(uuid);
-        return player != null && player.owned.contains(entry.id());
+        return player != null && (player.owned.contains(entry.id())
+            || player.capsules.getOrDefault(entry.id(), Capsule.NONE).seconds() > 0);
     }
 
     /** True if the player has a row for the id (free cosmetics without a row do not count). */

@@ -34,6 +34,12 @@ final class FakeCosmetics implements CosmeticsService {
     final Map<Category, List<CatalogEntry>> catalog = new LinkedHashMap<>();
     final Map<String, OwnState> states = new LinkedHashMap<>();
     long balance = 12_345;
+    final Map<String, com.hibiscusmc.hmccosmetics.fearland.model.Capsule> capsules = new LinkedHashMap<>();
+
+    @Override
+    public @NotNull Map<String, com.hibiscusmc.hmccosmetics.fearland.model.Capsule> capsules(org.bukkit.entity.Player player) {
+        return capsules;
+    }
     /** Empty unless a test sets it: then the Coleção shows its selector. */
     final Map<String, String> collections = new LinkedHashMap<>();
 

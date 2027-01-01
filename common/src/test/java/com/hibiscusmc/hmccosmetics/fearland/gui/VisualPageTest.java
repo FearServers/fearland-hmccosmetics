@@ -183,4 +183,28 @@ class VisualPageTest {
         for (Painter.Seg s : Painter.flatten(sheet.build())) b.append(s.text());
         return b.toString();
     }
+
+    @Test
+    void extrasShowTheFourStatesAndTheCapsulesToActivate() {
+        FakeCosmetics fake = new FakeCosmetics(0);
+        String[] ids = {"nova", "ligada", "parada", "sempre"};
+        OwnState[] states = {OwnState.LOCKED, OwnState.EQUIPPED, OwnState.OWNED, OwnState.OWNED};
+        for (int i = 0; i < ids.length; i++) {
+            fake.catalog.get(Category.AURAS).add(new com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry(ids[i], Category.AURAS, ids[i],
+                    br.fearland.core.rarity.Rarity.RARA, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.EVENTO, "x", null, null));
+            fake.states.put(ids[i], states[i]);
+        }
+        fake.capsules.put("nova", new com.hibiscusmc.hmccosmetics.fearland.model.Capsule(2, 0, 36_000));
+        fake.capsules.put("ligada", new com.hibiscusmc.hmccosmetics.fearland.model.Capsule(1, 7 * 3600 + 1200, 36_000));
+        fake.capsules.put("parada", new com.hibiscusmc.hmccosmetics.fearland.model.Capsule(0, 540));
+        GuiState extras = GuiState.of(GuiState.Tab.VISUAL).withEquipped(true);
+        String first = plain(draw(fake, extras.withSelected("nova")));
+        assertTrue(first.contains("Cápsula, 10h"), first);
+        assertTrue(first.contains("Ativar cápsula"), first);
+        assertTrue(first.contains("Ativo, 7h 20m"), first);
+        assertTrue(first.contains("Desligado, 9m"), first);
+        assertTrue(plain(draw(fake, extras.withSelected("ligada"))).contains("+10h"));
+        assertTrue(plain(draw(fake, extras.withPage(1).withSelected("sempre"))).contains("Ligar"));
+        assertTrue(plain(draw(fake, GuiState.of(GuiState.Tab.VISUAL))).contains("3")); // capsules still to activate
+    }
 }

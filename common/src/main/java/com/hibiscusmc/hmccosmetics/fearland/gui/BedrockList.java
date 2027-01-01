@@ -74,6 +74,9 @@ final class BedrockList {
             presets(out, actions, snap, state);
         } else if (state.tab() == GuiState.Tab.VISUAL && (state.place() != null || state.equipped())) {
             for (Card c : state.equipped() ? snap.products() : snap.cards()) {
+                if (state.equipped() && snap.capsules().getOrDefault(c.entry().id(), com.hibiscusmc.hmccosmetics.fearland.model.Capsule.NONE).count() > 0) {
+                    out.add(new Option(Texts.t("gui.extras.ativar") + ": " + c.entry().name(), p -> actions.activate(p, state, c.entry().id())));
+                }
                 if (c.state() == OwnState.LOCKED) continue;
                 String id = c.entry().id();
                 boolean worn = c.state() == OwnState.EQUIPPED;

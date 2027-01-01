@@ -117,6 +117,20 @@ public final class FearlandSettings {
      * Price of preset slot {@code slot} (3 or 4); 0 for the free slots; -1 when {@code presets.price.<slot>} is unset or
      * not a non-negative number: the slot is then not for sale (never free by omission). An explicit 0 is a free unlock.
      */
+    /** {@code capsules:} extra id -> how long one capsule lasts ({@code 10h}); a bad value leaves the extra out. */
+    public @NotNull java.util.Map<String, java.time.Duration> capsules() {
+        java.util.Map<String, java.time.Duration> out = new java.util.LinkedHashMap<>();
+        root.node("capsules").childrenMap().forEach((key, value) -> {
+            try {
+                java.time.Duration each = com.hibiscusmc.hmccosmetics.fearland.service.Durations.parse(value.getString(""));
+                if (each.toSeconds() > 0) out.put(String.valueOf(key), each);
+            } catch (RuntimeException ignored) {
+                // not a duration
+            }
+        });
+        return out;
+    }
+
     public long presetPrice(int slot) {
         if (slot <= 2) return 0;
         ConfigurationNode price = root.node("presets", "price", String.valueOf(slot));

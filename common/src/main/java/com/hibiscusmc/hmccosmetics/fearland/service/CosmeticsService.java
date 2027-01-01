@@ -25,6 +25,16 @@ import java.util.concurrent.CompletableFuture;
  */
 public interface CosmeticsService {
 
+    /** Capsules of the extras the player does not have for good, by cosmetic id. */
+    default java.util.@NotNull Map<String, com.hibiscusmc.hmccosmetics.fearland.model.Capsule> capsules(@NotNull Player player) {
+        return java.util.Map.of();
+    }
+
+    /** Spends one capsule of the extra; false when nothing was spent. */
+    default java.util.concurrent.@NotNull CompletableFuture<Boolean> activateCapsule(@NotNull Player player, @NotNull String cosmeticId) {
+        return java.util.concurrent.CompletableFuture.completedFuture(false);
+    }
+
     /** The active implementation, set by the plugin on enable (null before and after). */
     static @NotNull CosmeticsService get() {
         CosmeticsService s = Holder.instance;

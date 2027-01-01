@@ -6,7 +6,10 @@ import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
+import java.time.Duration;
 import java.util.Collection;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -27,9 +30,19 @@ final class Grants implements CosmeticGrants {
     private final Ownership ownership;
     private final Executor executor;
     private final Function<String, ItemStack> item;
+    private final Supplier<Map<String, Duration>> capsules;
+    private final Consumer<UUID> capsulesChanged;
 
     Grants(Function<String, Optional<CatalogEntry>> catalog, Supplier<CosmeticStore> store, Ownership ownership,
            Executor executor, Function<String, ItemStack> item) {
+        this(catalog, store, ownership, executor, item, Map::of, uuid -> {});
+    }
+
+    Grants(Function<String, Optional<CatalogEntry>> catalog, Supplier<CosmeticStore> store, Ownership ownership,
+           Executor executor, Function<String, ItemStack> item, Supplier<Map<String, Duration>> capsules,
+           Consumer<UUID> capsulesChanged) {
+        this.capsules = capsules;
+        this.capsulesChanged = capsulesChanged;
         this.catalog = catalog;
         this.store = store;
         this.ownership = ownership;
@@ -60,6 +73,21 @@ final class Grants implements CosmeticGrants {
             Grant result = db.grantResult(operation).orElseGet(() -> entry.isEmpty() ? Grant.UNKNOWN
                     : db.grantOnce(player, id, entry.get().free(), operation));
             if (result == Grant.GRANTED) ownership.addOwned(player, id);
+            return result;
+        }, executor);
+    }
+
+    @Override
+    public @NotNull Map<String, Duration> capsules() {
+        return capsules.get();
+    }
+
+    @Override
+    public @NotNull CompletableFuture<Grant> grantCapsule(@NotNull UUID player, @NotNull String id, @NotNull UUID operation) {
+        boolean known = capsules.get().containsKey(id);
+        return CompletableFuture.supplyAsync(() -> {
+            Grant result = store.get().grantCapsule(player, id, known, operation);
+            if (result == Grant.GRANTED) capsulesChanged.accept(player);
             return result;
         }, executor);
     }
