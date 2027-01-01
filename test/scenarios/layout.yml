@@ -11,22 +11,22 @@ plugins: packetevents
 - command: cosmeticos
 - wait: {screen: Dialog, timeoutMs: 20000}
 - hover: {x: 4, y: 4}
-- screenshot: 01-inicial
-- section: Separadores
-- click: {x: 188, y: 72}
+- screenshot: 01-meu-visual
+- section: Páginas
+- command: cosmeticos loja
 - sleep: 1500
 - hover: {x: 4, y: 4}
-- screenshot: 02-colecao
-- click: {x: 271, y: 72}
+- screenshot: 02-loja
+- command: cosmeticos colecao
 - sleep: 1500
 - hover: {x: 4, y: 4}
-- screenshot: 03-presets
-- click: {x: 345, y: 72}
+- screenshot: 03-colecao
+- command: cosmeticos chat
 - sleep: 1500
 - hover: {x: 4, y: 4}
-- screenshot: 04-top
-- click: {x: 113, y: 72}
+- screenshot: 04-chat
+- command: cosmeticos conjuntos
 - sleep: 1500
 - hover: {x: 4, y: 4}
-- screenshot: 05-loja
+- screenshot: 05-conjuntos
 - key: ESCAPE
