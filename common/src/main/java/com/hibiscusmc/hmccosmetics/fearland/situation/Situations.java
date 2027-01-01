@@ -16,7 +16,8 @@ public final class Situations {
 
     /** What goes away while playing or in combat. */
     private static final Set<CosmeticSlot> HIDDEN = Set.of(CosmeticSlot.BACKPACK, CosmeticSlot.OFFHAND,
-            CosmeticSlot.BALLOON, CosmeticSlot.AURA, CosmeticSlot.TRAIL, CosmeticSlot.JUMP);
+            CosmeticSlot.BALLOON, CosmeticSlot.AURA, CosmeticSlot.TRAIL, CosmeticSlot.JUMP,
+            CosmeticSlot.DEATH_EFFECT);
 
     private static final Map<UUID, Set<String>> PLAYING = new ConcurrentHashMap<>();
     private static final Set<UUID> BUSY = ConcurrentHashMap.newKeySet();

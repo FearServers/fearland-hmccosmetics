@@ -27,6 +27,7 @@ class SituationsTest {
         assertTrue(Situations.hides(player, CosmeticSlot.AURA));
         assertFalse(Situations.hides(player, CosmeticSlot.HELMET));
         assertFalse(Situations.hides(player, CosmeticSlot.KILL_EFFECT));
+        assertTrue(Situations.hides(player, CosmeticSlot.DEATH_EFFECT));
 
         Situations.leave(player, "duel");
         assertFalse(Situations.update(player, false), "the other game is still on");

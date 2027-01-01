@@ -53,7 +53,8 @@ public final class PlayerGate {
         Category category = Category.of(slot);
         if (category == null || !FearlandSettings.get().enabled(category)) return null;
         CosmeticUser user = CosmeticUsers.getUser(player);
-        if (user == null || user.isHidden(CosmeticUser.HiddenReason.VANISH)) return null;
+        if (user == null || user.isHidden(CosmeticUser.HiddenReason.VANISH)
+            || com.hibiscusmc.hmccosmetics.fearland.situation.Situations.hides(player.getUniqueId(), slot)) return null;
         return cosmetic(user, slot);
     }
 
