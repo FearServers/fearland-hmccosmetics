@@ -146,6 +146,7 @@ gui:
     tag-ultra: "Tags"
     kill: "Kills"
     morte: "Mortes"
+    vitoria: "Vitórias"
   presets:
     titulo: "Preset {0}"
     contagem: "{0} cosméticos"

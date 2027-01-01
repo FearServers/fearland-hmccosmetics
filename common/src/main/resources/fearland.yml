@@ -13,6 +13,7 @@ categories:
   tag-ultra: true
   kill: true
   morte: true
+  vitoria: true
 
 # The collections of the Coleção page (id -> name, shown in this order). A cosmetic joins one with `collection: <id>`;
 # a collection without any cosmetic is not shown.
