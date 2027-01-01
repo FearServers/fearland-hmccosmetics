@@ -109,4 +109,19 @@ class VisualPageTest {
             assertEquals(java.util.List.of(), detail.problems(), "piece of " + n);
         }
     }
+
+    @Test
+    void bedrockGetsAListThatOnlyOffersWhatCanBeDone() {
+        FakeCosmetics fake = new FakeCosmetics(3);
+        GuiState places = GuiState.of(GuiState.Tab.VISUAL);
+        Instant now = Instant.parse("2026-12-05T12:00:00Z");
+        var root = BedrockList.options(Actions.NONE, Snapshot.collect(fake, null, places, now), places);
+        assertEquals(VisualPage.PLACES.size() + 1 + 2, root.size()); // places, Extras, Loja and Coleção
+        GuiState hats = places.withPlace(Category.CHAPEU);
+        Snapshot snap = Snapshot.collect(fake, null, hats, now);
+        long owned = snap.cards().stream().filter(c -> c.state() != OwnState.LOCKED).count();
+        assertEquals(owned + 1, BedrockList.options(Actions.NONE, snap, hats).size()); // and Voltar
+        assertTrue(BedrockList.is(new UUID(0, 7)));
+        assertTrue(!BedrockList.is(UUID.randomUUID()));
+    }
 }

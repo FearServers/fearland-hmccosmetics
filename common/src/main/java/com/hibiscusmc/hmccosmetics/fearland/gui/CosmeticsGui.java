@@ -117,6 +117,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         GuiState shown = state;
         try {
             Snapshot snap = Snapshot.collect(service, player, shown, Instant.now());
+            if (BedrockList.is(player.getUniqueId())) {
+                BedrockList.show(player, this, snap, shown);
+                return;
+            }
             Sheet sheet = Pages.sheet(art, shown);
             Painter painter = new Painter(sheet, samples, tips, this, snap, shown, player.getUniqueId());
             if (player.getProtocolVersion() >= Spin.MIN_PROTOCOL) painter.turns = turnable::contains;
