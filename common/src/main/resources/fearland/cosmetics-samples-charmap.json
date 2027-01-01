@@ -1349,7 +1349,15 @@
     "thumb_salto_poeira_estelar": {"char": "\uE140", "advance": 45, "height": 34, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
     "thumb_salto_onda_gelo": {"char": "\uE141", "advance": 45, "height": 34, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
     "thumb_salto_portal": {"char": "\uE142", "advance": 45, "height": 34, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
-    "thumb_salto_confetes": {"char": "\uE143", "advance": 45, "height": 34, "ascent": 7, "font": "fearland:cosmetics_samples_2"}
+    "thumb_salto_confetes": {"char": "\uE143", "advance": 45, "height": 34, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
+    "sample_vitoria_taca_no_alto": {"char": "\uE144", "advance": 105, "height": 72, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
+    "card_vitoria_taca_no_alto": {"char": "\uE145", "advance": 81, "height": 36, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
+    "mini_vitoria_taca_no_alto": {"char": "\uE146", "advance": 57, "height": 44, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
+    "thumb_vitoria_taca_no_alto": {"char": "\uE147", "advance": 45, "height": 34, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
+    "sample_vitoria_chuva_de_ouro": {"char": "\uE148", "advance": 105, "height": 72, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
+    "card_vitoria_chuva_de_ouro": {"char": "\uE149", "advance": 81, "height": 36, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
+    "mini_vitoria_chuva_de_ouro": {"char": "\uE14A", "advance": 57, "height": 44, "ascent": 7, "font": "fearland:cosmetics_samples_2"},
+    "thumb_vitoria_chuva_de_ouro": {"char": "\uE14B", "advance": 45, "height": 34, "ascent": 7, "font": "fearland:cosmetics_samples_2"}
   },
   "spaces": {
     "-1": "\uE200",
