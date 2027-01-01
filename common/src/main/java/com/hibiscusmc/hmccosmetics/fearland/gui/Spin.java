@@ -36,8 +36,8 @@ final class Spin {
     static final int MIN_PROTOCOL = 775;
     /** 4 s a turn. */
     static final int TURN = 80;
-    /** 5 minutes. */
-    static final int MAX_TURNS = 75;
+    /** 1 minute: Escape is not told to the server, so this bounds what runs after a close. */
+    static final int MAX_TURNS = 15;
 
     private final Plugin plugin;
     private final Map<UUID, ScheduledTask> tasks = new ConcurrentHashMap<>();

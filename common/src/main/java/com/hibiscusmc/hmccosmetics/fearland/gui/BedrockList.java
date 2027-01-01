@@ -36,8 +36,16 @@ final class BedrockList {
     static @NotNull List<String> lines(@NotNull Snapshot snap, @NotNull GuiState state) {
         List<String> out = new ArrayList<>();
         if (state.notice() != null) out.add(state.notice().text());
-        if (state.confirm() != null) out.add(state.confirm().name() + " · " + Format.number(state.confirm().price()) + " " + snap.symbol());
-        if (state.tab() == GuiState.Tab.LOJA) out.add(Texts.t("gui.dica.saldo", Format.number(snap.balance()), snap.symbol()));
+        Confirm asked = state.confirm();
+        if (asked != null) {
+            String what = switch (asked.kind()) {
+                case BUY -> asked.name();
+                case UNLOCK -> Texts.t("gui.acao.desbloquear") + " " + Texts.t("gui.presets.titulo", asked.slot());
+                case UPDATE -> Texts.t("gui.acao.atualizar") + " " + Texts.t("gui.presets.titulo", asked.slot());
+            };
+            out.add(asked.price() > 0 ? what + " · " + Format.number(asked.price()) + " " + snap.symbol() : what);
+        }
+        if (state.tab() == GuiState.Tab.LOJA || state.tab() == GuiState.Tab.CHAT) out.add(Texts.t("gui.dica.saldo", Format.number(snap.balance()), snap.symbol()));
         if (state.tab() == GuiState.Tab.COLECAO) {
             snap.collections().forEach((id, name) -> {
                 List<Card> pieces = snap.cards().stream().filter(c -> id.equals(c.entry().collection())).toList();
@@ -60,6 +68,10 @@ final class BedrockList {
                 out.add(new Option(e.name() + " · " + Format.number(e.price()),
                         p -> actions.open(p, state.withConfirm(Confirm.buy(e.id(), e.name(), e.price())))));
             }
+        } else if (state.tab() == GuiState.Tab.CHAT) {
+            chat(out, actions, snap, state);
+        } else if (state.tab() == GuiState.Tab.PRESETS) {
+            presets(out, actions, snap, state);
         } else if (state.tab() == GuiState.Tab.VISUAL && (state.place() != null || state.equipped())) {
             for (Card c : state.equipped() ? snap.products() : snap.cards()) {
                 if (c.state() == OwnState.LOCKED) continue;
@@ -75,17 +87,51 @@ final class BedrockList {
             for (Category place : VisualPage.PLACES) {
                 out.add(new Option(CollectionPage.categoryName(place), p -> actions.open(p, home.withPlace(place))));
             }
-            out.add(new Option(Texts.t("gui.visual.extras"), p -> actions.open(p, home.withEquipped(true))));
+            if (snap.hasExtras()) out.add(new Option(Texts.t("gui.visual.extras"), p -> actions.open(p, home.withEquipped(true))));
         }
         if (state.confirm() != null || state.place() != null || state.equipped()) {
-            GuiState back = state.tab() == GuiState.Tab.LOJA ? GuiState.of(GuiState.Tab.LOJA) : home;
+            GuiState back = state.place() != null || state.equipped() ? home : state.withConfirm(null);
             out.add(new Option(Texts.t("gui.acao.voltar"), p -> actions.open(p, back)));
         } else {
-            for (GuiState.Tab tab : List.of(GuiState.Tab.VISUAL, GuiState.Tab.LOJA, GuiState.Tab.COLECAO)) {
+            for (GuiState.Tab tab : List.of(GuiState.Tab.VISUAL, GuiState.Tab.LOJA, GuiState.Tab.COLECAO, GuiState.Tab.CHAT)) {
                 if (tab != state.tab()) out.add(new Option(tab.title(), p -> actions.open(p, GuiState.of(tab))));
             }
         }
         return out;
+    }
+
+    /** Tags and chat colour: switch between the two, wear or take off what is owned, buy what is sold. */
+    private static void chat(List<Option> out, Actions actions, Snapshot snap, GuiState state) {
+        for (Category c : CollectionPage.CATEGORIES) {
+            if (c != state.category()) out.add(new Option(CollectionPage.categoryName(c), p -> actions.open(p, state.withCategory(c))));
+        }
+        for (Card c : snap.cards()) {
+            var e = c.entry();
+            if (c.state() == OwnState.EQUIPPED) {
+                out.add(new Option(Texts.t("gui.visual.tirar") + ": " + e.name(), p -> actions.unequip(p, state, e.id())));
+            } else if (c.state() != OwnState.LOCKED) {
+                out.add(new Option(Texts.t("gui.visual.ligar") + ": " + e.name(), p -> actions.equip(p, state, e.id())));
+            } else if (e.sold() && !Pages.vitrineOnly(snap, e)) {
+                out.add(new Option(e.name() + " · " + Format.number(e.price()),
+                        p -> actions.open(p, state.withConfirm(Confirm.buy(e.id(), e.name(), e.price())))));
+            }
+        }
+    }
+
+    private static void presets(List<Option> out, Actions actions, Snapshot snap, GuiState state) {
+        for (var v : snap.presets()) {
+            int slot = v.slot();
+            String name = Texts.t("gui.presets.titulo", slot);
+            if (!v.unlocked()) {
+                if (v.price() >= 0) out.add(new Option(Texts.t("gui.acao.desbloquear") + " " + name + " · " + Format.number(v.price()),
+                        p -> actions.open(p, state.withConfirm(Confirm.unlock(slot, v.price())))));
+            } else if (v.empty()) {
+                out.add(new Option(Texts.t("gui.acao.salvar") + " " + name, p -> actions.savePreset(p, state, slot)));
+            } else {
+                out.add(new Option(Texts.t("gui.acao.equipar") + " " + name, p -> actions.applyPreset(p, state, slot)));
+                out.add(new Option(Texts.t("gui.acao.atualizar") + " " + name, p -> actions.open(p, state.withConfirm(Confirm.update(slot)))));
+            }
+        }
     }
 
     static void show(@NotNull Player player, @NotNull Actions actions, @NotNull Snapshot snap, @NotNull GuiState state) {

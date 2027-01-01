@@ -19,8 +19,7 @@ final class ShopPage {
 
     static final int CARD_W = 68;
     static final int CARD_H = 60;
-    static final int[] CARD_Y = {26, 88};
-    private static final int[] CARD_HIT_Y = {27, 90};
+    static final int[] CARD_Y = {27, 90}; // on the 9-px grid: what is painted is what is clicked
     static final int BUY_Y = 153;
 
     private ShopPage() {}
@@ -55,7 +54,7 @@ final class ShopPage {
         } else {
             s.centerAt(y + 47, x, x + CARD_W, Texts.t("gui.loja.ja-tem"), F_GREEN);
         }
-        s.hit(CARD_HIT_Y[i / 2], x, CARD_W, 63,
+        s.hit(CARD_Y[i / 2], x, CARD_W, 63,
                 p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(card, p.snap, selected));
     }
 
@@ -66,6 +65,10 @@ final class ShopPage {
         boolean armed = asked != null && asked.id().equals(e.id());
         String refusal = sel.state() != OwnState.LOCKED ? "gui.loja.ja-tem"
                 : p.snap.balance() < e.price() ? "gui.loja.sem-saldo" : null;
+        if ("gui.loja.sem-saldo".equals(refusal) && Pages.cashUrl() != null) { // the way to top up
+            Pages.actionButton(p, Pages.action(p, sel), BUY_Y, 236, 138, 18);
+            return;
+        }
         if (refusal != null) {
             Widgets.button(p.sheet, BUY_Y, 236, 138, Widgets.Button.of(Widgets.Tone.OFF, 18), Texts.t(refusal), null, null);
             return;

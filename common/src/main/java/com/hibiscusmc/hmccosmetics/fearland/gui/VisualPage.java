@@ -135,7 +135,7 @@ final class VisualPage {
     private static void places(Painter p) {
         Sheet s = p.sheet;
         List<Category> places = PLACES.stream().filter(c -> p.snap.counts().get(c).total() > 0).toList();
-        boolean extras = !p.snap.products().isEmpty();
+        boolean extras = p.snap.hasExtras();
         int slots = places.size() + (extras ? 1 : 0);
         for (int i = 0; i < slots; i++) {
             Category place = i < places.size() ? places.get(i) : null; // null: the Extras slot, the last one

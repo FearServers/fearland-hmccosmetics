@@ -73,7 +73,8 @@ class VisualPageTest {
         assertNotNull(sheet.clickAt(373, 170));
         assertNotNull(sheet.clickAt(305, 162));
         fake.balance = 0;
-        assertNull(draw(fake, shop).clickAt(305, 162));
+        // without balance the same button opens the Cash store
+        assertEquals(net.kyori.adventure.text.event.ClickEvent.Action.OPEN_URL, draw(fake, shop).clickAt(305, 162).action());
     }
 
     @Test
@@ -116,12 +117,70 @@ class VisualPageTest {
         GuiState places = GuiState.of(GuiState.Tab.VISUAL);
         Instant now = Instant.parse("2026-12-05T12:00:00Z");
         var root = BedrockList.options(Actions.NONE, Snapshot.collect(fake, null, places, now), places);
-        assertEquals(VisualPage.PLACES.size() + 1 + 2, root.size()); // places, Extras, Loja and Coleção
+        assertEquals(VisualPage.PLACES.size() + 1 + 3, root.size()); // places, Extras, Loja, Coleção and Chat
         GuiState hats = places.withPlace(Category.CHAPEU);
         Snapshot snap = Snapshot.collect(fake, null, hats, now);
         long owned = snap.cards().stream().filter(c -> c.state() != OwnState.LOCKED).count();
         assertEquals(owned + 1, BedrockList.options(Actions.NONE, snap, hats).size()); // and Voltar
         assertTrue(BedrockList.is(new UUID(0, 7)));
         assertTrue(!BedrockList.is(UUID.randomUUID()));
+    }
+
+    @Test
+    void bedrockKeepsChatCosmeticsAndPresetsUsable() {
+        FakeCosmetics fake = new FakeCosmetics(3);
+        fake.presets = new java.util.ArrayList<>(List.of(
+                new com.hibiscusmc.hmccosmetics.fearland.model.PresetView(1, "1", true, false, 0, List.of("coroa_rei")),
+                new com.hibiscusmc.hmccosmetics.fearland.model.PresetView(3, "3", false, true, 2000, List.of())));
+        Instant now = Instant.parse("2026-12-05T12:00:00Z");
+        for (GuiState.Tab tab : List.of(GuiState.Tab.CHAT, GuiState.Tab.PRESETS)) {
+            GuiState state = GuiState.of(tab);
+            var options = BedrockList.options(Actions.NONE, Snapshot.collect(fake, null, state, now), state);
+            assertTrue(options.size() > 4, tab + " offers more than the way out");
+        }
+        GuiState asking = GuiState.of(GuiState.Tab.PRESETS).withConfirm(Confirm.unlock(3, 2000));
+        Snapshot snap = Snapshot.collect(fake, null, asking, now);
+        assertEquals(2, BedrockList.options(Actions.NONE, snap, asking).size()); // Confirmar and Voltar
+        assertTrue(BedrockList.lines(snap, asking).getFirst().contains("3"));
+    }
+
+    @Test
+    void aFreeExtraAloneShowsNoExtrasSlot() {
+        FakeCosmetics fake = new FakeCosmetics(0);
+        var aura = new com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry("livre", Category.AURAS, "Livre",
+                br.fearland.core.rarity.Rarity.COMUM, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.GRATIS, "x", null, null);
+        fake.catalog.get(Category.AURAS).add(aura);
+        fake.states.put("livre", OwnState.EQUIPPED);
+        GuiState state = GuiState.of(GuiState.Tab.VISUAL);
+        assertTrue(!Snapshot.collect(fake, null, state, Instant.EPOCH).hasExtras());
+    }
+
+    @Test
+    void aShopCardIsClickedExactlyWhereItIsPainted() {
+        var sheet = draw(new FakeCosmetics(3), GuiState.of(GuiState.Tab.LOJA));
+        for (int y : ShopPage.CARD_Y) assertEquals(0, y % 9);
+        assertTrue(sheet.areas().stream().filter(a -> a.width() == ShopPage.CARD_W).allMatch(a -> a.line() >= 3));
+    }
+
+    @Test
+    void everyVisibleCollectionIsReachableAndAPieceKeepsItsPage() {
+        FakeCosmetics fake = new FakeCosmetics(0);
+        fake.catalog.values().forEach(java.util.List::clear);
+        for (int i = 0; i < 10; i++) {
+            fake.collections.put("c" + i, "C" + i);
+            var e = new com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry("p" + i, Category.CHAPEU, "P" + i,
+                    br.fearland.core.rarity.Rarity.COMUM, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.CAIXA, "x", "c" + i, null);
+            fake.catalog.get(Category.CHAPEU).add(e);
+            fake.states.put(e.id(), OwnState.OWNED);
+        }
+        assertTrue(plain(draw(fake, GuiState.of(GuiState.Tab.COLECAO).withPage(1))).contains("C9"));
+        GuiState piece = GuiState.of(GuiState.Tab.COLECAO).withCollection("c1").withPage(1).withDetail("p1");
+        assertEquals(1, piece.withDetail(null).page());
+    }
+
+    private static String plain(Sheet sheet) {
+        StringBuilder b = new StringBuilder();
+        for (Painter.Seg s : Painter.flatten(sheet.build())) b.append(s.text());
+        return b.toString();
     }
 }

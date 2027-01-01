@@ -36,6 +36,11 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
 
     public record Card(@NotNull CatalogEntry entry, @NotNull OwnState state) {}
 
+    /** "Meu visual": the Extras slot exists only for who has an extra that is not free (CMN-04). */
+    public boolean hasExtras() {
+        return products.stream().anyMatch(c -> !c.entry().free());
+    }
+
     /** The example line of a chat cosmetic of the page (its card and the right panel), or null. */
     public @Nullable Component chat(@NotNull String id) {
         return chats.get(id);

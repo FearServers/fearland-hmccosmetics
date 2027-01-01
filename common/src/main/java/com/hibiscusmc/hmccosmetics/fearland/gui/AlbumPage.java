@@ -49,20 +49,24 @@ final class AlbumPage {
         return (int) pieces.stream().filter(c -> c.state() != OwnState.LOCKED).count();
     }
 
-    // shortcut: two rows of four; a ninth visible collection needs pages
+    static final int CARDS_PER_PAGE = 8;
+
     private static void cards(Painter p, Map<String, String> collections) {
         Sheet s = p.sheet;
-        int i = 0;
-        for (var entry : collections.entrySet()) {
-            if (i == 8) break;
+        var all = List.copyOf(collections.entrySet());
+        int pages = Math.max(1, (all.size() + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE);
+        int page = Math.min(p.state.page(), pages - 1);
+        if (page > 0) Widgets.button(s, 27, 330, 20, Widgets.Button.of(Widgets.Tone.NEUTRO, 14), "<", p.go(p.state.withPage(page - 1)), null);
+        if (page < pages - 1) Widgets.button(s, 27, 352, 20, Widgets.Button.of(Widgets.Tone.NEUTRO, 14), ">", p.go(p.state.withPage(page + 1)), null);
+        for (int i = 0; i < CARDS_PER_PAGE && page * CARDS_PER_PAGE + i < all.size(); i++) {
+            var entry = all.get(page * CARDS_PER_PAGE + i);
             int x = 5 + (i % 4) * 92;
             int y = i < 4 ? 45 : 99;
             List<Card> pieces = of(p, entry.getKey());
             s.plateAt(y, x, "v4_album");
             s.centerAt(y + 12, x, x + 90, TextWidth.fit(entry.getValue(), 84, false), F_TEXT);
             s.centerAt(y + 28, x, x + 90, owned(pieces) + "/" + pieces.size(), F_DIM);
-            s.hit(i < 4 ? 45 : 99, x, 90, 45, p.go(p.state.withCollection(entry.getKey())), null);
-            i++;
+            s.hit(y, x, 90, 45, p.go(p.state.withCollection(entry.getKey())), null);
         }
     }
 
@@ -117,7 +121,7 @@ final class AlbumPage {
             } else {
                 s.artAt(y + h - 13, cx + w - 13, "v4_visto");
             }
-            s.hit(hitY[row], cx, w, hitH[row], p.go(p.state.withCollection(e.collection()).withDetail(e.id())),
+            s.hit(hitY[row], cx, w, hitH[row], p.go(p.state.withCollection(e.collection()).withPage(page).withDetail(e.id())),
                     p.tips.entry(card, p.snap, false));
         }
     }

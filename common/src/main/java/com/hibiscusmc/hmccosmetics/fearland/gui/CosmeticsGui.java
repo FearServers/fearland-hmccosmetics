@@ -184,6 +184,8 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case UNAVAILABLE_HERE -> with(state, Texts.t("gui.aviso.indisponivel-aqui"), false);
             case UNKNOWN -> with(state, Texts.t("gui.aviso.desconhecido"), false);
         };
+        // turned on in "Meu visual": it shows on the player right away
+        if (result == EquipResult.EQUIPPED && state.tab() == Tab.VISUAL && showOnMe(player, next, cosmeticId)) return;
         open(player, next);
     }
 
@@ -230,8 +232,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 GuiState done = with(state, Texts.t("gui.aviso.comprou", name), true);
                 // bought in the Loja: the piece shows on the player right away (CMN-05), while they are still looking
                 if (state.tab() != Tab.LOJA || System.nanoTime() - clicked > REDRAW_WINDOW_NANOS) yield done;
-                preview(player, done, cosmeticId);
-                yield null;
+                yield showOnMe(player, done, cosmeticId) ? null : done;
             }
             case ALREADY_OWNED -> with(state, Texts.t("gui.aviso.ja-tem", name), false);
             case INSUFFICIENT_FUNDS -> with(state, Texts.t("gui.aviso.saldo"), false);
@@ -290,18 +291,21 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
 
     @Override
     public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+        if (service(player) != null && !showOnMe(player, state, cosmeticId)) {
+            open(player, with(state, Texts.t("gui.erro.previa"), false));
+        }
+    }
+
+    /**
+     * Closes the panel and shows the piece on the player; a click or the timeout brings the dialog back on
+     * {@code state}. False when it cannot be shown now (in combat, in a match, or no preview).
+     */
+    private boolean showOnMe(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
         CosmeticsService service = service(player);
-        if (service == null) return;
-        if (busy(player)) {
-            open(player, with(state, Texts.t("gui.erro.previa"), false));
-            return;
-        }
-        if (service.preview(player, cosmeticId, () -> open(player, state))) { // a click or the timeout brings the dialog back on this state
-            spin.stop(player);
-            player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
-        } else {
-            open(player, with(state, Texts.t("gui.erro.previa"), false));
-        }
+        if (service == null || busy(player) || !service.preview(player, cosmeticId, () -> open(player, state))) return false;
+        spin.stop(player);
+        player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
+        return true;
     }
 
     /** An answer later than this after the click is told in the chat: the player may have closed the dialog meanwhile. */
