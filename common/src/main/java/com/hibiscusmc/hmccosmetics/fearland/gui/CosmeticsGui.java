@@ -4,7 +4,9 @@ import br.fearland.paper.dialog.Sheet;
 import br.fearland.paper.dialog.DialogArt;
 import br.fearland.paper.dialog.DialogScreen;
 
+import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
+import com.hibiscusmc.hmccosmetics.fearland.situation.Situations;
 import com.hibiscusmc.hmccosmetics.fearland.Permissions;
 import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import com.hibiscusmc.hmccosmetics.fearland.service.AdminCommands;
@@ -44,13 +46,11 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     private static volatile CosmeticsGui instance;
 
     private Plugin plugin;
+    private Spin spin;
+    private java.util.Set<String> turnable = java.util.Set.of();
     private DialogArt art;
     private SampleArt samples;
     private Tips tips;
-    /** One cache of skins for every page and player (the portraits of Equipados and of the Top). */
-    private final br.fearland.paper.dialog.PlayerSkins skins = new br.fearland.paper.dialog.PlayerSkins(
-            com.hibiscusmc.hmccosmetics.fearland.skin.NetworkSkins.server(com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsFeature::savedPlayer),
-            System::currentTimeMillis);
     private final java.util.Map<java.util.UUID, Integer> drawn = new java.util.concurrent.ConcurrentHashMap<>();
 
     /** The running GUI, or null before the plugin enabled it. */
@@ -60,6 +60,8 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
 
     @Override
     public void start(@NotNull Plugin plugin) {
+        spin = new Spin(plugin);
+        turnable = turnable(plugin);
         this.plugin = plugin;
         this.art = GuiArt.bundled();
         this.samples = SampleArt.bundled();
@@ -78,6 +80,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     @Override
     public void stop() {
         instance = null;
+        if (spin != null) spin.stopAll();
         drawn.clear();
         if (plugin == null) return;
         PluginCommand command = plugin.getServer().getPluginCommand("cosmeticos");
@@ -96,22 +99,6 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     public void open(@NotNull Player player, @NotNull GuiState state) {
         CosmeticsService service = service(player);
         if (service == null) return;
-        if (state.tab() == Tab.TOP && !state.rankingLoaded()) {
-            // the ranking is computed off the main thread; draw when it is here
-            CompletableFuture<com.hibiscusmc.hmccosmetics.fearland.model.Ranking> future;
-            try {
-                future = service.ranking(player.getUniqueId());
-            } catch (RuntimeException e) {
-                plugin.getLogger().log(Level.WARNING, "ranking failed", e);
-                show(player, state.withRanking(null));
-                return;
-            }
-            future.whenComplete((ranking, error) -> mainThread(() -> {
-                if (error != null) plugin.getLogger().log(Level.WARNING, "ranking failed", error);
-                show(player, state.withRanking(error != null ? null : ranking));
-            }));
-            return;
-        }
         show(player, state);
     }
 
@@ -125,43 +112,32 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         CosmeticsService service = service(player);
         if (service == null) return;
         int generation = drawn.merge(player.getUniqueId(), 1, Integer::sum); // any later draw makes a pending skin redraw stale
+        // a collection hidden by a reload while it was open: back to the categories
+        if (state.collection() != null && !service.collections().containsKey(state.collection())) state = state.withCollection(null);
+        GuiState shown = state;
         try {
-            Snapshot snap = Snapshot.collect(service, player, state, Instant.now());
-            Sheet sheet = Pages.sheet(art);
-            Pages.draw(new Painter(sheet, samples, tips, this, snap, state, player.getUniqueId(), skins::cached));
-            player.showDialog(DialogScreen.dialog(art, Texts.t("gui.titulo"), sheet));
-            if (warm) warmSkins(player, state, snap, generation);
+            Snapshot snap = Snapshot.collect(service, player, shown, Instant.now());
+            if (BedrockList.is(player.getUniqueId())) {
+                BedrockList.show(player, this, snap, shown);
+                return;
+            }
+            Sheet sheet = Pages.sheet(art, shown);
+            Painter painter = new Painter(sheet, samples, tips, this, snap, shown, player.getUniqueId());
+            if (player.getProtocolVersion() >= Spin.MIN_PROTOCOL) painter.turns = turnable::contains;
+            painter.busy = busy(player);
+            Pages.draw(painter);
+            if (painter.turning == null) {
+                spin.stop(player);
+                player.showDialog(DialogScreen.dialog(art, Texts.t("gui.titulo"), sheet));
+            } else {
+                var item = Spin.item(painter.turning);
+                spin.start(player, item);
+                player.showDialog(Spin.dialog(art, Texts.t("gui.titulo"), sheet, item));
+            }
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "could not draw /cosmeticos for " + player.getName(), e);
             player.sendMessage(net.kyori.adventure.text.Component.text(Texts.t("gui.erro.abrir"), net.kyori.adventure.text.format.NamedTextColor.RED));
         }
-    }
-
-    /**
-     * A skin that was not ready is drawn neutral; when the skins arrive (or after {@value #SKIN_WAIT_MILLIS} ms, with the
-     * ones that did) the page is drawn once more, only if the player did not move on and only within the redraw window
-     * (the client does not tell when a dialog is closed, hence the short window). A failed skin is not retried here.
-     */
-    private void warmSkins(@NotNull Player player, @NotNull GuiState state, @NotNull Snapshot snap, int generation) {
-        List<java.util.UUID> missing = new ArrayList<>();
-        if (state.tab() == Tab.TOP && snap.ranking() != null) {
-            TopModel model = TopModel.of(snap.ranking(), state.topStart());
-            model.podium().forEach(e -> missing.add(e.player()));
-            model.rows().forEach(e -> missing.add(e.player()));
-            if (snap.ranking().viewer() != null) missing.add(snap.ranking().viewer().player());
-        } else if (state.tab() == Tab.COLECAO && state.equipped()) {
-            missing.add(player.getUniqueId());
-        }
-        missing.removeIf(id -> skins.cached(id) != null);
-        if (missing.isEmpty()) return;
-        long shown = System.nanoTime();
-        CompletableFuture<?>[] loads = missing.stream().map(id -> skins.future(id).handle((skin, error) -> skin)).toArray(CompletableFuture[]::new);
-        CompletableFuture.allOf(loads).completeOnTimeout(null, SKIN_WAIT_MILLIS, java.util.concurrent.TimeUnit.MILLISECONDS).thenRun(() -> mainThread(() -> {
-            if (drawn.getOrDefault(player.getUniqueId(), 0) == generation && System.nanoTime() - shown <= REDRAW_WINDOW_NANOS
-                    && missing.stream().anyMatch(id -> skins.cached(id) != null)) {
-                show(player, state, false);
-            }
-        }));
     }
 
     private @Nullable CosmeticsService service(@NotNull Player player) {
@@ -208,6 +184,8 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case UNAVAILABLE_HERE -> with(state, Texts.t("gui.aviso.indisponivel-aqui"), false);
             case UNKNOWN -> with(state, Texts.t("gui.aviso.desconhecido"), false);
         };
+        // turned on in "Meu visual": it shows on the player right away
+        if (result == EquipResult.EQUIPPED && state.tab() == Tab.VISUAL && showOnMe(player, next, cosmeticId)) return;
         open(player, next);
     }
 
@@ -241,10 +219,6 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case BUY -> buy(player, page, c.id());
             case UNLOCK -> unlockPreset(player, page, c.slot());
             case UPDATE -> savePreset(player, page, c.slot(), true);
-            case UNEQUIP_ALL -> {
-                int removed = service.unequipAll(player);
-                open(player, with(page, removed > 0 ? Texts.t("gui.aviso.removidos", removed) : Texts.t("gui.aviso.nada-equipado"), removed > 0));
-            }
         }
     }
 
@@ -252,8 +226,14 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         CosmeticsService service = service(player);
         if (service == null) return;
         String name = nameOf(service, cosmeticId);
+        long clicked = System.nanoTime();
         finish(player, state, () -> service.buy(player, cosmeticId), result -> switch (result) {
-            case SUCCESS -> with(state, Texts.t("gui.aviso.comprou", name), true);
+            case SUCCESS -> {
+                GuiState done = with(state, Texts.t("gui.aviso.comprou", name), true);
+                // bought in the Loja: the piece shows on the player right away (CMN-05), while they are still looking
+                if (state.tab() != Tab.LOJA || System.nanoTime() - clicked > REDRAW_WINDOW_NANOS) yield done;
+                yield showOnMe(player, done, cosmeticId) ? null : done;
+            }
             case ALREADY_OWNED -> with(state, Texts.t("gui.aviso.ja-tem", name), false);
             case INSUFFICIENT_FUNDS -> with(state, Texts.t("gui.aviso.saldo"), false);
             case NOT_FOR_SALE -> with(state, Texts.t("gui.aviso.nao-vende", name), false);
@@ -310,27 +290,25 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     }
 
     @Override
-    public void equipCollection(@NotNull Player player, @NotNull GuiState state, @NotNull String collection) {
-        CosmeticsService service = service(player);
-        if (service == null) return;
-        finish(player, state, () -> service.equipCollection(player, collection), count -> count > 0
-                ? with(state, Texts.t("gui.aviso.colecao-equipada", count), true)
-                : with(state, Texts.t("gui.aviso.colecao-nada"), false));
-    }
-
-    @Override
     public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
-        CosmeticsService service = service(player);
-        if (service == null) return;
-        if (service.preview(player, cosmeticId, () -> open(player, state))) { // a click or the timeout brings the dialog back on this state
-            player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
-        } else {
+        if (service(player) != null && !showOnMe(player, state, cosmeticId)) {
             open(player, with(state, Texts.t("gui.erro.previa"), false));
         }
     }
 
+    /**
+     * Closes the panel and shows the piece on the player; a click or the timeout brings the dialog back on
+     * {@code state}. False when it cannot be shown now (in combat, in a match, or no preview).
+     */
+    private boolean showOnMe(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+        CosmeticsService service = service(player);
+        if (service == null || busy(player) || !service.preview(player, cosmeticId, () -> open(player, state))) return false;
+        spin.stop(player);
+        player.closeDialog(); // the NPC preview is in the world: get the dialog out of the way
+        return true;
+    }
+
     /** An answer later than this after the click is told in the chat: the player may have closed the dialog meanwhile. */
-    private static final long SKIN_WAIT_MILLIS = 1500;
     private static final long REDRAW_WINDOW_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(2);
 
     /**
@@ -357,7 +335,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             } else {
                 result = next.apply(value);
             }
-            reply(player, result, System.nanoTime() - clicked <= REDRAW_WINDOW_NANOS);
+            if (result != null) reply(player, result, System.nanoTime() - clicked <= REDRAW_WINDOW_NANOS);
         }));
     }
 
@@ -370,6 +348,19 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         if (notice != null && player.isOnline()) {
             player.sendMessage(net.kyori.adventure.text.Component.text(notice.text(),
                 notice.good() ? net.kyori.adventure.text.format.NamedTextColor.GREEN : net.kyori.adventure.text.format.NamedTextColor.RED));
+        }
+    }
+
+    /** In combat or in a match (the same rule that hides what is worn). */
+    private static boolean busy(Player player) {
+        return Situations.hides(player.getUniqueId(), CosmeticSlot.BACKPACK);
+    }
+
+    private static java.util.Set<String> turnable(Plugin plugin) {
+        try (var in = plugin.getResource("fearland/spin.txt")) {
+            return in == null ? java.util.Set.of() : new java.util.HashSet<>(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList());
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
         }
     }
 
@@ -401,9 +392,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 else say(player, NamedTextColor.GRAY, Texts.t("gui.outros.uso", label, prefs.showOthers() ? "mostrar" : "ocultar"));
                 return true;
             }
-            Tab tab = Tab.LOJA;
+            Tab tab = Tab.VISUAL;
             if (args.length > 0) {
-                Tab found = Tab.byId(args[0].toLowerCase(Locale.ROOT));
+                String word = args[0].toLowerCase(Locale.ROOT);
+                Tab found = word.equals("conjuntos") ? Tab.PRESETS : Tab.byId(word);
                 if (found == null) {
                     player.sendMessage(net.kyori.adventure.text.Component.text(Texts.t("gui.erro.uso", label), net.kyori.adventure.text.format.NamedTextColor.RED));
                     return true;
@@ -421,8 +413,8 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 return AdminCommands.complete(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
             }
             if (args.length == 1) {
-                for (Tab t : Tab.values()) if (t.id().startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(t.id());
-                for (String sub : List.of("efeitos", "outros")) if (sub.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(sub);
+                for (Tab t : Tab.values()) if (t != Tab.PRESETS && t.id().startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(t.id());
+                for (String sub : List.of("conjuntos", "efeitos", "outros")) if (sub.startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(sub);
                 if ("admin".startsWith(args[0].toLowerCase(Locale.ROOT)) && sender.hasPermission(Permissions.ADMIN)) out.add("admin");
             }
             if (args.length == 2) {

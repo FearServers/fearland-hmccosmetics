@@ -175,34 +175,6 @@ public final class JdbcCosmeticStore implements CosmeticStore {
     }
 
     @Override
-    public void saveSkin(@NotNull UUID player, @NotNull String url, boolean slim) {
-        query("skin " + player, c -> {
-            try (PreparedStatement ps = c.prepareStatement("INSERT INTO fearland_cosmetics_skins (uuid, url, slim, seen_at) VALUES (?, ?, ?, now())"
-                + " ON CONFLICT (uuid) DO UPDATE SET url = EXCLUDED.url, slim = EXCLUDED.slim, seen_at = EXCLUDED.seen_at")) {
-                ps.setObject(1, player);
-                ps.setString(2, url);
-                ps.setBoolean(3, slim);
-                ps.executeUpdate();
-            }
-            return null;
-        });
-    }
-
-    @Override
-    public @NotNull java.util.Optional<SavedPlayer> savedPlayer(@NotNull UUID player) {
-        return query("saved skin of " + player, c -> {
-            try (PreparedStatement ps = c.prepareStatement("SELECT p.name, s.url, s.slim FROM (SELECT ?::uuid AS uuid) q"
-                + " LEFT JOIN fearland_cosmetics_players p ON p.uuid = q.uuid LEFT JOIN fearland_cosmetics_skins s ON s.uuid = q.uuid")) {
-                ps.setObject(1, player);
-                try (ResultSet rs = ps.executeQuery()) {
-                    return rs.next() ? java.util.Optional.of(new SavedPlayer(rs.getString(1), rs.getString(2), rs.getBoolean(3)))
-                        : java.util.Optional.<SavedPlayer>empty();
-                }
-            }
-        });
-    }
-
-    @Override
     public @NotNull Map<Integer, List<String>> presets(@NotNull UUID player) {
         return query("presets of " + player, c -> {
             Map<Integer, List<String>> presets = new HashMap<>();
@@ -253,25 +225,6 @@ public final class JdbcCosmeticStore implements CosmeticStore {
                 ps.setInt(2, slot);
                 return ps.executeUpdate() == 1;
             }
-        });
-    }
-
-    @Override
-    public @NotNull List<RankRow> totals(@NotNull java.util.Collection<String> catalogIds) {
-        if (catalogIds.isEmpty()) return List.of();
-        return query("ranking totals", c -> {
-            List<RankRow> rows = new ArrayList<>();
-            try (PreparedStatement ps = c.prepareStatement("SELECT o.uuid, COALESCE(p.name, ''), count(*), max(o.acquired_at)"
-                + " FROM fearland_cosmetics_owned o LEFT JOIN fearland_cosmetics_players p ON p.uuid = o.uuid"
-                + " WHERE o.cosmetic_id = ANY (?) GROUP BY o.uuid, p.name")) {
-                ps.setArray(1, c.createArrayOf("text", catalogIds.toArray(new String[0])));
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        rows.add(new RankRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3), rs.getTimestamp(4).toInstant()));
-                    }
-                }
-            }
-            return rows;
         });
     }
 

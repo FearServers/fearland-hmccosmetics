@@ -18,7 +18,7 @@ import java.util.Locale;
 import static com.hibiscusmc.hmccosmetics.fearland.gui.Painter.*;
 
 /**
- * The Coleção (CDR-06..09): the eleven categories as a stack of text buttons, the catalog of the open one
+ * The Chat page (tags and chat colour): the categories as a stack of text buttons, the catalog of the open one
  * three by two (thumbnail above name, rarity and state) with a pager and the Todos/Adquiridos filter, and the
  * demonstration of the chosen cosmetic on the right with its actions.
  */
@@ -33,7 +33,6 @@ final class CollectionPage {
     /** From one button to the next: 9 px of air between them. */
     static final int CAT_STEP = 27;
     static final int CAT_Y = 63;
-    static final int CAT_PER_PAGE = 6;
     static final int CEN_X = 138;
     static final int CEN_W = 276;
     static final int COL_X0 = 141;
@@ -44,6 +43,9 @@ final class CollectionPage {
     static final int PAGER_W = 72;
     static final int DEMO_X = 423;
     static final int DEMO_W = 156;
+
+    /** What the Chat button opens: the rest of the old categories live in "Meu visual". */
+    static final List<Category> CATEGORIES = List.of(Category.CORES_CHAT, Category.TAG_ULTRA);
 
     private CollectionPage() {}
 
@@ -74,23 +76,14 @@ final class CollectionPage {
         return Texts.t("gui.categoria." + c.id());
     }
 
-    static int categoryPages() {
-        return (Category.values().length + CAT_PER_PAGE - 1) / CAT_PER_PAGE;
-    }
-
     static void draw(Painter p) {
-        if (p.state.equipped()) {
-            EquippedPage.draw(p);
-            return;
-        }
         Sheet s = p.sheet;
         Card sel = selectedCard(p.snap, p.state);
         p.panel(Pages.LEFT, "v3_pn_ct");
         p.panel(CEN_X, "v3_pn_cen");
         p.panel(DEMO_X, "v3_pn_demo");
         if (p.state.category() == Category.TAG_ULTRA && !p.snap.tagRanks().isEmpty()) rankSelector(p);
-        if (p.state.collection() == null) categories(p);
-        else collections(p, p.state.collection());
+        categories(p);
         center(p, sel);
         detail(p, sel);
     }
@@ -116,48 +109,16 @@ final class CollectionPage {
         int owned = 0, total = 0;
         for (Snapshot.Count n : p.snap.counts().values()) { owned += n.owned(); total += n.total(); }
         s.centerAt(Pages.TOP + 6, Pages.LEFT + 4, Pages.LEFT + CAT_PANEL_W - 4, Texts.t("gui.colecao.progresso", owned, total), TEXT2);
-        Widgets.button(s, CAT_Y, CAT_X, CAT_W, Widgets.Button.of(Widgets.Tone.VERDE, CAT_H),
-                Texts.t("gui.colecao.equipados", p.snap.equipped().size()), p.go(p.state.withEquipped(true)), p.hint("equipados", p.snap.equipped().size()));
-        int pages = categoryPages();
-        int page = Math.min(p.state.categoryPage(), pages - 1);
-        Category[] all = Category.values();
-        for (int i = 0; i < CAT_PER_PAGE && page * CAT_PER_PAGE + i < all.length; i++) {
-            Category c = all[page * CAT_PER_PAGE + i];
+        for (int i = 0; i < CATEGORIES.size(); i++) {
+            Category c = CATEGORIES.get(i);
             Snapshot.Count count = p.snap.counts().get(c);
             boolean here = count == null || count.enabled();
             boolean on = c == p.state.category();
             String line = count == null ? "" : count.owned() + "/" + count.total();
             var hover = here ? p.hint("categoria", categoryName(c), line) : p.hint("categoria-off", categoryName(c), line);
             // a Tab: the open category is AZUL with no click, the others NEUTRO (a plain button without a click would be OFF)
-            Widgets.tabs(s, CAT_Y + CAT_STEP * (1 + i), CAT_X, List.of(new Widgets.Tab(categoryName(c), null, null,
+            Widgets.tabs(s, CAT_Y + CAT_STEP * i, CAT_X, List.of(new Widgets.Tab(categoryName(c), null, null,
                     CAT_W, on, on ? null : p.go(p.state.withCategory(c)), on ? null : hover)), CAT_H, 0);
-        }
-        if (pages > 1) {
-            Pages.pager(p, CAT_Y + CAT_STEP * (1 + CAT_PER_PAGE), CAT_X + 6, CAT_W - 12, page + 1, pages,
-                    p.state.withCategoryPage(page - 1), p.state.withCategoryPage(page + 1));
-        }
-    }
-
-    // The left panel of a collection: its progress, "Equipar coleção" and the collections in place of the categories.
-    private static void collections(Painter p, String open) {
-        Sheet s = p.sheet;
-        s.centerAt(Pages.TOP + 6, Pages.LEFT + 4, Pages.LEFT + CAT_PANEL_W - 4,
-                Texts.t("gui.colecao.progresso", p.snap.collection().owned(), p.snap.collection().total()), TEXT2);
-        Widgets.button(s, CAT_Y, CAT_X, CAT_W, Widgets.Button.of(Widgets.Tone.VERDE, CAT_H), Texts.t("gui.colecao.equipar-colecao"),
-                p.click(player -> p.actions.equipCollection(player, p.state, open)), p.hint("equipar-colecao"));
-        List<String> ids = List.copyOf(p.snap.collections().keySet());
-        int pages = Math.max(1, (ids.size() + CAT_PER_PAGE - 1) / CAT_PER_PAGE);
-        int page = Math.min(p.state.categoryPage(), pages - 1);
-        for (int i = 0; i < CAT_PER_PAGE && page * CAT_PER_PAGE + i < ids.size(); i++) {
-            String id = ids.get(page * CAT_PER_PAGE + i);
-            String name = p.snap.collections().get(id);
-            boolean on = id.equals(open);
-            Widgets.tabs(s, CAT_Y + CAT_STEP * (1 + i), CAT_X, List.of(new Widgets.Tab(TextWidth.fit(name, CAT_W - 6, false), null, null,
-                    CAT_W, on, on ? null : p.go(p.state.withCollection(id)), on ? null : p.hint("colecao-item", name))), CAT_H, 0);
-        }
-        if (pages > 1) {
-            Pages.pager(p, CAT_Y + CAT_STEP * (1 + CAT_PER_PAGE), CAT_X + 6, CAT_W - 12, page + 1, pages,
-                    p.state.withCategoryPage(page - 1), p.state.withCategoryPage(page + 1));
         }
     }
 
@@ -170,29 +131,13 @@ final class CollectionPage {
         // the filter row; the answer to the last action takes its place (two rows, whole words)
         int pagerX = CEN_X + CEN_W - 6 - PAGER_W;
         if (!Pages.notice2(p, Pages.TOP + 9, CEN_X + 6, pagerX - 6)) {
-            // with collections there is a third button: less air in each, so the row still ends before the pager
-            boolean selector = !snap.collections().isEmpty();
-            int pad = selector ? 14 : 18;
-            int todos = TextWidth.visible(Texts.t("gui.colecao.todos"), false) + pad;
-            int adq = TextWidth.visible(Texts.t("gui.colecao.adquiridos"), false) + pad;
-            List<Widgets.Tab> filters = new ArrayList<>(List.of(
+            int todos = TextWidth.visible(Texts.t("gui.colecao.todos"), false) + 18;
+            int adq = TextWidth.visible(Texts.t("gui.colecao.adquiridos"), false) + 18;
+            Widgets.tabs(s, Pages.TOP + 9, CEN_X + 6, List.of(
                     new Widgets.Tab(Texts.t("gui.colecao.todos"), null, null, todos, !st.onlyOwned(), st.onlyOwned() ? p.go(st.withOnlyOwned(false)) : null,
                             st.onlyOwned() ? p.hint("filtro-todos") : null),
                     new Widgets.Tab(Texts.t("gui.colecao.adquiridos"), null, null, adq, st.onlyOwned(), st.onlyOwned() ? null : p.go(st.withOnlyOwned(true)),
-                            st.onlyOwned() ? null : p.hint("filtro-adquiridos"))));
-            if (selector) {
-                boolean on = st.collection() != null;
-                String text = Texts.t("gui.colecao.colecoes");
-                filters.add(new Widgets.Tab(text, null, null, TextWidth.visible(text, false) + pad, on,
-                        p.go(st.withCollection(on ? null : snap.collections().keySet().iterator().next())),
-                        p.hint(on ? "sair-colecoes" : "colecoes")));
-            }
-            Widgets.tabs(s, Pages.TOP + 9, CEN_X + 6, filters, 18, selector ? 6 : 9);
-            if (selector && st.collection() != null) {
-                // a selected tab has no click in Widgets: this one is also the way back to the categories
-                s.press(Pages.TOP + 9, CEN_X + 6 + todos + adq + 12, filters.getLast().width(), 18,
-                        p.go(st.withCollection(null)), p.hint("sair-colecoes"));
-            }
+                            st.onlyOwned() ? null : p.hint("filtro-adquiridos"))), 18, 9);
         }
         Pages.pager(p, Pages.TOP + 9, pagerX, PAGER_W, page + 1, pages, st.withPage(page - 1), st.withPage(page + 1));
 
@@ -201,8 +146,7 @@ final class CollectionPage {
             card(p, cards.get(i), COL_X0 + (i % 3) * COL_STEP, ROW_Y[i / 3], sel);
         }
         if (cards.isEmpty()) {
-            String empty = !st.onlyOwned() ? "gui.colecao.vazio"
-                    : st.collection() == null ? "gui.colecao.vazio-adquiridos" : "gui.colecao.vazio-colecao";
+            String empty = st.onlyOwned() ? "gui.colecao.vazio-adquiridos" : "gui.colecao.vazio";
             s.centerAt(171, CEN_X + 4, CEN_X + CEN_W - 4, Texts.t(empty), DIM);
         }
     }

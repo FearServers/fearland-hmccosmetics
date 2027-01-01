@@ -54,9 +54,27 @@ final class Pages {
         return new Sheet(art, W, LINES).limits(LINES, W);
     }
 
+    /** The sheet of {@code state}'s page: Meu visual is the 380-px panel of v3. */
+    static @NotNull Sheet sheet(@NotNull DialogArt art, @NotNull GuiState state) {
+        return v3(state)
+                ? new Sheet(art, VisualPage.W, VisualPage.LINES).limits(VisualPage.LINES, VisualPage.W) : sheet(art);
+    }
+
+    private static boolean v3(GuiState state) {
+        return state.tab() == Tab.VISUAL || state.tab() == Tab.LOJA || state.tab() == Tab.COLECAO;
+    }
+
     /** Draws the page of {@code p.state.tab()} onto the sheet. */
     static void draw(@NotNull Painter p) {
-        boolean detail = p.state.detail() != null && p.state.confirm() == null && (p.state.tab() == Tab.LOJA || p.state.tab() == Tab.COLECAO);
+        if (v3(p.state)) {
+            switch (p.state.tab()) {
+                case LOJA -> ShopPage.draw(p);
+                case COLECAO -> AlbumPage.draw(p);
+                default -> VisualPage.draw(p);
+            }
+            return;
+        }
+        boolean detail = p.state.detail() != null && p.state.confirm() == null && p.state.tab() == Tab.CHAT;
         if (detail) {
             DetailPage.draw(p);
             return;
@@ -67,10 +85,9 @@ final class Pages {
             return;
         }
         switch (p.state.tab()) {
-            case LOJA -> ShopPage.draw(p);
-            case COLECAO -> CollectionPage.draw(p);
+            case VISUAL, LOJA, COLECAO -> { }
+            case CHAT -> CollectionPage.draw(p);
             case PRESETS -> PresetsPage.draw(p);
-            case TOP -> TopPage.draw(p);
         }
     }
 
@@ -88,6 +105,7 @@ final class Pages {
         Sheet s = p.sheet;
         List<Widgets.Tab> tabs = new ArrayList<>();
         for (Tab tab : Tab.values()) {
+            if (tab == Tab.PRESETS && tab != p.state.tab()) continue; // opened by its command
             boolean on = tab == p.state.tab();
             tabs.add(new Widgets.Tab(tab.title(), null, null, tabWidth(tab), on,
                     on ? null : p.go(p.state.withTab(tab)), on ? null : p.hint("aba." + tab.id())));
@@ -104,7 +122,7 @@ final class Pages {
     /** x where the tabs end (a test asserts the balance starts after it). */
     static int tabsEnd() {
         int at = TABS_X;
-        for (Tab tab : Tab.values()) at += tabWidth(tab) + TAB_GAP;
+        for (Tab tab : List.of(Tab.VISUAL, Tab.LOJA, Tab.COLECAO, Tab.CHAT)) at += tabWidth(tab) + TAB_GAP;
         return at - TAB_GAP;
     }
 
@@ -176,11 +194,6 @@ final class Pages {
                 title = Texts.t("gui.confirmar.desbloquear.titulo");
                 lines.add(Texts.t("gui.confirmar.desbloquear.linha", c.slot(), Widgets.cash(c.price())));
                 lines.add(Texts.t("gui.confirmar.pagamento-unico"));
-            }
-            case UNEQUIP_ALL -> {
-                title = Texts.t("gui.confirmar.remover-todos.titulo");
-                lines.add(Texts.t("gui.confirmar.remover-todos.linha"));
-                lines.add(Texts.t("gui.confirmar.remover-todos.posse"));
             }
             default -> {
                 title = Texts.t("gui.confirmar.atualizar.titulo");

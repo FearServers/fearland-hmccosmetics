@@ -57,7 +57,6 @@ class PurchasesTest {
             if (failGrant) throw new StoreException("boom", null);
             return slots.computeIfAbsent(p, k -> new HashSet<>()).add(slot);
         }
-        @Override public @NotNull List<RankRow> totals(@NotNull Collection<String> ids) { return List.of(); }
     }
 
     static class FakeEconomy implements EconomyGateway {

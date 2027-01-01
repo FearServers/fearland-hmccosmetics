@@ -175,11 +175,12 @@
     "v4_g40s_vazio": {"char": "\uE0AA", "advance": 61, "width": 60, "height": 40, "ascent": 7},
     "v4_gq_vazio": {"char": "\uE0AB", "advance": 41, "width": 40, "height": 40, "ascent": 7},
     "v4_gqs_vazio": {"char": "\uE0AC", "advance": 41, "width": 40, "height": 40, "ascent": 7},
-    "v4_visto": {"char": "\uE0AD", "advance": 12, "width": 11, "height": 11, "ascent": 7},
-    "v4_cadeado": {"char": "\uE0AE", "advance": 12, "width": 11, "height": 11, "ascent": 7},
-    "v4_numero": {"char": "\uE0AF", "advance": 14, "width": 13, "height": 11, "ascent": 7},
-    "v4_veu": {"char": "\uE0B0", "advance": 57, "width": 56, "height": 44, "ascent": 7},
-    "v4_traco": {"char": "\uE0B1", "advance": 9, "width": 8, "height": 7, "ascent": 7}
+    "v4_visto": {"char": "\uE0AD", "advance": 12, "width": 11, "height": 17, "ascent": 17},
+    "v4_cadeado": {"char": "\uE0AE", "advance": 12, "width": 11, "height": 17, "ascent": 17},
+    "v4_album": {"char": "\uE0AF", "advance": 91, "width": 90, "height": 48, "ascent": 7},
+    "v4_numero": {"char": "\uE0B0", "advance": 14, "width": 13, "height": 11, "ascent": 7},
+    "v4_veu": {"char": "\uE0B1", "advance": 45, "width": 44, "height": 34, "ascent": 17},
+    "v4_traco": {"char": "\uE0B2", "advance": 9, "width": 8, "height": 7, "ascent": 7}
   },
   "spaces": {
     "-1": "\uE200",

@@ -17,24 +17,11 @@ import java.util.UUID;
  */
 public interface CosmeticStore {
 
-    /** One player's aggregate for the ranking. */
-    record RankRow(@NotNull UUID uuid, @NotNull String name, int total, @NotNull Instant reachedAt) {}
-
     /** Thrown when the database fails. */
     final class StoreException extends RuntimeException {
         public StoreException(String message, Throwable cause) {
             super(message, cause);
         }
-    }
-
-    /** What the dialog knows of a player for their head: the ranking name and the last texture seen (both may be absent). */
-    record SavedPlayer(@org.jetbrains.annotations.Nullable String name, @org.jetbrains.annotations.Nullable String url, boolean slim) {}
-
-    /** Remembers the texture the player wears now. */
-    default void saveSkin(@NotNull UUID player, @NotNull String url, boolean slim) {}
-
-    default @NotNull java.util.Optional<SavedPlayer> savedPlayer(@NotNull UUID player) {
-        return java.util.Optional.empty();
     }
 
     /** False when no PostgreSQL pool is configured: nothing can be read or written. */
@@ -74,12 +61,6 @@ public interface CosmeticStore {
 
     /** True if the slot was newly unlocked. */
     boolean unlockSlot(@NotNull UUID player, int slot);
-
-    /**
-     * One row per player with at least one owned row of {@code catalogIds} (real rows only: free cosmetics without a
-     * row and ids no longer in the catalog do not count), unordered.
-     */
-    @NotNull List<RankRow> totals(@NotNull java.util.Collection<String> catalogIds);
 
     /** The player's effect preferences, or empty when never changed (the defaults). */
     default @NotNull java.util.Optional<com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs.Prefs> settings(@NotNull UUID player) {

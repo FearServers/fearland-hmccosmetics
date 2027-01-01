@@ -66,8 +66,4 @@ public final class NoStore implements CosmeticStore {
         throw off();
     }
 
-    @Override
-    public @NotNull List<RankRow> totals(@NotNull java.util.Collection<String> catalogIds) {
-        throw off();
-    }
 }

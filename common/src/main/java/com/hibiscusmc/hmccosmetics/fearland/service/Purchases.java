@@ -35,7 +35,7 @@ public final class Purchases {
     private final Set<UUID> busy = ConcurrentHashMap.newKeySet();
 
     /**
-     * @param purchased called after a successful purchase (invalidates the ranking cache)
+     * @param purchased called after a successful purchase (nothing listens in the plugin)
      */
     public Purchases(@NotNull Supplier<CosmeticStore> store, @NotNull EconomyGateway economy, @NotNull Ownership ownership,
                      @NotNull Logger log, @NotNull Runnable purchased) {
