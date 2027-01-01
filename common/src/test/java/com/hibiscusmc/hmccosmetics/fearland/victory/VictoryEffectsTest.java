@@ -23,6 +23,18 @@ class VictoryEffectsTest {
     }
 
     @Test
+    void aSecondWinPutsTheItemBackBeforeReplacingIt() {
+        var winner = java.util.UUID.randomUUID();
+        var restored = new java.util.ArrayList<String>();
+        VictoryEffects.hold(winner, () -> restored.add("first"));
+        VictoryEffects.hold(winner, () -> restored.add("second"));
+        assertEquals(java.util.List.of("first"), restored);
+        VictoryEffects.release(winner);
+        VictoryEffects.release(winner);
+        assertEquals(java.util.List.of("first", "second"), restored);
+    }
+
+    @Test
     void aFightOrAPreviewKeepsTheActionBar() {
         assertTrue(VictoryEffects.reads(false, false));
         assertFalse(VictoryEffects.reads(true, false));

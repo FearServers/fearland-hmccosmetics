@@ -17,7 +17,8 @@ dependencies {
     compileOnly(libs.placeholderapi)
     // FearLand economy (Services, EconomyApi). The jars are installed in ~/.m2 by fearland-api; the server provides them at runtime.
     compileOnly("br.fearland:core:1.3.0")
-    testImplementation("br.fearland:core:1.3.0")
+    testImplementation("br.fearland:core:1.3.0") // the shared Rarity
+    testImplementation("io.zonky.test:embedded-postgres:2.0.7")
     // -Pfearland.api.dir=<fearland-api worktree> compiles and tests against the API of a branch that changes it together with this plugin.
     val apiDir = findProperty("fearland.api.dir")
     if (apiDir != null) {

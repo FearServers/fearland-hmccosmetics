@@ -8,6 +8,7 @@ import com.hibiscusmc.hmccosmetics.fearland.FearlandCosmetic;
 import com.hibiscusmc.hmccosmetics.fearland.effect.EffectCatalog;
 import com.hibiscusmc.hmccosmetics.fearland.effect.EffectMaterials;
 import com.hibiscusmc.hmccosmetics.fearland.effect.PlayerGate;
+import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -28,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * VICTORY_EFFECT, played when a game says who won: the cosmetic's sequence where the winner stands, and optionally
@@ -42,33 +44,42 @@ public final class VictoryEffects {
     /** The winner's current run: a new one, quitting or moving away drops the delayed steps of the old one. */
     private static final Map<UUID, Integer> RUNS = new HashMap<>();
     private static int next;
+    /** Puts the real item back for whoever was shown the fake one. */
+    private static final Map<UUID, Runnable> CUPS = new HashMap<>();
 
     private VictoryEffects() {
     }
 
     public static void play(@NotNull Plugin plugin, @NotNull Player winner, @NotNull Collection<? extends Player> viewers) {
+        UUID id = winner.getUniqueId();
+        release(id); // before anything else: a new win must not strand the item of the last one
         FearlandCosmetic cosmetic = PlayerGate.wornForCombat(winner, CosmeticSlot.VICTORY_EFFECT);
         if (cosmetic == null) return;
-        UUID id = winner.getUniqueId();
         int run = ++next;
         RUNS.put(id, run);
         Location at = winner.getLocation();
-        EffectCatalog.sequence(cosmetic).playBehind(plugin, at, winner, () -> current(id, run) && stillThere(winner, at));
+        // One audience for the effect, the item and the line: who the game names, if they want others' effects.
+        List<Player> audience = Stream.concat(Stream.of(winner), viewers.stream()).distinct()
+            .filter(viewer -> (viewer == winner || viewer.canSee(winner)) && ViewerPrefs.sees(viewer, id, 0))
+            .map(Player.class::cast).toList();
+        EffectCatalog.sequence(cosmetic).playFor(plugin, at, winner, audience, () -> current(id, run) && stillThere(winner, at));
 
         if (cosmetic.node("winner", "jump").getBoolean(false) && winner.isOnGround() && !winner.isInsideVehicle()) {
             winner.setVelocity(new Vector(0, 0.42, 0));
         }
-        List<Player> others = viewers.stream().filter(viewer -> viewer != winner && viewer.canSee(winner))
-            .map(Player.class::cast).toList();
+        List<Player> others = audience.stream().filter(viewer -> viewer != winner).toList();
         String hand = cosmetic.node("winner", "hand").getString();
         ItemStack held = hand == null ? null : EffectMaterials.item(hand);
         if (held != null) {
             others.forEach(viewer -> viewer.sendEquipmentChange(winner, EquipmentSlot.HAND, held));
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (!current(id, run) || !winner.isOnline()) return; // a newer run restores it; gone has nothing to restore
+            hold(id, () -> {
+                if (!winner.isOnline()) return; // gone has nothing to restore
                 ItemStack real = winner.getInventory().getItemInMainHand();
                 others.stream().filter(viewer -> viewer.isOnline() && viewer.getWorld() == winner.getWorld())
                     .forEach(viewer -> viewer.sendEquipmentChange(winner, EquipmentSlot.HAND, real));
+            });
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (current(id, run)) release(id);
             }, TICKS);
         }
         Component line = line(winner.getName(), cosmetic.node("rarity").getString(), name(cosmetic));
@@ -79,8 +90,19 @@ public final class VictoryEffects {
         }
     }
 
+    static void hold(UUID winner, Runnable restore) {
+        release(winner);
+        CUPS.put(winner, restore);
+    }
+
+    static void release(UUID winner) {
+        Runnable restore = CUPS.remove(winner);
+        if (restore != null) restore.run();
+    }
+
     public static void forget(@NotNull UUID winner) {
         RUNS.remove(winner);
+        CUPS.remove(winner);
     }
 
     static boolean current(UUID winner, int run) {

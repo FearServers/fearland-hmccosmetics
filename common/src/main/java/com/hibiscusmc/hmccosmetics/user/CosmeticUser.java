@@ -399,7 +399,7 @@ public class CosmeticUser implements CosmeticHolder {
 
     public ItemStack getUserCosmeticItem(@NotNull Cosmetic cosmetic) {
         ItemStack item = null;
-        if (!hiddenReason.isEmpty() || com.hibiscusmc.hmccosmetics.fearland.situation.Situations.hides(uniqueId, cosmetic.getSlot())) {
+        if (!hiddenReason.isEmpty() || situationHides(cosmetic.getSlot())) {
             if (cosmetic instanceof CosmeticBackpackType || cosmetic instanceof CosmeticBalloonType) return new ItemStack(Material.AIR);
             return getPlayer().getInventory().getItem(HMCCInventoryUtils.getEquipmentSlot(cosmetic.getSlot()));
         }

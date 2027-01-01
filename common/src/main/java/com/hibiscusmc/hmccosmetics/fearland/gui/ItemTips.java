@@ -9,7 +9,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.Origin;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
-import com.hibiscusmc.hmccosmetics.fearland.model.Rarity;
+import br.fearland.core.rarity.Rarity;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -56,7 +56,7 @@ final class ItemTips implements Tips {
             String id = samples.thumbId(e.id());
             icon = new TooltipCard.Glyph(samples.pieces(id).glyph(id, ICON_SHIFT, NamedTextColor.WHITE), samples.pieces(id).advance(id));
         }
-        return new TooltipCard(e.name(), TextColor.color(e.rarity().color()), icon,
+        return new TooltipCard(e.name(), TextColor.fromHexString(e.rarity().color()), icon,
                 art.glyph(tag, 0, NamedTextColor.WHITE), rows(card, snap),
                 selected ? null : Texts.t("gui.dica-item.selecionar"));
     }

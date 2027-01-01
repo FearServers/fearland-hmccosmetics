@@ -7,7 +7,7 @@ import com.hibiscusmc.hmccosmetics.fearland.model.Origin;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
-import com.hibiscusmc.hmccosmetics.fearland.model.Rarity;
+import br.fearland.core.rarity.Rarity;
 import com.hibiscusmc.hmccosmetics.fearland.model.RankEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
