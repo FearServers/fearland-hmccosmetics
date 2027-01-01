@@ -66,8 +66,6 @@ final class Painter {
     final Snapshot snap;
     final GuiState state;
     final UUID owner;
-    /** The skins the portraits are drawn from (the API's cache); null for a player whose skin is not ready: the page draws the neutral one. */
-    final java.util.function.Function<UUID, br.fearland.paper.dialog.PlayerSkins.Skin> skins;
 
     /** Pieces this client can show turning; none for an old client. */
     java.util.function.Predicate<String> turns = id -> false;
@@ -78,13 +76,6 @@ final class Painter {
 
     Painter(@NotNull Sheet sheet, @NotNull SampleArt samples, @NotNull Tips tips, @NotNull Actions actions,
             @NotNull Snapshot snap, @NotNull GuiState state, @NotNull UUID owner) {
-        this(sheet, samples, tips, actions, snap, state, owner, uuid -> null);
-    }
-
-    Painter(@NotNull Sheet sheet, @NotNull SampleArt samples, @NotNull Tips tips, @NotNull Actions actions,
-            @NotNull Snapshot snap, @NotNull GuiState state, @NotNull UUID owner,
-            @NotNull java.util.function.Function<UUID, br.fearland.paper.dialog.PlayerSkins.Skin> skins) {
-        this.skins = skins;
         this.sheet = sheet;
         this.samples = samples;
         this.tips = tips;

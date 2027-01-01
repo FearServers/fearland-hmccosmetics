@@ -1,28 +1,27 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
-import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * What one open /cosmeticos dialog is showing. Immutable: every click builds the next state and redraws from the
- * backend. {@code ranking} is the Top's data fetched when the tab was opened (navigating the list does not refetch).
+ * backend.
  */
 public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onlyOwned, int page,
-                       @Nullable String selected, int shopIndex, int presetSlot, int topStart,
-                       @Nullable Ranking ranking, boolean rankingLoaded, @Nullable Notice notice,
-                       @Nullable Confirm confirm, @Nullable String detail, boolean equipped, int equippedPage, int categoryPage,
+                       @Nullable String selected, int shopIndex, int presetSlot, 
+                       @Nullable Notice notice,
+                       @Nullable Confirm confirm, @Nullable String detail, boolean equipped, int categoryPage,
                        @Nullable String collection, @Nullable String tagRank,
                        @Nullable Category place) {
 
-    /** The four pages, in the order of the tabs (CDR-01). */
+    /** The pages: Meu visual, Loja and Coleção in the tabs; Chat by its button; Presets by command. */
     public enum Tab {
         VISUAL("visual"),
         LOJA("loja"),
         COLECAO("colecao"),
-        PRESETS("presets"),
-        TOP("top");
+        CHAT("chat"),
+        PRESETS("presets");
 
         private final String id;
 
@@ -52,7 +51,11 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
     public record Notice(@NotNull String text, boolean good) {}
 
     public static @NotNull GuiState of(@NotNull Tab tab) {
-        return new GuiState(tab, Category.CHAPEU, false, 0, null, 0, 0, 0, null, false, null, null, null, false, 0, 0, null, null, null);
+        return new GuiState(tab, home(tab), false, 0, null, 0, 0, null, null, null, false, 0, null, null, null);
+    }
+
+    private static Category home(Tab tab) {
+        return tab == Tab.CHAT ? Category.CORES_CHAT : Category.CHAPEU;
     }
 
     /** A copy to change one thing at a time; every wither below says what it resets. */
@@ -61,16 +64,16 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
     }
 
     private static final class Mut {
-        Tab tab; Category category; boolean onlyOwned; int page; String selected; int shopIndex; int presetSlot; int topStart;
-        Ranking ranking; boolean rankingLoaded; Notice notice; Confirm confirm; String detail; boolean equipped; int equippedPage; int categoryPage; String collection;
+        Tab tab; Category category; boolean onlyOwned; int page; String selected; int shopIndex; int presetSlot;
+        Notice notice; Confirm confirm; String detail; boolean equipped; int categoryPage; String collection;
 
         String tagRank;
         Category place;
 
         Mut(GuiState s) {
             tab = s.tab; category = s.category; onlyOwned = s.onlyOwned; page = s.page; selected = s.selected; shopIndex = s.shopIndex;
-            presetSlot = s.presetSlot; topStart = s.topStart; ranking = s.ranking; rankingLoaded = s.rankingLoaded; notice = s.notice;
-            confirm = s.confirm; detail = s.detail; equipped = s.equipped; equippedPage = s.equippedPage; categoryPage = s.categoryPage;
+            presetSlot = s.presetSlot; notice = s.notice;
+            confirm = s.confirm; detail = s.detail; equipped = s.equipped; categoryPage = s.categoryPage;
             collection = s.collection;
             tagRank = s.tagRank;
             place = s.place;
@@ -78,8 +81,8 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
 
         /** Every move clears the answer and the question unless it is the move that sets them. */
         GuiState build() {
-            return new GuiState(tab, category, onlyOwned, page, selected, shopIndex, presetSlot, topStart, ranking, rankingLoaded,
-                    notice, confirm, detail, equipped, equippedPage, categoryPage, collection, tagRank, place);
+            return new GuiState(tab, category, onlyOwned, page, selected, shopIndex, presetSlot,
+                    notice, confirm, detail, equipped, categoryPage, collection, tagRank, place);
         }
 
         Mut clean() {
@@ -89,10 +92,10 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
         }
     }
 
-    /** Another tab: page, Top and the Ver mais / Equipados views start over. */
+    /** Another tab: everything that was open closes. */
     public @NotNull GuiState withTab(@NotNull Tab next) {
         Mut m = mut().clean();
-        m.tab = next; m.page = 0; m.topStart = 0; m.ranking = null; m.rankingLoaded = false; m.detail = null; m.equipped = false; m.equippedPage = 0; m.place = null;
+        m.tab = next; m.category = home(next); m.page = 0; m.selected = null; m.detail = null; m.equipped = false; m.place = null; m.collection = null;
         return m.build();
     }
 
@@ -157,18 +160,6 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
         return m.build();
     }
 
-    public @NotNull GuiState withTopStart(int next) {
-        Mut m = mut().clean();
-        m.topStart = Math.max(0, next);
-        return m.build();
-    }
-
-    public @NotNull GuiState withRanking(@Nullable Ranking next) {
-        Mut m = mut();
-        m.ranking = next; m.rankingLoaded = true; m.confirm = null;
-        return m.build();
-    }
-
     public @NotNull GuiState withNotice(@Nullable Notice next) {
         Mut m = mut();
         m.notice = next; m.confirm = null;
@@ -192,16 +183,10 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
         return m.build();
     }
 
-    /** The Equipados view of the Colecao (CDR-21), or the categories again. */
+    /** "Meu visual": the Extras list, or the places again. */
     public @NotNull GuiState withEquipped(boolean on) {
         Mut m = mut().clean();
-        m.equipped = on; m.equippedPage = 0; m.detail = null;
-        return m.build();
-    }
-
-    public @NotNull GuiState withEquippedPage(int next) {
-        Mut m = mut().clean();
-        m.equippedPage = Math.max(0, next);
+        m.equipped = on; m.detail = null;
         return m.build();
     }
 

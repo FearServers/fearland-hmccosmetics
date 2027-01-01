@@ -59,7 +59,6 @@ class ShowcaseAdminTest {
         @Override public void savePreset(@NotNull UUID p, int slot, @NotNull List<String> ids) { }
         @Override public @NotNull Set<Integer> unlockedSlots(@NotNull UUID p) { return Set.of(); }
         @Override public boolean unlockSlot(@NotNull UUID p, int slot) { return true; }
-        @Override public @NotNull List<RankRow> totals(@NotNull Collection<String> ids) { return List.of(); }
     }
 
     final AtomicReference<Instant> clock = new AtomicReference<>(EPOCH.plus(Duration.ofDays(10).plusHours(3)));

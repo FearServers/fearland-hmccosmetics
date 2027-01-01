@@ -19,14 +19,12 @@ import com.hibiscusmc.hmccosmetics.fearland.model.EquipResult;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
-import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import com.hibiscusmc.hmccosmetics.fearland.model.Group;
 import com.hibiscusmc.hmccosmetics.fearland.preview.ChatPreview;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService;
 import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore;
-import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore.RankRow;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUsers;
 import me.lojosho.shaded.configurate.ConfigurationNode;
@@ -64,7 +62,6 @@ import java.util.logging.Logger;
  */
 public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGate.Delegate {
 
-    private static final long RANKING_TTL_MS = 60_000;
 
     private final Plugin plugin;
     private final Logger log;
@@ -84,10 +81,6 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private volatile Supplier<ShowcaseSchedule> schedule = () -> null;
     private volatile ShowcaseSchedule showcaseSchedule;
 
-    private volatile List<RankRow> rankingRows;
-    private volatile long rankingAt;
-    private volatile int rankingGeneration;
-    private CompletableFuture<List<RankRow>> rankingInFlight;
 
     public CosmeticsServiceImpl(@NotNull Plugin plugin, @NotNull Supplier<CosmeticStore> store, @NotNull EconomyGateway economy,
                                 @NotNull ExecutorService executor, @NotNull ExecutorService purchaseExecutor,
@@ -99,7 +92,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         this.executor = executor;
         this.purchaseExecutor = purchaseExecutor;
         this.clock = clock;
-        this.purchases = new Purchases(store, economy, ownership, log, this::invalidateRanking);
+        this.purchases = new Purchases(store, economy, ownership, log, () -> { });
         this.admin = new ShowcaseAdminService(store, executor, clock, this::scheduleNow,
             id -> entry(id).map(CatalogEntry::showcased).orElse(false), log);
     }
@@ -128,7 +121,6 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public void reload() {
         catalog = null;
         showcaseSchedule = null;
-        invalidateRanking(); // the Top counts the ids of the catalog
     }
 
     public void quit(@NotNull UUID uuid) {
@@ -590,47 +582,6 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
                 "<#e22c27>Perdeste o acesso total.</#e22c27> <#cbd1d7>Foi removido: " + String.join(", ",
                     removed.stream().map(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()::escapeTags).toList()) + "</#cbd1d7>"));
         }
-    }
-
-    // ---- ranking
-
-    private void invalidateRanking() {
-        synchronized (this) {
-            rankingGeneration++;
-            rankingRows = null;
-            rankingInFlight = null; // a query started before the purchase must not answer the next request
-        }
-    }
-
-    @Override
-    public @NotNull CompletableFuture<Ranking> ranking(@NotNull UUID viewer) {
-        return sortedRows().handle((rows, error) -> {
-            if (error != null) {
-                log.log(Level.WARNING, "Ranking unavailable: " + error.getMessage());
-                return new Ranking(List.of(), null, 0, clock.get());
-            }
-            return RankingBuilder.build(rows, viewer, clock.get());
-        });
-    }
-
-    private synchronized CompletableFuture<List<RankRow>> sortedRows() {
-        List<RankRow> cached = rankingRows;
-        if (cached != null && System.currentTimeMillis() - rankingAt < RANKING_TTL_MS) return CompletableFuture.completedFuture(cached);
-        if (rankingInFlight != null) return rankingInFlight;
-        int generation = rankingGeneration;
-        List<String> ids = current().all().stream().map(CatalogEntry::id).toList(); // only cosmetics of today's catalog count
-        CompletableFuture<List<RankRow>> future = CompletableFuture.supplyAsync(() -> RankingBuilder.sorted(store.get().totals(ids)), executor);
-        rankingInFlight = future;
-        future.whenComplete((rows, error) -> {
-            synchronized (this) {
-                if (rankingInFlight == future) rankingInFlight = null;
-                if (error == null && generation == rankingGeneration) {
-                    rankingRows = rows;
-                    rankingAt = System.currentTimeMillis();
-                }
-            }
-        });
-        return future;
     }
 
     // ---- preview

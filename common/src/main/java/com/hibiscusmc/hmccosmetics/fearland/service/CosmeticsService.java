@@ -6,7 +6,6 @@ import com.hibiscusmc.hmccosmetics.fearland.model.EquipResult;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
 import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
-import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -116,9 +115,6 @@ public interface CosmeticsService {
 
     /** Applies the saved cosmetics the player still owns and may use; returns how many were equipped. */
     @NotNull CompletableFuture<Integer> applyPreset(@NotNull Player player, int slot);
-
-    // Top
-    @NotNull CompletableFuture<Ranking> ranking(@NotNull UUID viewer);
 
     // Preview
     /** Starts the in-world NPC preview (physical) or sends the formatted chat sample (chat categories). */

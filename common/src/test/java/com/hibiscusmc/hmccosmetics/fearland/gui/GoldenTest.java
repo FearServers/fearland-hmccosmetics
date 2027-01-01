@@ -6,7 +6,6 @@ import br.fearland.paper.dialog.DialogArt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
-import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -64,11 +63,11 @@ class GoldenTest {
         MessageDigest sha = MessageDigest.getInstance("SHA-256");
         record Case(String name, GuiState state) {}
         List<Case> cases = new ArrayList<>();
-        for (Category c : Category.values()) {
+        for (Category c : CollectionPage.CATEGORIES) {
             for (boolean only : new boolean[]{false, true}) {
                 for (int page = 0; page < 3; page++) {
-                    cases.add(new Case("col " + c + " only=" + only + " p=" + page,
-                            GuiState.of(GuiState.Tab.COLECAO).withCategory(c).withOnlyOwned(only).withPage(page)));
+                    cases.add(new Case("chat " + c + " only=" + only + " p=" + page,
+                            GuiState.of(GuiState.Tab.CHAT).withCategory(c).withOnlyOwned(only).withPage(page)));
                 }
             }
         }
@@ -77,13 +76,6 @@ class GoldenTest {
         cases.add(new Case("confirm buy", GuiState.of(GuiState.Tab.LOJA).withConfirm(Confirm.buy("chapeu_0", "Acessórios 0", 500))));
         cases.add(new Case("confirm unlock", GuiState.of(GuiState.Tab.PRESETS).withConfirm(Confirm.unlock(3, 5000))));
         cases.add(new Case("confirm update", GuiState.of(GuiState.Tab.PRESETS).withConfirm(Confirm.update(1))));
-        for (int rank : new int[]{1, 8, 11, 75, 150}) {
-            Ranking r = FakeCosmetics.ranking(150, rank);
-            for (int start : new int[]{0, 5, TopModel.ownPage(r)}) {
-                cases.add(new Case("top #" + rank + " s=" + start,
-                        GuiState.of(GuiState.Tab.TOP).withTopStart(start).withRanking(r)));
-            }
-        }
         for (Case c : cases) {
             String f = fingerprint(body(fake, c.state()));
             out.add(c.name() + " " + HexFormat.of().formatHex(sha.digest(f.getBytes(StandardCharsets.UTF_8))));

@@ -9,7 +9,6 @@ import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
 import br.fearland.core.rarity.Rarity;
 import com.hibiscusmc.hmccosmetics.fearland.model.RankEntry;
-import com.hibiscusmc.hmccosmetics.fearland.model.Ranking;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsService;
 import net.kyori.adventure.text.Component;
@@ -181,11 +180,6 @@ final class FakeCosmetics implements CosmeticsService {
     }
 
     @Override
-    public @NotNull CompletableFuture<Ranking> ranking(@NotNull UUID viewer) {
-        return CompletableFuture.completedFuture(ranking(150, 8));
-    }
-
-    @Override
     public boolean preview(@NotNull Player player, @NotNull String cosmeticId) {
         return true;
     }
@@ -196,18 +190,4 @@ final class FakeCosmetics implements CosmeticsService {
                 .append(Component.text("olá a todos, este é um exemplo bastante comprido de chat", NamedTextColor.AQUA)));
     }
 
-    /** A ranking of {@code size} entries (at most 150 kept) and a viewer at {@code viewerRank}, past the list if above 150. */
-    static Ranking ranking(int size, int viewerRank) {
-        List<RankEntry> top = new ArrayList<>();
-        UUID viewerId = UUID.nameUUIDFromBytes(("viewer").getBytes());
-        RankEntry viewer = null;
-        for (int rank = 1; rank <= Math.min(size, Ranking.SIZE); rank++) {
-            UUID id = rank == viewerRank ? viewerId : UUID.nameUUIDFromBytes(("p" + rank).getBytes());
-            RankEntry e = new RankEntry(rank, id, rank % 7 == 0 ? FakeCosmetics.LONG : "Jogador" + rank, 200 - rank);
-            top.add(e);
-            if (rank == viewerRank) viewer = e;
-        }
-        if (viewerRank > Ranking.SIZE) viewer = new RankEntry(viewerRank, viewerId, "Eu", 3);
-        return new Ranking(top, viewer, Math.max(size, viewerRank), Instant.parse("2026-12-05T12:00:00Z"));
-    }
 }

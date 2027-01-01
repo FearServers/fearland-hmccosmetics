@@ -41,7 +41,7 @@ final class VisualPage {
     static final int OFF_Y = 153;
 
     /** The places of "Meu visual", in the order they are drawn; one without pieces in the catalog is left out. */
-    static final List<Category> PLACES = List.of(Category.CHAPEU, Category.MOCHILA, Category.BALOES, Category.KILL);
+    static final List<Category> PLACES = List.of(Category.CHAPEU, Category.MOCHILA, Category.BALOES, Category.KILL, Category.VITORIA);
     /** What goes under "Extras" (CMN-04). */
     static final List<Category> EXTRAS = List.of(Category.MAO, Category.PLANADORES, Category.AURAS, Category.RASTROS,
             Category.SALTOS, Category.MORTE, Category.ENTRADA, Category.SAIDA);
@@ -74,6 +74,9 @@ final class VisualPage {
             out.add(new Widgets.Tab(tabs[i].title(), null, null, widths[i], on, on ? null : p.go(p.state.withTab(tabs[i])), null));
         }
         Widgets.tabs(s, 0, 0, out, 18, 2);
+        // tags and chat colour, until /tag exists
+        Widgets.button(s, 0, 166, 36, Widgets.Button.of(Widgets.Tone.NEUTRO, 18), Texts.t("gui.abas.chat.titulo"),
+                p.go(p.state.withTab(GuiState.Tab.CHAT)), p.hint("aba.chat"));
         long amount = p.snap.balance();
         int w = Widgets.balance(s, 1, W - 1, amount);
         s.hit(0, W - 1 - w, w, 18, p.go(p.state), p.hint("saldo", Widgets.cash(amount), p.snap.symbol()));
@@ -210,7 +213,7 @@ final class VisualPage {
         return Math.max(1, (size + per - 1) / per);
     }
 
-    private static void back(Painter p, String title, GuiState to) {
+    static void back(Painter p, String title, GuiState to) {
         Widgets.button(p.sheet, 27, 236, 20, Widgets.Button.of(Widgets.Tone.NEUTRO, 18), "<", p.go(to), p.hint("voltar"));
         p.sheet.centerAt(32, 258, 330, title, TEXT);
     }

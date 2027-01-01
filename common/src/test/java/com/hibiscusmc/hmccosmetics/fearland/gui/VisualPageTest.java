@@ -84,4 +84,29 @@ class VisualPageTest {
         assertNull(sheet.clickAt(233, 50));
         assertNull(sheet.clickAt(305, 50)); // between the two columns
     }
+
+    @Test
+    void theAlbumShowsEveryPieceOfTheOnlyCollectionAndOpensOne() {
+        FakeCosmetics fake = new FakeCosmetics(2);
+        fake.collections.put("horn", "Horn");
+        fake.states.put("coroa_rei", com.hibiscusmc.hmccosmetics.fearland.model.OwnState.LOCKED);
+        for (int n : new int[]{1, 9, 12, 13, 18, 19, 27, 28}) {
+            var list = fake.catalog.get(com.hibiscusmc.hmccosmetics.fearland.model.Category.CHAPEU);
+            list.clear();
+            fake.catalog.values().forEach(java.util.List::clear);
+            for (int i = 0; i < n; i++) {
+                String id = "horn_" + i;
+                list.add(new com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry(id, com.hibiscusmc.hmccosmetics.fearland.model.Category.CHAPEU,
+                        "Peça " + i, br.fearland.core.rarity.Rarity.LENDARIA, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.CAIXA,
+                        "x", "horn", null));
+                fake.states.put(id, com.hibiscusmc.hmccosmetics.fearland.model.OwnState.values()[i % 2]);
+            }
+            for (int page = 0; page < 2; page++) {
+                var sheet = draw(fake, GuiState.of(GuiState.Tab.COLECAO).withPage(page));
+                assertEquals(java.util.List.of(), sheet.problems(), n + " pieces, page " + page);
+            }
+            var detail = draw(fake, GuiState.of(GuiState.Tab.COLECAO).withCollection("horn").withDetail("horn_0"));
+            assertEquals(java.util.List.of(), detail.problems(), "piece of " + n);
+        }
+    }
 }
