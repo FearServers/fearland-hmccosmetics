@@ -6,6 +6,7 @@ import com.hibiscusmc.hmccosmetics.api.events.PlayerCosmeticPostEquipEvent;
 import com.hibiscusmc.hmccosmetics.api.events.PlayerCosmeticRemoveEvent;
 import com.hibiscusmc.hmccosmetics.api.events.PlayerCosmeticShowEvent;
 import com.hibiscusmc.hmccosmetics.config.Settings;
+import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.fearland.FearlandFeature;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
@@ -17,14 +18,18 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.OptionalDouble;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
@@ -32,6 +37,7 @@ import java.util.logging.Level;
 /**
  * Keeps the UnlimitedNameTags name above the worn hat. UNT's own Nexo measure reads the built pack and finds nothing
  * (renamed models), so we add a hat hook with our measure; UNT takes the highest of all hooks.
+ * UNT asks from its own threads: the hook only reads values published from the server thread.
  * Reflection keeps the third-party jar out of the build: only three methods of its API are used.
  */
 public final class NameAboveHatFeature implements FearlandFeature, Listener {
@@ -39,7 +45,14 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
     /** UNT multiplies a hook's value by this inverse (Advanced.helmetHeightYOffsetMultiplier default, no advanced.yml). */
     private static final double UNT_UNITS_PER_BLOCK = 56;
 
+    private static final long RETRY_MILLIS = 30_000;
+
     private final Map<String, Double> heights = new ConcurrentHashMap<>();
+    /** Hats whose model could not be read, and when to try again. */
+    private final Map<String, Long> unread = new HashMap<>();
+    /** In UNT units, only for players whose name goes up. */
+    private final Map<UUID, Double> published = new ConcurrentHashMap<>();
+    private BukkitTask task;
     private Plugin plugin;
     private Object api;
     private Object hook;
@@ -59,13 +72,16 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
             Class<?> hookType = Class.forName("org.alexdev.unlimitednametags.hook.hat.HatHook", true, loader);
             api = apiType.getMethod("getInstance").invoke(null);
             hook = Proxy.newProxyInstance(loader, new Class<?>[]{hookType}, (proxy, method, args) -> switch (method.getName()) {
-                case "getHigh" -> height((UUID) args[0]);
+                case "getHigh" -> published.getOrDefault((UUID) args[0], 0.0);
                 case "equals" -> proxy == args[0];
                 case "hashCode" -> System.identityHashCode(proxy);
                 default -> "FearLandHatHook";
             });
             apiType.getMethod("addHatHook", hookType).invoke(api, hook);
             Bukkit.getPluginManager().registerEvents(this, plugin);
+            // Catches what has no event here: join, a Nexo load still running, vanish.
+            task = Bukkit.getScheduler().runTaskTimer(plugin, () -> Bukkit.getOnlinePlayers()
+                    .forEach(player -> publish(player.getUniqueId())), 10, 10);
         } catch (ReflectiveOperationException e) {
             api = null;
             plugin.getLogger().log(Level.WARNING, "UnlimitedNameTags changed its API: names are not raised above hats", e);
@@ -75,6 +91,8 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
     @Override
     public void stop() {
         HandlerList.unregisterAll(this);
+        if (task != null) task.cancel();
+        published.clear();
         if (api == null) return;
         try {
             api.getClass().getMethod("removeHatHook", hook.getClass().getInterfaces()[0]).invoke(api, hook);
@@ -87,27 +105,50 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
     @Override
     public void reload() {
         heights.clear();
+        unread.clear();
+    }
+
+    /** Server thread: measures and, when it changed, publishes and redraws the name. */
+    private void publish(UUID playerId) {
+        if (api == null) return;
+        double units = measure(playerId);
+        Double before = units > 0 ? published.put(playerId, units) : published.remove(playerId);
+        if (units == (before == null ? 0 : before)) return;
+        try {
+            api.getClass().getMethod("forceRefresh", UUID.class).invoke(api, playerId);
+        } catch (ReflectiveOperationException e) {
+            plugin.getLogger().log(Level.WARNING, "Could not refresh the name tag", e);
+        }
     }
 
     /** In UNT units; 0 leaves the name where it was. */
-    private double height(UUID playerId) {
+    private double measure(UUID playerId) {
         CosmeticUser user = CosmeticUsers.getUser(playerId);
         Player player = Bukkit.getPlayer(playerId);
-        if (user == null || player == null || user.isHidden() || !user.hasCosmeticInSlot(CosmeticSlot.HELMET)) return 0;
+        if (user == null || player == null || user.isHidden()) return 0;
+        Cosmetic hat = user.getCosmetic(CosmeticSlot.HELMET);
+        if (hat == null) return 0;
         // A real helmet in a require-empty slot is what others see; UNT measures that one itself.
         if (Settings.getSlotOption(EquipmentSlot.HEAD).isRequireEmpty()) {
             ItemStack worn = player.getInventory().getHelmet();
             if (worn != null && !worn.getType().isAir()) return 0;
         }
-        Double blocks = heights.get(user.getCosmetic(CosmeticSlot.HELMET).getId());
+        Double blocks = heights.get(hat.getId());
         if (blocks == null) {
+            if (System.currentTimeMillis() < unread.getOrDefault(hat.getId(), 0L)) return 0;
             ItemStack item = user.getUserCosmeticItem(CosmeticSlot.HELMET);
             var builder = item == null ? null : NexoItems.builderFromItem(item);
             var meta = builder == null ? null : builder.getNexoMeta();
-            if (meta == null || meta.getModel() == null) return 0; // Nexo still loading: ask again next refresh
+            if (meta == null || meta.getModel() == null) return 0; // Nexo still loading: ask again next time
             File pack = new File(plugin.getDataFolder().getParentFile(), "Nexo/pack");
-            blocks = HatHeight.aboveHead(meta.getModel().asString(), key -> ModelSources.read(pack, key));
-            heights.put(user.getCosmetic(CosmeticSlot.HELMET).getId(), blocks);
+            OptionalDouble measured = HatHeight.aboveHead(meta.getModel().asString(), key -> ModelSources.read(pack, key));
+            if (measured.isEmpty()) {
+                unread.put(hat.getId(), System.currentTimeMillis() + RETRY_MILLIS);
+                plugin.getLogger().warning("Hat " + hat.getId() + ": model " + meta.getModel().asString() + " could not be read");
+                return 0;
+            }
+            blocks = measured.getAsDouble();
+            heights.put(hat.getId(), blocks);
         }
         return offset(blocks) * UNT_UNITS_PER_BLOCK;
     }
@@ -145,15 +186,13 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
         if (event.getSlot() == EquipmentSlot.HEAD) refresh(event.getPlayer().getUniqueId());
     }
 
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        published.remove(event.getPlayer().getUniqueId());
+    }
+
     /** Next tick: these events fire before the cosmetic has changed. */
     private void refresh(UUID playerId) {
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (api == null || Bukkit.getPlayer(playerId) == null) return;
-            try {
-                api.getClass().getMethod("forceRefresh", UUID.class).invoke(api, playerId);
-            } catch (ReflectiveOperationException e) {
-                plugin.getLogger().log(Level.WARNING, "Could not refresh the name tag", e);
-            }
-        });
+        Bukkit.getScheduler().runTask(plugin, () -> publish(playerId));
     }
 }
