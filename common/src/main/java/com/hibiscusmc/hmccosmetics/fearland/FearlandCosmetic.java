@@ -20,7 +20,8 @@ public final class FearlandCosmetic extends Cosmetic {
 
     /** True for the slots whose cosmetics are built by this class. */
     public static boolean handles(@NotNull CosmeticSlot slot) {
-        return Category.of(slot) != null && Category.of(slot) != Category.ACESSORIOS && slot != CosmeticSlot.BALLOON;
+        return Category.of(slot) != null && slot != CosmeticSlot.HELMET && slot != CosmeticSlot.BACKPACK
+            && slot != CosmeticSlot.OFFHAND && slot != CosmeticSlot.BALLOON;
     }
 
     /** A child node of this cosmetic's configuration (virtual when absent). */

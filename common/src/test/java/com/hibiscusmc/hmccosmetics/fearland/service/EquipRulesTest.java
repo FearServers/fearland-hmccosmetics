@@ -38,16 +38,18 @@ class EquipRulesTest {
     }
 
     @Test
-    void accessoryRivalsAreTheOtherTwoSlots() {
-        assertEquals(List.of(CosmeticSlot.BACKPACK, CosmeticSlot.OFFHAND), EquipRules.rivals(Category.ACESSORIOS, CosmeticSlot.HELMET));
-        assertEquals(List.of(), EquipRules.rivals(Category.BALOES, CosmeticSlot.BALLOON));
+    void hatBackpackAndHandHaveNoRivals() {
+        for (Category category : List.of(Category.CHAPEU, Category.MOCHILA, Category.MAO)) {
+            assertEquals(List.of(), EquipRules.rivals(category, category.slots().getFirst()));
+            assertEquals("acessorios", category.settingsKey());
+        }
     }
 
     @Test
     void unloadedPlayerOwnsOnlyFreeCosmetics() {
         Ownership ownership = new Ownership();
         UUID player = UUID.randomUUID();
-        CatalogEntry paid = new CatalogEntry("hat", Category.ACESSORIOS, "Chapeu", Rarity.RARA, 500, Origin.LOJA, "");
+        CatalogEntry paid = new CatalogEntry("hat", Category.CHAPEU, "Chapeu", Rarity.RARA, 500, Origin.LOJA, "");
         CatalogEntry free = new CatalogEntry("f", Category.AURAS, "F", Rarity.COMUM, 0, Origin.GRATIS, "");
         assertFalse(ownership.owns(player, paid));
         assertEquals(true, ownership.owns(player, free));

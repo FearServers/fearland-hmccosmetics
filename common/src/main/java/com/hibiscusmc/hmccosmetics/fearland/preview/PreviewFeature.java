@@ -258,7 +258,9 @@ public final class PreviewFeature implements FearlandFeature, Listener {
     static @NotNull String kind(@NotNull CosmeticSlot slot) {
         Category category = Category.of(slot);
         return category == null ? "Cosmético" : switch (category) {
-            case ACESSORIOS -> "Acessório";
+            case CHAPEU -> "Chapéu";
+            case MOCHILA -> "Mochila";
+            case MAO -> "Acessório de mão";
             case BALOES -> "Balão";
             case PLANADORES -> "Planador";
             case AURAS -> "Aura";

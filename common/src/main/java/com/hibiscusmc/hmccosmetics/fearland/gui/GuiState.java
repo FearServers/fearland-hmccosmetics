@@ -50,7 +50,7 @@ public record GuiState(@NotNull Tab tab, @NotNull Category category, boolean onl
     public record Notice(@NotNull String text, boolean good) {}
 
     public static @NotNull GuiState of(@NotNull Tab tab) {
-        return new GuiState(tab, Category.ACESSORIOS, false, 0, null, 0, 0, 0, null, false, null, null, null, false, 0, 0, null, null);
+        return new GuiState(tab, Category.CHAPEU, false, 0, null, 0, 0, 0, null, false, null, null, null, false, 0, 0, null, null);
     }
 
     /** A copy to change one thing at a time; every wither below says what it resets. */
