@@ -145,11 +145,11 @@ final class Painter {
     }
 
     /** The rarity tag ({@code v2_etq_*}, the name baked in, 11 tall) beside a text row at {@code y}, its left at {@code x}. */
-    void rarity(int y, int x, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {
+    void rarity(int y, int x, @NotNull br.fearland.core.rarity.Rarity rarity) {
         sheet.plateAt(y - 1, x, "v2_etq_" + rarity.id()); // drawn 2 px above its own dy: 11 tall around the row
     }
 
-    static int rarityWidth(@NotNull DialogArt art, @NotNull com.hibiscusmc.hmccosmetics.fearland.model.Rarity rarity) {
+    static int rarityWidth(@NotNull DialogArt art, @NotNull br.fearland.core.rarity.Rarity rarity) {
         return art.width("v2_etq_" + rarity.id());
     }
 

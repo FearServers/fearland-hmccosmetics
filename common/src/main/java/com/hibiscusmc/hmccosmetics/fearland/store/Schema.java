@@ -21,6 +21,9 @@ public final class Schema {
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_owned (uuid uuid NOT NULL, cosmetic_id text NOT NULL, source text NOT NULL,"
             + " acquired_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (uuid, cosmetic_id))",
         "CREATE INDEX IF NOT EXISTS fearland_cosmetics_owned_cosmetic ON fearland_cosmetics_owned (cosmetic_id)",
+        // one row per CosmeticGrants operation: asked again, it gets the answer it got
+        "CREATE TABLE IF NOT EXISTS fearland_cosmetics_grants (operation uuid PRIMARY KEY, uuid uuid NOT NULL,"
+            + " cosmetic_id text NOT NULL, result text NOT NULL, at timestamptz NOT NULL DEFAULT now())",
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_presets (uuid uuid NOT NULL, slot integer NOT NULL, cosmetics text NOT NULL,"
             + " updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (uuid, slot))",
         "CREATE TABLE IF NOT EXISTS fearland_cosmetics_preset_slots (uuid uuid NOT NULL, slot integer NOT NULL,"
