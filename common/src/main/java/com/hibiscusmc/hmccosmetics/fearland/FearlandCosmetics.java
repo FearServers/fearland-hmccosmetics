@@ -13,7 +13,6 @@ public final class FearlandCosmetics {
 
     /** Every feature, in start order. Add new features here. */
     private static final List<FearlandFeature> FEATURES = List.of(
-        new com.hibiscusmc.hmccosmetics.fearland.AccessoryRule(),
         new com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsFeature(),
         new com.hibiscusmc.hmccosmetics.fearland.effect.AuraFeature(),
         new com.hibiscusmc.hmccosmetics.fearland.effect.TrailFeature(),

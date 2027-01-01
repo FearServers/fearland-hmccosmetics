@@ -34,7 +34,7 @@ final class EquipRules {
         return null;
     }
 
-    /** The other slots of the category (the accessory has three, only one may be worn). */
+    /** The other slots of the category: only one of them may be worn. */
     static @NotNull List<CosmeticSlot> rivals(@NotNull Category category, @NotNull CosmeticSlot slot) {
         List<CosmeticSlot> out = new ArrayList<>();
         for (CosmeticSlot other : category.slots()) if (other != slot) out.add(other);

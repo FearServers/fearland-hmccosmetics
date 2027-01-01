@@ -246,7 +246,7 @@ class GuiLayoutTest {
             }
         }
         FakeCosmetics none = new FakeCosmetics(0);
-        none.catalog.get(Category.ACESSORIOS).clear();
+        none.catalog.get(Category.CHAPEU).clear();
         for (Category c : Category.values()) assertSound(draw(none, GuiState.of(Tab.COLECAO).withCategory(c)), "empty " + c);
         FakeCosmetics chat = new FakeCosmetics(6);
         chat.ultra = true;
@@ -412,7 +412,7 @@ class GuiLayoutTest {
     @Test
     void everyConfirmationFitsAndHasTwoButtons() {
         FakeCosmetics fake = withProducts(4);
-        for (Confirm c : List.of(Confirm.buy("acessorios_0", "Acessórios 0", 500), Confirm.unlock(3, 5000), Confirm.update(1), Confirm.unequipAll())) {
+        for (Confirm c : List.of(Confirm.buy("chapeu_0", "Acessórios 0", 500), Confirm.unlock(3, 5000), Confirm.update(1), Confirm.unequipAll())) {
             Sheet sheet = draw(fake, GuiState.of(Tab.LOJA).withConfirm(c));
             assertSound(sheet, c.kind().toString());
             String text = plain(sheet);
@@ -450,25 +450,25 @@ class GuiLayoutTest {
         GuiState st = GuiState.of(Tab.COLECAO);
         Recorder rec = new Recorder();
         // EQUIPPED: Remover is unequip, never the toggle that equips again
-        Pages.Action worn = actionOf(fake, st, "acessorios_2", rec);
+        Pages.Action worn = actionOf(fake, st, "chapeu_2", rec);
         assertEquals(Texts.t("gui.acao.remover"), worn.label());
         worn.run().accept(null);
-        assertEquals(List.of("unequip acessorios_2"), rec.calls);
+        assertEquals(List.of("unequip chapeu_2"), rec.calls);
         // OWNED: Equipar
-        Pages.Action owned = actionOf(fake, st, "acessorios_1", rec);
+        Pages.Action owned = actionOf(fake, st, "chapeu_1", rec);
         assertEquals(Texts.t("gui.acao.equipar"), owned.label());
         // LOCKED, sold, no money: Comprar Cash opens the official store (https), without inventing an address
-        Pages.Action cash = actionOf(fake, st, "acessorios_0", rec);
+        Pages.Action cash = actionOf(fake, st, "chapeu_0", rec);
         assertEquals(Texts.t("gui.acao.comprar-cash"), cash.label());
         assertTrue(cash.url() != null && cash.url().startsWith("https://"), cash.url());
         // LOCKED, sold, with money: Comprar, which asks first
         fake.balance = 1_000_000;
-        Pages.Action buy = actionOf(fake, st, "acessorios_0", rec);
+        Pages.Action buy = actionOf(fake, st, "chapeu_0", rec);
         assertEquals(Texts.t("gui.acao.comprar"), buy.label());
         assertTrue(buy.next().confirm() != null);
         // event only: Requisito especial with the condition
-        fake.states.put("acessorios_2", OwnState.LOCKED);
-        Pages.Action event = actionOf(fake, st, "acessorios_2", rec);
+        fake.states.put("chapeu_2", OwnState.LOCKED);
+        Pages.Action event = actionOf(fake, st, "chapeu_2", rec);
         assertEquals(Texts.t("gui.motivo.requisito"), event.label());
         assertTrue(event.hint().contains(com.hibiscusmc.hmccosmetics.fearland.model.Origin.EVENTO.title()), event.hint());
     }
@@ -476,18 +476,18 @@ class GuiLayoutTest {
     @Test
     void verMaisFitsInEveryStateAndVoltarRestoresPageFilterCategoryAndSelection() {
         FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState colecao = GuiState.of(Tab.COLECAO).withCategory(Category.ACESSORIOS).withOnlyOwned(true).withPage(1).withSelected("acessorios_5");
-        GuiState detail = colecao.withDetail("acessorios_5");
+        GuiState colecao = GuiState.of(Tab.COLECAO).withCategory(Category.CHAPEU).withOnlyOwned(true).withPage(1).withSelected("chapeu_5");
+        GuiState detail = colecao.withDetail("chapeu_5");
         GuiState back = detail.withDetail(null);
         assertEquals(colecao, back);
         assertEquals(Tab.COLECAO, back.tab());
-        assertEquals(Category.ACESSORIOS, back.category());
+        assertEquals(Category.CHAPEU, back.category());
         assertTrue(back.onlyOwned());
         assertEquals(1, back.page());
-        assertEquals("acessorios_5", back.selected());
+        assertEquals("chapeu_5", back.selected());
         // same from the Loja
         GuiState loja = GuiState.of(Tab.LOJA).withShopIndex(2);
-        assertEquals(loja, loja.withDetail("acessorios_1").withDetail(null));
+        assertEquals(loja, loja.withDetail("chapeu_1").withDetail(null));
         for (Category c : Category.values()) {
             for (int i = 0; i < 6; i++) {
                 String id = fake.catalog.get(c).get(i).id();
@@ -532,10 +532,10 @@ class GuiLayoutTest {
     @Test
     void unequipIsIdempotentAndNeverEquipsAndRemoverTodosKeepsOwnership() {
         FakeCosmetics fake = new FakeCosmetics(14);
-        assertEquals(OwnState.EQUIPPED, fake.state(null, "acessorios_2"));
-        assertTrue(fake.unequip(null, "acessorios_2"));
-        assertFalse(fake.unequip(null, "acessorios_2"), "the stale second click removes nothing");
-        assertEquals(OwnState.OWNED, fake.state(null, "acessorios_2"), "and it did not equip it again");
+        assertEquals(OwnState.EQUIPPED, fake.state(null, "chapeu_2"));
+        assertTrue(fake.unequip(null, "chapeu_2"));
+        assertFalse(fake.unequip(null, "chapeu_2"), "the stale second click removes nothing");
+        assertEquals(OwnState.OWNED, fake.state(null, "chapeu_2"), "and it did not equip it again");
         int before = fake.equippedEntries(null).size();
         assertEquals(before, fake.unequipAll(null));
         assertEquals(0, fake.unequipAll(null));

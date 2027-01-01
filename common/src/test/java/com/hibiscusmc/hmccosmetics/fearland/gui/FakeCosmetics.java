@@ -71,12 +71,12 @@ final class FakeCosmetics implements CosmeticsService {
             catalog.put(c, list);
         }
         // one with a real sample in the samples charmap
-        CatalogEntry crown = new CatalogEntry("coroa_rei", Category.ACESSORIOS, "Coroa do Rei", Rarity.LENDARIA, 3000, Origin.LOJA, "Uma coroa.");
-        catalog.get(Category.ACESSORIOS).add(0, crown);
+        CatalogEntry crown = new CatalogEntry("coroa_rei", Category.CHAPEU, "Coroa do Rei", Rarity.LENDARIA, 3000, Origin.LOJA, "Uma coroa.");
+        catalog.get(Category.CHAPEU).add(0, crown);
         states.put("coroa_rei", OwnState.OWNED);
         Instant now = Instant.parse("2026-12-05T12:00:00Z");
         List<String> products = new ArrayList<>();
-        for (CatalogEntry e : catalog.get(Category.ACESSORIOS)) if (products.size() < 4) products.add(e.id());
+        for (CatalogEntry e : catalog.get(Category.CHAPEU)) if (products.size() < 4) products.add(e.id());
         showcase = new Showcase(4, now.minus(Duration.ofHours(6)), now.plus(Duration.ofHours(18)), products);
         presets.add(new PresetView(1, "Preset 1", true, true, 0, List.of("coroa_rei", "auras_1", "kill_0")));
         presets.add(new PresetView(2, "Preset 2", true, true, 0, List.of()));
