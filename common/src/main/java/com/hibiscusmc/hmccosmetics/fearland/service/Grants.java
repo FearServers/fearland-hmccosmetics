@@ -54,12 +54,13 @@ final class Grants implements CosmeticGrants {
     @Override
     public @NotNull CompletableFuture<Grant> grant(@NotNull UUID player, @NotNull String id, @NotNull UUID operation) {
         Optional<CatalogEntry> entry = catalog.apply(id);
-        if (entry.isEmpty()) return CompletableFuture.completedFuture(Grant.UNKNOWN);
-        if (entry.get().free()) return CompletableFuture.completedFuture(Grant.ALREADY_OWNED);
         return CompletableFuture.supplyAsync(() -> {
-            boolean ours = store.get().grantOnce(player, id, "grant", operation);
-            ownership.addOwned(player, id);
-            return ours ? Grant.GRANTED : Grant.ALREADY_OWNED;
+            CosmeticStore db = store.get();
+            // an operation that ran answers as it did, whatever the catalog says now
+            Grant result = db.grantResult(operation).orElseGet(() -> entry.isEmpty() ? Grant.UNKNOWN
+                    : db.grantOnce(player, id, entry.get().free(), operation));
+            if (result == Grant.GRANTED) ownership.addOwned(player, id);
+            return result;
         }, executor);
     }
 

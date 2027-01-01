@@ -7,12 +7,11 @@ import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.Origin;
 import com.hibiscusmc.hmccosmetics.fearland.store.JdbcCosmeticStore;
 import com.hibiscusmc.hmccosmetics.fearland.store.Schema;
-import org.junit.jupiter.api.Assumptions;
+import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.Test;
-import org.postgresql.ds.PGSimpleDataSource;
 
 import java.sql.Connection;
-import java.sql.Statement;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,46 +19,56 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** {@code CosmeticGrants} against real PostgreSQL (HMC_TEST_PG_URL, _USER, _PASSWORD; skipped without them). */
+/** {@code CosmeticGrants} and the ownership a load publishes, against an embedded PostgreSQL. */
 class GrantsTest {
+
+    private static CatalogEntry entry(String id, long price, Origin origin) {
+        return new CatalogEntry(id, Category.CHAPEU, id, Rarity.RARA, price, origin, "");
+    }
 
     @Test
     void oneOperationOneAnswerAndNeverTwice() throws Exception {
-        String url = System.getenv("HMC_TEST_PG_URL");
-        Assumptions.assumeTrue(url != null, "HMC_TEST_PG_URL not set");
-        PGSimpleDataSource source = new PGSimpleDataSource();
-        source.setUrl(url);
-        source.setUser(System.getenv("HMC_TEST_PG_USER"));
-        source.setPassword(System.getenv("HMC_TEST_PG_PASSWORD"));
-        String schema = "hmc_grants_" + UUID.randomUUID().toString().replace("-", "");
-        try (Connection c = source.getConnection(); Statement st = c.createStatement()) {
-            st.execute("CREATE SCHEMA " + schema);
-        }
-        source.setCurrentSchema(schema);
-        try (Connection c = source.getConnection()) {
-            Schema.migrate(c);
-            Schema.migrate(c); // every start runs it again
-        }
-        Map<String, CatalogEntry> catalog = Map.of(
-            "hat", new CatalogEntry("hat", Category.CHAPEU, "Chapéu", Rarity.RARA, 500, Origin.LOJA, ""),
-            "free", new CatalogEntry("free", Category.AURAS, "Grátis", Rarity.COMUM, 0, Origin.GRATIS, ""));
-        Grants grants = new Grants(id -> Optional.ofNullable(catalog.get(id)), () -> new JdbcCosmeticStore(source),
-            new Ownership(), Runnable::run, id -> null);
-        UUID player = UUID.randomUUID();
-        UUID first = UUID.randomUUID();
-        try {
+        try (EmbeddedPostgres pg = EmbeddedPostgres.start()) {
+            var source = pg.getPostgresDatabase();
+            try (Connection c = source.getConnection()) {
+                Schema.migrate(c);
+                Schema.migrate(c); // every start runs it again
+            }
+            Map<String, CatalogEntry> catalog = new HashMap<>(Map.of(
+                "hat", entry("hat", 500, Origin.LOJA), "free", entry("free", 0, Origin.GRATIS)));
+            Grants grants = new Grants(id -> Optional.ofNullable(catalog.get(id)), () -> new JdbcCosmeticStore(source),
+                new Ownership(), Runnable::run, id -> null);
+            UUID player = UUID.randomUUID();
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
             assertEquals(Set.of("free"), grants.owned(player, List.of("hat", "free", "gone")).join());
             assertEquals(Grant.GRANTED, grants.grant(player, "hat", first).join());
             assertEquals(Grant.GRANTED, grants.grant(player, "hat", first).join());
-            assertEquals(Grant.ALREADY_OWNED, grants.grant(player, "hat", UUID.randomUUID()).join());
-            assertEquals(Grant.ALREADY_OWNED, grants.grant(player, "free", first).join());
-            assertEquals(Grant.UNKNOWN, grants.grant(player, "gone", first).join());
+            assertEquals(Grant.ALREADY_OWNED, grants.grant(player, "hat", second).join());
+            assertEquals(Grant.ALREADY_OWNED, grants.grant(player, "free", UUID.randomUUID()).join());
+            assertEquals(Grant.UNKNOWN, grants.grant(player, "gone", UUID.randomUUID()).join());
             assertEquals(Set.of("hat", "free"), grants.owned(player, List.of("hat", "free")).join());
-        } finally {
-            try (Connection c = source.getConnection(); Statement st = c.createStatement()) {
-                st.execute("DROP SCHEMA " + schema + " CASCADE");
-            }
+            catalog.clear(); // removed from the catalog: the recorded answers stay
+            assertEquals(Grant.GRANTED, grants.grant(player, "hat", first).join());
+            assertEquals(Grant.ALREADY_OWNED, grants.grant(player, "hat", second).join());
         }
+    }
+
+    @Test
+    void aGrantDuringALoadSurvivesTheOlderSnapshot() {
+        Ownership ownership = new Ownership();
+        UUID player = UUID.randomUUID();
+        CatalogEntry hat = entry("hat", 500, Origin.LOJA);
+        ownership.loading(player);
+        Ownership.Player readBeforeTheGrant = new Ownership.Player(Set.of(), Map.of(), Set.of());
+        ownership.addOwned(player, "hat");
+        ownership.put(player, readBeforeTheGrant);
+        assertTrue(ownership.owns(player, hat));
+        ownership.loading(player); // a later load that reads no row (revoked) is not overridden by the old grant
+        ownership.put(player, new Ownership.Player(Set.of(), Map.of(), Set.of()));
+        assertFalse(ownership.owns(player, hat));
     }
 }

@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.store;
 
+import br.fearland.cosmetics.api.CosmeticGrants;
 import org.jetbrains.annotations.NotNull;
 
 import java.time.Instant;
@@ -44,11 +45,16 @@ public interface CosmeticStore {
     /** Inserts the row; true if it was new ({@code ON CONFLICT DO NOTHING}), false if the player already had it. */
     boolean grant(@NotNull UUID player, @NotNull String cosmeticId, @NotNull String source);
 
+    /** What {@code operation} answered before, if it ran. */
+    default @NotNull java.util.Optional<CosmeticGrants.Grant> grantResult(@NotNull UUID operation) {
+        throw new StoreException("This store cannot grant by operation", null);
+    }
+
     /**
-     * Gives the row once: true when the player's row of this cosmetic was made by {@code operation}, now or on an
-     * earlier try; false when they already had it from anything else.
+     * Runs {@code operation} once, in one transaction: gives the row (unless the cosmetic is free) and records the
+     * answer. An operation that already ran gives its recorded answer and changes nothing.
      */
-    default boolean grantOnce(@NotNull UUID player, @NotNull String cosmeticId, @NotNull String source, @NotNull UUID operation) {
+    default @NotNull CosmeticGrants.Grant grantOnce(@NotNull UUID player, @NotNull String cosmeticId, boolean free, @NotNull UUID operation) {
         throw new StoreException("This store cannot grant by operation", null);
     }
 
