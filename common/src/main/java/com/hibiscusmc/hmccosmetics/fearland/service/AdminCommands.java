@@ -33,7 +33,7 @@ public final class AdminCommands {
     static final String SECONDARY = "#848c94";
     static final String ERROR = "#e22c27";
 
-    static final List<String> SUBCOMMANDS = List.of("reroll", "forcar", "vitrine", "automatico", "status", "recarregar");
+    static final List<String> SUBCOMMANDS = List.of("reroll", "forcar", "vitrine", "automatico", "status", "recarregar", "capsula");
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
 
@@ -41,7 +41,7 @@ public final class AdminCommands {
     }
 
     /** What a command line asks for; {@code INVALID} carries the usage or the reason in {@code error}. */
-    enum Kind { REROLL, FORCE, SET, AUTOMATIC, STATUS, RELOAD, INVALID }
+    enum Kind { REROLL, FORCE, SET, AUTOMATIC, STATUS, RELOAD, CAPSULE, INVALID }
 
     record Parsed(@NotNull Kind kind, int slot, String id, @NotNull List<String> ids, String error) {
         static Parsed of(Kind kind) {
@@ -84,6 +84,20 @@ public final class AdminCommands {
                 }
                 return new Parsed(Kind.SET, 0, null, List.of(args).subList(1, args.length), null);
             }
+            case "capsula" -> {
+                int amount = 1;
+                if (args.length == 4) {
+                    try {
+                        amount = Integer.parseInt(args[3]);
+                    } catch (NumberFormatException e) {
+                        amount = 0;
+                    }
+                }
+                if (args.length < 3 || args.length > 4 || amount < 1 || amount > 100) {
+                    return Parsed.invalid("Uso: /cosmeticos admin capsula <jogador> <extra> [quantidade de 1 a 100]");
+                }
+                return new Parsed(Kind.CAPSULE, amount, args[2], List.of(args[1]), null);
+            }
             default -> {
                 return Parsed.invalid("Subcomando desconhecido. Uso: /cosmeticos admin <" + String.join("|", SUBCOMMANDS) + ">");
             }
@@ -113,7 +127,28 @@ public final class AdminCommands {
             case FORCE -> answer(plugin, sender, admin, admin.force(parsed.slot(), parsed.id(), by), "Slot " + parsed.slot() + " atualizado.");
             case SET -> answer(plugin, sender, admin, admin.set(parsed.ids(), by), "Vitrine manual definida.");
             case RELOAD -> reload(plugin, sender, admin);
+            case CAPSULE -> capsule(plugin, sender, parsed.ids().getFirst(), parsed.id(), parsed.slot());
         }
+    }
+
+    private static void capsule(Plugin plugin, CommandSender sender, String name, String id, int amount) {
+        var target = org.bukkit.Bukkit.getOfflinePlayerIfCached(name);
+        var grants = br.fearland.core.Services.find(br.fearland.cosmetics.api.CosmeticGrants.class).orElse(null);
+        if (target == null || grants == null) {
+            sender.sendMessage(error(target == null ? "Não conheço esse jogador." : "As cápsulas não estão ativas neste servidor."));
+            return;
+        }
+        var all = CompletableFuture.completedFuture(br.fearland.cosmetics.api.CosmeticGrants.Grant.GRANTED);
+        for (int i = 0; i < amount; i++) {
+            all = all.thenCompose(previous -> previous != br.fearland.cosmetics.api.CosmeticGrants.Grant.GRANTED
+                ? CompletableFuture.completedFuture(previous) : grants.grantCapsule(target.getUniqueId(), id, java.util.UUID.randomUUID()));
+        }
+        all.whenComplete((result, failure) -> mainThread(plugin, () -> sender.sendMessage(
+            failure != null ? error("Não foi possível dar a cápsula: " + failure.getMessage()) : switch (result) {
+                case GRANTED -> MM.deserialize("<" + HIGHLIGHT + ">" + amount + " cápsula(s) de " + MM.escapeTags(id) + " para " + MM.escapeTags(name) + ".</" + HIGHLIGHT + ">");
+                case ALREADY_OWNED -> error("Esse jogador já tem esse extra para sempre.");
+                case UNKNOWN -> error("Esse extra não está em «capsules» no fearland.yml.");
+            })));
     }
 
     private static void answer(Plugin plugin, CommandSender sender, ShowcaseAdminService admin,

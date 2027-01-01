@@ -44,6 +44,13 @@ final class Format {
         return number(whole) + (tenth == 0 ? "" : "," + tenth) + name;
     }
 
+    /** Hours of use left, rounded up to the minute: {@code 10h}, {@code 7h 20m}, {@code 9m}. */
+    static @NotNull String hours(long seconds) {
+        long minutes = (seconds + 59) / 60;
+        if (minutes < 60) return minutes + "m";
+        return (minutes / 60) + "h" + (minutes % 60 == 0 ? "" : " " + (minutes % 60) + "m");
+    }
+
     /** {@code 5h 12m}; {@code menos de 1m} in the last minute or when it is over. */
     static @NotNull String hoursMinutes(@NotNull Duration left) {
         long minutes = left.toMinutes();

@@ -28,6 +28,15 @@ gui:
     posicao: "{0} de {1}"
     sem: "Você não tem"
     nenhuma: "Nenhuma coleção por agora"
+  extras:
+    ligar: "Ligar"
+    desligar: "Desligar"
+    ativar: "Ativar cápsula"
+    capsula: "Cápsula"
+    ativo: "Ativo"
+    desligado: "Desligado"
+    acaba: "{0} acaba em 10 minutos"
+    acabou: "{0} acabou"
   visual:
     vazio: "Vazio"
     nenhuma: "Nenhuma peça ainda"

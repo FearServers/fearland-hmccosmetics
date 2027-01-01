@@ -13,7 +13,10 @@ import com.hibiscusmc.hmccosmetics.fearland.Permissions;
 import com.hibiscusmc.hmccosmetics.fearland.catalog.Catalog;
 import com.hibiscusmc.hmccosmetics.fearland.catalog.CatalogReader;
 import com.hibiscusmc.hmccosmetics.fearland.economy.EconomyGateway;
+import com.hibiscusmc.hmccosmetics.fearland.gui.Texts;
+import com.hibiscusmc.hmccosmetics.fearland.model.Capsule;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
+import com.hibiscusmc.hmccosmetics.fearland.situation.Situations;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.EquipResult;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
@@ -38,6 +41,7 @@ import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -75,6 +79,8 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     private final Purchases purchases;
     private final ShowcaseAdminService admin;
     private final Set<UUID> online = ConcurrentHashMap.newKeySet();
+    private final CapsuleClock capsuleClock;
+    private final Set<UUID> activating = ConcurrentHashMap.newKeySet();
     private final java.util.concurrent.atomic.AtomicBoolean legacyWarned = new java.util.concurrent.atomic.AtomicBoolean();
 
     private volatile Catalog catalog;
@@ -91,6 +97,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         this.economy = economy;
         this.executor = executor;
         this.purchaseExecutor = purchaseExecutor;
+        this.capsuleClock = new CapsuleClock(store, ownership, executor, log);
         this.clock = clock;
         this.purchases = new Purchases(store, economy, ownership, log, () -> { });
         this.admin = new ShowcaseAdminService(store, executor, clock, this::scheduleNow,
@@ -125,6 +132,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
 
     public void quit(@NotNull UUID uuid) {
         online.remove(uuid);
+        capsuleClock.save(uuid);
         ownership.forget(uuid);
         ViewerPrefs.forget(uuid);
     }
@@ -149,6 +157,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     }
 
     public void shutdown() {
+        capsuleClock.saveAll();
         online.clear();
         ownership.clear();
     }
@@ -574,13 +583,91 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
                 if (entry.isEmpty() || !EquipRules.mustRemove(true, ownership.owns(uuid, entry.get()), false)) continue;
                 user.removeCosmeticSlot(slot);
                 if (slot == CosmeticSlot.ULTRA_TAG) syncVipTag(player);
-                removed.add(entry.get().name());
+                // hours that ran out on another server: not "lost access", it just goes
+                if (!ownership.get(uuid).capsules.containsKey(entry.get().id())) removed.add(entry.get().name());
             }
         }
         if (!removed.isEmpty()) {
             player.sendMessage(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(
                 "<#e22c27>Perdeste o acesso total.</#e22c27> <#cbd1d7>Foi removido: " + String.join(", ",
                     removed.stream().map(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()::escapeTags).toList()) + "</#cbd1d7>"));
+        }
+    }
+
+    // ---- capsules
+
+    /** The extras a capsule can give here ({@code capsules:} of fearland.yml) with how long each lasts. */
+    @NotNull Map<String, Duration> capsuleDurations() {
+        Map<String, Duration> out = new java.util.LinkedHashMap<>();
+        FearlandSettings.get().capsules().forEach((id, each) -> {
+            if (entry(id).filter(e -> !e.free() && (e.category() == Category.AURAS || e.category() == Category.RASTROS)).isPresent()) out.put(id, each);
+        });
+        return out;
+    }
+
+    /** Capsules of the extras the player does not have for good. */
+    @Override
+    public @NotNull Map<String, Capsule> capsules(@NotNull Player player) {
+        Ownership.Player data = ownership.get(player.getUniqueId());
+        if (data == null) return Map.of();
+        Map<String, Capsule> out = new HashMap<>();
+        Map<String, Duration> durations = capsuleDurations();
+        data.capsules.forEach((id, c) -> {
+            if (!c.empty() && !data.owned.contains(id)) {
+                out.put(id, new Capsule(c.count(), c.seconds(), durations.getOrDefault(id, Duration.ZERO).toSeconds()));
+            }
+        });
+        return out;
+    }
+
+    /** Spends one capsule; false when there is none (or a click is still running). The future ends off the main thread. */
+    @Override
+    public @NotNull CompletableFuture<Boolean> activateCapsule(@NotNull Player player, @NotNull String cosmeticId) {
+        UUID uuid = player.getUniqueId();
+        Duration each = capsuleDurations().get(cosmeticId);
+        if (each == null || !entry(cosmeticId).map(e -> enabledHere(e.category())).orElse(false)
+                || !capsules(player).containsKey(cosmeticId) || !activating.add(uuid)) {
+            return CompletableFuture.completedFuture(false);
+        }
+        return CompletableFuture.supplyAsync(() -> capsuleClock.activate(uuid, cosmeticId, each.toSeconds()), purchaseExecutor)
+            .exceptionally(error -> {
+            log.warning("Capsule " + cosmeticId + " of " + uuid + " not activated: " + error.getMessage());
+            return false;
+        }).whenComplete((done, error) -> activating.remove(uuid));
+    }
+
+    /** A capsule was given while the player is here: read their capsules again. Off the main thread. */
+    void reloadCapsules(@NotNull UUID uuid) {
+        Ownership.Player data = ownership.get(uuid);
+        if (data != null) capsuleClock.refresh(uuid, data);
+    }
+
+    /** Once a second, main thread: the hours go down only while the extra is seen (worn, free, visible). */
+    public void capsuleTick() {
+        for (UUID uuid : online) {
+            Ownership.Player data = ownership.get(uuid);
+            if (data == null || data.capsules.isEmpty()) continue;
+            Player player = Bukkit.getPlayer(uuid);
+            CosmeticUser user = CosmeticUsers.getUser(uuid);
+            if (player == null || user == null) continue;
+            boolean seen = !user.isHidden() && !player.isInvisible() && player.getGameMode() != org.bukkit.GameMode.SPECTATOR
+                && !Situations.hides(uuid, CosmeticSlot.BACKPACK);
+            for (String id : List.copyOf(data.capsules.keySet())) {
+                Optional<CatalogEntry> entry = entry(id);
+                if (entry.isEmpty() || data.owned.contains(id)) continue;
+                if (!seen || !enabledHere(entry.get().category()) || !equipped(player, entry.get())) {
+                    capsuleClock.save(uuid, id);
+                    continue;
+                }
+                CapsuleClock.Tick tick = capsuleClock.second(uuid, data, id);
+                if (tick == CapsuleClock.Tick.NONE) continue;
+                boolean end = tick == CapsuleClock.Tick.END;
+                if (end) {
+                    unequip(player, id);
+                    player.getWorld().spawnParticle(org.bukkit.Particle.CLOUD, player.getLocation().add(0, 1, 0), 20, 0.3, 0.5, 0.3, 0.01);
+                }
+                player.sendActionBar(Component.text(Texts.t(end ? "gui.extras.acabou" : "gui.extras.acaba", entry.get().name())));
+            }
         }
     }
 
@@ -660,7 +747,9 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             }
             Map<Integer, List<String>> presets = new HashMap<>(db.presets(uuid));
             Set<Integer> slots = db.unlockedSlots(uuid);
-            ownership.put(uuid, new Ownership.Player(owned, presets, slots));
+            Ownership.Player data = new Ownership.Player(owned, presets, slots);
+            capsuleClock.refresh(uuid, data);
+            ownership.put(uuid, data);
             db.settings(uuid).ifPresent(prefs -> ViewerPrefs.set(uuid, prefs));
             if (!online.contains(uuid)) { // left while the load was running
                 ownership.forget(uuid);

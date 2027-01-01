@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import com.hibiscusmc.hmccosmetics.fearland.model.Capsule;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
@@ -30,7 +31,8 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                        @NotNull List<PresetView> presets, @NotNull Map<String, CatalogEntry> known,
                        @Nullable String nick, @Nullable Card detail,
                        @NotNull List<Card> equipped, @NotNull Map<String, String> collections,
-                       @NotNull Count collection, @NotNull List<String> tagRanks) {
+                       @NotNull Count collection, @NotNull List<String> tagRanks,
+                       @NotNull Map<String, Capsule> capsules) {
 
     public record Count(int owned, int total, boolean enabled) {}
 
@@ -65,6 +67,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
         Map<String, String> collections = new LinkedHashMap<>();
         int collectionOwned = 0, collectionTotal = 0;
         List<String> tagRanks = List.of();
+        Map<String, Capsule> capsules = svc.capsules(player);
 
         switch (state.tab()) {
             case VISUAL -> {
@@ -75,7 +78,8 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                 for (Category c : VisualPage.EXTRAS) { // the extras the player has: never the free ones
                     for (CatalogEntry e : visible(svc, player, svc.catalog(c))) {
                         OwnState own = svc.state(player, e.id());
-                        if (own == OwnState.EQUIPPED || own == OwnState.OWNED && !e.free()) products.add(new Card(e, own));
+                        if (own == OwnState.EQUIPPED || own == OwnState.OWNED && !e.free()
+                                || capsules.getOrDefault(e.id(), Capsule.NONE).count() > 0) products.add(new Card(e, own));
                     }
                 }
                 if (state.place() != null) {
@@ -139,6 +143,6 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
         }
         return new Snapshot(svc.balance(player), svc.currencySymbol(), svc.ultra(player), now, counts, cards,
                 Map.copyOf(chats), showcase, products, presets, known, player == null ? null : player.getName(), detail, List.copyOf(equipped),
-                collections, new Count(collectionOwned, collectionTotal, true), tagRanks);
+                collections, new Count(collectionOwned, collectionTotal, true), tagRanks, capsules);
     }
 }

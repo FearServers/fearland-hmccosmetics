@@ -290,6 +290,21 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     }
 
     @Override
+    public void activate(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
+        CosmeticsService service = service(player);
+        if (service == null) return;
+        if (!service.entry(cosmeticId).map(e -> service.enabledHere(e.category())).orElse(false)) {
+            open(player, with(state, Texts.t("gui.aviso.indisponivel-aqui"), false));
+            return;
+        }
+        service.activateCapsule(player, cosmeticId).thenAccept(spent -> Bukkit.getScheduler().runTask(plugin, () -> {
+            if (!player.isOnline()) return;
+            if (spent && service.state(player, cosmeticId) != OwnState.EQUIPPED) equip(player, state, cosmeticId);
+            else open(player, state);
+        }));
+    }
+
+    @Override
     public void preview(@NotNull Player player, @NotNull GuiState state, @NotNull String cosmeticId) {
         if (service(player) != null && !showOnMe(player, state, cosmeticId)) {
             open(player, with(state, Texts.t("gui.erro.previa"), false));

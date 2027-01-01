@@ -42,7 +42,7 @@ class TextsTest {
     @Test
     void noEuropeanPortugueseInTheTexts() {
         // forms of the 2nd person singular and verbs the Brazilian text does not use
-        Pattern pt = Pattern.compile("(?i)\\b(tua|teu|tuas|teus|tens|escolhe|equipa|guarda|compraste|ficas|tenta|contacta|cá)\\b");
+        Pattern pt = Pattern.compile("(?iU)\\b(tua|teu|tuas|teus|tens|escolhe|equipa|guarda|compraste|ficas|tenta|contacta|cá)\\b");
         for (var e : Texts.all().entrySet()) {
             assertFalse(pt.matcher(e.getValue()).find(), e.getKey() + " -> " + e.getValue());
         }

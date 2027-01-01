@@ -61,6 +61,14 @@ public enum Category {
         return slots;
     }
 
+    /** Listed under "Extras" in "Meu visual" (CMN-04); only these can be capsules. */
+    public boolean extra() {
+        return switch (this) {
+            case MAO, PLANADORES, AURAS, RASTROS, SALTOS, MORTE, ENTRADA, SAIDA -> true;
+            default -> false;
+        };
+    }
+
     public static @NotNull List<Category> of(@NotNull Group group) {
         return java.util.Arrays.stream(values()).filter(c -> c.group == group).toList();
     }

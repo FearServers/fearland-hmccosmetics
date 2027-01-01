@@ -5,6 +5,7 @@ import br.fearland.paper.dialog.TextWidth;
 import br.fearland.paper.dialog.Widgets;
 
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
+import com.hibiscusmc.hmccosmetics.fearland.model.Capsule;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.OwnState;
@@ -43,8 +44,7 @@ final class VisualPage {
     /** The places of "Meu visual", in the order they are drawn; one without pieces in the catalog is left out. */
     static final List<Category> PLACES = List.of(Category.CHAPEU, Category.MOCHILA, Category.BALOES, Category.KILL, Category.VITORIA);
     /** What goes under "Extras" (CMN-04). */
-    static final List<Category> EXTRAS = List.of(Category.MAO, Category.PLANADORES, Category.AURAS, Category.RASTROS,
-            Category.SALTOS, Category.MORTE, Category.ENTRADA, Category.SAIDA);
+    static final List<Category> EXTRAS = java.util.Arrays.stream(Category.values()).filter(Category::extra).toList();
     static final int ROWS_PER_PAGE = 3;
     // row i is drawn at 47 + 33 i, 31 tall; these are its lines of clicks
     private static final int[] ROW_HIT_Y = {45, 81, 108};
@@ -155,6 +155,8 @@ final class VisualPage {
             }
             String label = place == null ? Texts.t("gui.visual.extras") : Texts.t("gui.categoria." + place.id());
             s.textAt(y + 3, x + 4, label, F_TEXT);
+            int waiting = place == null ? p.snap.capsules().values().stream().mapToInt(Capsule::count).sum() : 0;
+            if (waiting > 0) s.textAt(y + 3, x + w - 16, String.valueOf(waiting), F_RED);
             GuiState next = place == null ? p.state.withEquipped(true).withSelected(null).withPage(0) : p.state.withPlace(place);
             s.hit(SLOT_HIT_Y[i / 2], x, w, SLOT_HIT_H[i / 2], p.go(next), p.hint("lugar", label));
         }
@@ -179,7 +181,7 @@ final class VisualPage {
             s.pieceAt(y - 2, 238, p.samples.pieces(thumb), thumb);
             s.textAt(y + 6, 286, TextWidth.fit(e.name(), 84, false), F_TEXT);
             boolean worn = card.state() == OwnState.EQUIPPED;
-            s.textAt(y + 17, 286, Texts.t(worn ? "gui.visual.ligado" : "gui.visual.desligado"), worn ? F_GREEN : F_DIM);
+            s.textAt(y + 17, 286, secondLine(p.snap, card), worn ? F_GREEN : F_DIM);
             GuiState pick = st.withSelected(e.id()).withPage(page).withSelected(e.id());
             s.hit(ROW_HIT_Y[i], 236, 138, ROW_HIT_H[i], on ? null : p.go(pick), p.tips.entry(card, p.snap, on));
         }
@@ -188,12 +190,33 @@ final class VisualPage {
         if (chosen == null) return;
         String id = chosen.entry().id();
         boolean worn = chosen.state() == OwnState.EQUIPPED;
-        Widgets.button(s, OFF_Y, 236, 138, Widgets.Button.of(worn ? Widgets.Tone.NEUTRO : Widgets.Tone.VERDE, 18),
-                Texts.t(worn ? "gui.visual.tirar" : "gui.visual.ligar"),
-                p.click(player -> {
-                    if (worn) p.actions.unequip(player, st, id);
-                    else p.actions.equip(player, st, id);
-                }), null);
+        Capsule capsule = p.snap.capsules().getOrDefault(id, Capsule.NONE);
+        long each = capsule.count() > 0 ? capsule.each() : 0;
+        boolean toggle = chosen.state() != OwnState.LOCKED; // only a capsule still to activate has nothing to turn on
+        if (toggle) {
+            Widgets.button(s, OFF_Y, 236, each == 0 ? 138 : 68, Widgets.Button.of(worn ? Widgets.Tone.NEUTRO : Widgets.Tone.VERDE, 18),
+                    Texts.t(worn ? "gui.extras.desligar" : "gui.extras.ligar"),
+                    p.click(player -> {
+                        if (worn) p.actions.unequip(player, st, id);
+                        else p.actions.equip(player, st, id);
+                    }), null);
+        }
+        if (each > 0) {
+            Widgets.button(s, OFF_Y, toggle ? 306 : 236, toggle ? 68 : 138, Widgets.Button.of(Widgets.Tone.VERDE, 18),
+                    toggle ? "+" + Format.hours(each) : Texts.t("gui.extras.ativar"),
+                    p.click(player -> p.actions.activate(player, st, id)), null);
+        }
+    }
+
+    /** "Cápsula, 10h", "Ativo, 7h 20m", "Desligado, 7h 20m", or just "Ativo"/"Desligado" when it is for good. */
+    static String secondLine(Snapshot snap, Card card) {
+        String id = card.entry().id();
+        Capsule capsule = snap.capsules().get(id);
+        if (capsule != null && capsule.seconds() <= 0) {
+            return Texts.t("gui.extras.capsula") + (capsule.each() == 0 ? "" : ", " + Format.hours(capsule.each()));
+        }
+        String on = Texts.t(card.state() == OwnState.EQUIPPED ? "gui.extras.ativo" : "gui.extras.desligado");
+        return capsule == null ? on : on + ", " + Format.hours(capsule.seconds());
     }
 
     /** "Ver em mim": grey, with the reason on hover, in combat or in a match. */
