@@ -1,6 +1,7 @@
 package com.hibiscusmc.hmccosmetics.fearland.store;
 
 import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
+import br.fearland.cosmetics.api.CosmeticGrants;
 import org.jetbrains.annotations.NotNull;
 
 import javax.sql.DataSource;
@@ -11,6 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -62,21 +64,51 @@ public final class JdbcCosmeticStore implements CosmeticStore {
     }
 
     @Override
-    public boolean grantOnce(@NotNull UUID player, @NotNull String cosmeticId, @NotNull String source, @NotNull UUID operation) {
+    public @NotNull Optional<CosmeticGrants.Grant> grantResult(@NotNull UUID operation) {
+        return query("grant operation " + operation, c -> recorded(c, operation));
+    }
+
+    private static Optional<CosmeticGrants.Grant> recorded(Connection c, UUID operation) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("SELECT result FROM fearland_cosmetics_grants WHERE operation = ?")) {
+            ps.setObject(1, operation);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(CosmeticGrants.Grant.valueOf(rs.getString(1))) : Optional.empty();
+            }
+        }
+    }
+
+    @Override
+    public @NotNull CosmeticGrants.Grant grantOnce(@NotNull UUID player, @NotNull String cosmeticId, boolean free, @NotNull UUID operation) {
         return query("grant " + cosmeticId + " to " + player, c -> {
-            try (PreparedStatement insert = c.prepareStatement("INSERT INTO fearland_cosmetics_owned (uuid, cosmetic_id, source, operation, acquired_at)"
-                    + " VALUES (?, ?, ?, ?, now()) ON CONFLICT (uuid, cosmetic_id) DO NOTHING");
-                 PreparedStatement read = c.prepareStatement("SELECT operation FROM fearland_cosmetics_owned WHERE uuid = ? AND cosmetic_id = ?")) {
-                insert.setObject(1, player);
-                insert.setString(2, cosmeticId);
-                insert.setString(3, source);
-                insert.setObject(4, operation);
-                insert.executeUpdate();
-                read.setObject(1, player);
-                read.setString(2, cosmeticId);
-                try (ResultSet rs = read.executeQuery()) {
-                    return rs.next() && operation.equals(rs.getObject(1, UUID.class));
+            boolean auto = c.getAutoCommit();
+            c.setAutoCommit(false);
+            try (PreparedStatement claim = c.prepareStatement("INSERT INTO fearland_cosmetics_grants (operation, uuid, cosmetic_id, result)"
+                    + " VALUES (?, ?, ?, 'ALREADY_OWNED') ON CONFLICT (operation) DO NOTHING");
+                 PreparedStatement give = c.prepareStatement("INSERT INTO fearland_cosmetics_owned (uuid, cosmetic_id, source, acquired_at)"
+                    + " VALUES (?, ?, 'grant', now()) ON CONFLICT (uuid, cosmetic_id) DO NOTHING");
+                 PreparedStatement given = c.prepareStatement("UPDATE fearland_cosmetics_grants SET result = 'GRANTED' WHERE operation = ?")) {
+                claim.setObject(1, operation);
+                claim.setObject(2, player);
+                claim.setString(3, cosmeticId);
+                CosmeticGrants.Grant result = CosmeticGrants.Grant.ALREADY_OWNED;
+                if (claim.executeUpdate() == 0) { // ran before (or is running: the insert above waited for it)
+                    result = recorded(c, operation).orElseThrow();
+                } else if (!free) {
+                    give.setObject(1, player);
+                    give.setString(2, cosmeticId);
+                    if (give.executeUpdate() == 1) {
+                        given.setObject(1, operation);
+                        given.executeUpdate();
+                        result = CosmeticGrants.Grant.GRANTED;
+                    }
                 }
+                c.commit();
+                return result;
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            } finally {
+                c.setAutoCommit(auto);
             }
         });
     }

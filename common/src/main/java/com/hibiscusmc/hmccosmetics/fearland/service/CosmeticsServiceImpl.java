@@ -697,6 +697,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             return CompletableFuture.completedFuture(null);
         }
         List<String> legacy = legacy(player);
+        ownership.loading(uuid);
         return CompletableFuture.runAsync(() -> {
             db.touch(uuid, name);
             Set<String> owned = new HashSet<>(db.owned(uuid));
