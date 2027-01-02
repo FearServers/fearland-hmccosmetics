@@ -386,7 +386,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         if (entry == null) return;
         GuiState shop = GuiState.of(Tab.LOJA);
         if (service.state(player, id) == OwnState.LOCKED) {
-            open(player, shop.withConfirm(Confirm.buy(id, entry.name(), entry.price())));
+            MannequinConfirm.ask(plugin, service, player, entry);
             return;
         }
         EquipResult result = service.toggle(player, id);
