@@ -55,6 +55,11 @@ public final class FearlandSettings {
         current = new FearlandSettings(YamlConfigurationLoader.builder().path(file.toPath()).build().load());
     }
 
+    /** {@code girar}: the big piece of /cosmeticos turns. Off until seen turning in staging; off shows the sample. */
+    public boolean girar() {
+        return root.node("girar").getBoolean(false);
+    }
+
     public boolean enabled(@NotNull Category category) {
         return categories.getOrDefault(category, true);
     }

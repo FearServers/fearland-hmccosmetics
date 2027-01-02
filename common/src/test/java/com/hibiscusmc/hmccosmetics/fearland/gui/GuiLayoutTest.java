@@ -159,7 +159,7 @@ class GuiLayoutTest {
 
     @Test
     void nothingIsDrawnBehindTheCosmeticsButPlainPanels() {
-        java.util.regex.Pattern plainArt = java.util.regex.Pattern.compile("v3_pn_[a-z0-9_]+|v4_[a-z0-9_]+|v3_carta(_s_[a-z]+)?|v3_roupeiro|v3_mais|v3_chat_.*|v2_etq_.*");
+        java.util.regex.Pattern plainArt = java.util.regex.Pattern.compile("v3_pn_[a-z0-9_]+|v[45]_[a-z0-9_]+|v3_carta(_s_[a-z]+)?|v3_roupeiro|v3_mais|v3_chat_.*|v2_etq_.*");
         for (Sheet sheet : everyPage()) {
             for (Sheet.Placed pl : sheet.placed()) {
                 if (ART.has(pl.id())) assertTrue(plainArt.matcher(pl.id()).matches(), "ornament " + pl.id());

@@ -69,3 +69,6 @@ preview:                       # PRÉVIA: a private character (packets, only to 
   view-radius: 8.0             # how far from the character the player may walk; further ends it without reopening the dialog
   max-seconds: 180             # safety end for an idle player (0 = none); it loops until a click or /cosmeticos
   # messages: { chat, chat-intro, exit, left, unknown, space, dead, combat, duel, unavailable }
+
+# The big piece of /cosmeticos turning. false: everyone sees the still sample (so does a Lite player with true).
+girar: false

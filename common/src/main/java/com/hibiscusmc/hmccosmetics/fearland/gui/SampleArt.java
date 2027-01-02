@@ -53,8 +53,11 @@ public final class SampleArt {
     }
 
     public static @NotNull SampleArt bundled() {
-        try (Reader reader = GuiArt.resource("/fearland/cosmetics-samples-charmap.json")) {
-            return load(reader);
+        try (Reader reader = GuiArt.resource("/fearland/cosmetics-samples-charmap.json");
+             Reader place = GuiArt.resource("/fearland/cosmetics-place-charmap.json")) {
+            List<DialogArt> fonts = new java.util.ArrayList<>(load(reader).fonts);
+            fonts.addAll(load(place).fonts);
+            return new SampleArt(fonts);
         } catch (IOException e) {
             throw new IllegalStateException("could not read the samples charmap", e);
         }
@@ -84,6 +87,16 @@ public final class SampleArt {
 
     public @NotNull String miniId(@NotNull String cosmeticId) {
         return has("mini_" + cosmeticId) ? "mini_" + cosmeticId : "mini_base";
+    }
+
+    /** The 33 x 25 miniature of a place page. */
+    public @NotNull String miniatureId(@NotNull String cosmeticId) {
+        return has("mini33_" + cosmeticId) ? "mini33_" + cosmeticId : "mini33_base";
+    }
+
+    /** The big sample at 2x, 208 x 144. */
+    public @NotNull String bigId(@NotNull String cosmeticId) {
+        return has("big_" + cosmeticId) ? "big_" + cosmeticId : "big_base";
     }
 
     public boolean has(@NotNull String pieceId) {
