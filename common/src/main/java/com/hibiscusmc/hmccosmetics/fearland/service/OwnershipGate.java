@@ -13,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * The seam between HMCCosmetics' own checks and FearLand Cosmetics. {@code CosmeticUser#canEquipCosmetic} asks
  * {@link #check}: for a catalog cosmetic the answer is the full equip rule of the backend (category on here, owned
- * through a row or origin gratis, Ultra for the Ultra tag) and never falls back to the old permission node, so the
+ * through a row or origin gratis) and never falls back to the old permission node, so the
  * native paths (/cosmetic apply, equip-random, stored equipment) refuse what the GUI refuses; a player whose ownership
  * is not loaded (store down, load failed) owns nothing but the free cosmetics. {@code null} means the cosmetic is
  * outside the catalog (or the feature is off) and HMCC's own permission check runs as before. {@link #rivals} lets

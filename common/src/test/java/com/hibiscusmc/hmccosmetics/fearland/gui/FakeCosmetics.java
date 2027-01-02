@@ -47,7 +47,6 @@ final class FakeCosmetics implements CosmeticsService {
     public @NotNull Map<String, String> collections() {
         return collections;
     }
-    boolean ultra = false;
     boolean killHere = false;
     List<PresetView> presets = new ArrayList<>();
     Showcase showcase;
@@ -142,11 +141,6 @@ final class FakeCosmetics implements CosmeticsService {
     }
 
     @Override
-    public boolean ultra(@NotNull Player player) {
-        return ultra;
-    }
-
-    @Override
     public long balance(@NotNull Player player) {
         return balance;
     }
@@ -189,12 +183,6 @@ final class FakeCosmetics implements CosmeticsService {
     @Override
     public boolean preview(@NotNull Player player, @NotNull String cosmeticId) {
         return true;
-    }
-
-    @Override
-    public @NotNull Optional<Component> chatSample(@NotNull Player player, @NotNull String cosmeticId) {
-        return Optional.of(Component.text("[VIP] ", NamedTextColor.GOLD).append(Component.text("Jogador: ", NamedTextColor.WHITE))
-                .append(Component.text("olá a todos, este é um exemplo bastante comprido de chat", NamedTextColor.AQUA)));
     }
 
 }

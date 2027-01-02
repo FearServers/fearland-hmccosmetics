@@ -13,7 +13,7 @@ import java.util.function.Predicate;
 
 /**
  * What applying a preset equips: from the saved ids, the ones that still exist, that the player may use now (owned,
- * category on here, Ultra when needed), at most one per category (the first saved wins). Every other category is
+ * category on here), at most one per category (the first saved wins). Every other category is
  * cleared when the plan is applied, so a preset is a complete outfit.
  */
 public final class PresetPlan {

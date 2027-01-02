@@ -63,14 +63,6 @@ class GoldenTest {
         MessageDigest sha = MessageDigest.getInstance("SHA-256");
         record Case(String name, GuiState state) {}
         List<Case> cases = new ArrayList<>();
-        for (Category c : CollectionPage.CATEGORIES) {
-            for (boolean only : new boolean[]{false, true}) {
-                for (int page = 0; page < 3; page++) {
-                    cases.add(new Case("chat " + c + " only=" + only + " p=" + page,
-                            GuiState.of(GuiState.Tab.CHAT).withCategory(c).withOnlyOwned(only).withPage(page)));
-                }
-            }
-        }
         for (int i = 0; i < 4; i++) cases.add(new Case("loja " + i, GuiState.of(GuiState.Tab.LOJA).withShopIndex(i)));
         cases.add(new Case("preset", GuiState.of(GuiState.Tab.PRESETS)));
         cases.add(new Case("confirm buy", GuiState.of(GuiState.Tab.LOJA).withConfirm(Confirm.buy("chapeu_0", "Acessórios 0", 500))));

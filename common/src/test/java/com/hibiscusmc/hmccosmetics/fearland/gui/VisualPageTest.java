@@ -99,7 +99,7 @@ class VisualPageTest {
                 String id = "horn_" + i;
                 list.add(new com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry(id, com.hibiscusmc.hmccosmetics.fearland.model.Category.CHAPEU,
                         "Peça " + i, br.fearland.core.rarity.Rarity.LENDARIA, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.CAIXA,
-                        "x", "horn", null));
+                        "x", "horn"));
                 fake.states.put(id, com.hibiscusmc.hmccosmetics.fearland.model.OwnState.values()[i % 2]);
             }
             for (int page = 0; page < 2; page++) {
@@ -117,7 +117,7 @@ class VisualPageTest {
         GuiState places = GuiState.of(GuiState.Tab.VISUAL);
         Instant now = Instant.parse("2026-12-05T12:00:00Z");
         var root = BedrockList.options(Actions.NONE, Snapshot.collect(fake, null, places, now), places);
-        assertEquals(VisualPage.PLACES.size() + 1 + 3, root.size()); // places, Extras, Loja, Coleção and Chat
+        assertEquals(VisualPage.PLACES.size() + 1 + 2, root.size()); // places, Extras, Loja and Coleção
         GuiState hats = places.withPlace(Category.CHAPEU);
         Snapshot snap = Snapshot.collect(fake, null, hats, now);
         long owned = snap.cards().stream().filter(c -> c.state() != OwnState.LOCKED).count();
@@ -127,13 +127,13 @@ class VisualPageTest {
     }
 
     @Test
-    void bedrockKeepsChatCosmeticsAndPresetsUsable() {
+    void bedrockKeepsPresetsUsable() {
         FakeCosmetics fake = new FakeCosmetics(3);
         fake.presets = new java.util.ArrayList<>(List.of(
                 new com.hibiscusmc.hmccosmetics.fearland.model.PresetView(1, "1", true, false, 0, List.of("coroa_rei")),
                 new com.hibiscusmc.hmccosmetics.fearland.model.PresetView(3, "3", false, true, 2000, List.of())));
         Instant now = Instant.parse("2026-12-05T12:00:00Z");
-        for (GuiState.Tab tab : List.of(GuiState.Tab.CHAT, GuiState.Tab.PRESETS)) {
+        for (GuiState.Tab tab : List.of(GuiState.Tab.PRESETS)) {
             GuiState state = GuiState.of(tab);
             var options = BedrockList.options(Actions.NONE, Snapshot.collect(fake, null, state, now), state);
             assertTrue(options.size() > 4, tab + " offers more than the way out");
@@ -148,7 +148,7 @@ class VisualPageTest {
     void aFreeExtraAloneShowsNoExtrasSlot() {
         FakeCosmetics fake = new FakeCosmetics(0);
         var aura = new com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry("livre", Category.AURAS, "Livre",
-                br.fearland.core.rarity.Rarity.COMUM, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.GRATIS, "x", null, null);
+                br.fearland.core.rarity.Rarity.COMUM, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.GRATIS, "x", null);
         fake.catalog.get(Category.AURAS).add(aura);
         fake.states.put("livre", OwnState.EQUIPPED);
         GuiState state = GuiState.of(GuiState.Tab.VISUAL);
@@ -162,7 +162,7 @@ class VisualPageTest {
         for (int i = 0; i < 10; i++) {
             fake.collections.put("c" + i, "C" + i);
             var e = new com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry("p" + i, Category.CHAPEU, "P" + i,
-                    br.fearland.core.rarity.Rarity.COMUM, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.CAIXA, "x", "c" + i, null);
+                    br.fearland.core.rarity.Rarity.COMUM, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.CAIXA, "x", "c" + i);
             fake.catalog.get(Category.CHAPEU).add(e);
             fake.states.put(e.id(), OwnState.OWNED);
         }
@@ -184,7 +184,7 @@ class VisualPageTest {
         OwnState[] states = {OwnState.LOCKED, OwnState.EQUIPPED, OwnState.OWNED, OwnState.OWNED};
         for (int i = 0; i < ids.length; i++) {
             fake.catalog.get(Category.AURAS).add(new com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry(ids[i], Category.AURAS, ids[i],
-                    br.fearland.core.rarity.Rarity.RARA, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.EVENTO, "x", null, null));
+                    br.fearland.core.rarity.Rarity.RARA, 0, com.hibiscusmc.hmccosmetics.fearland.model.Origin.EVENTO, "x"));
             fake.states.put(ids[i], states[i]);
         }
         fake.capsules.put("nova", new com.hibiscusmc.hmccosmetics.fearland.model.Capsule(2, 0, 36_000));

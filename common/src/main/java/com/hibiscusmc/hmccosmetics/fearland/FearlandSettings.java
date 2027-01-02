@@ -22,7 +22,6 @@ import java.util.Map;
 public final class FearlandSettings {
 
     public static final String DEFAULT_CURRENCY = "cash";
-    public static final String DEFAULT_ULTRA_PERMISSION = "group.ultra";
 
     private static volatile FearlandSettings current = new FearlandSettings(ConfigurationNodeHolder.empty());
 
@@ -91,31 +90,6 @@ public final class FearlandSettings {
             if (value.node("menu").getBoolean(false)) out.put(id, value.node("name").getString(id));
         });
         return out;
-    }
-
-    /**
-     * The rank ladders of the tag variants ({@code tag-ladders}: lists of rank ids, highest first), or
-     * {@link com.hibiscusmc.hmccosmetics.fearland.chat.RankTags#DEFAULT_LADDERS} when unset.
-     */
-    public @NotNull java.util.List<java.util.List<String>> tagLadders() {
-        ConfigurationNode node = root.node("tag-ladders");
-        if (node.virtual() || !node.isList()) return com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.DEFAULT_LADDERS;
-        java.util.List<java.util.List<String>> out = new java.util.ArrayList<>();
-        for (ConfigurationNode ladder : node.childrenList()) {
-            java.util.List<String> ids = new java.util.ArrayList<>();
-            for (ConfigurationNode id : ladder.childrenList()) {
-                String value = id.getString();
-                if (value != null && !value.isBlank()) ids.add(value.trim().toLowerCase(Locale.ROOT));
-            }
-            if (!ids.isEmpty()) out.add(java.util.List.copyOf(ids));
-        }
-        return out.isEmpty() ? com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.DEFAULT_LADDERS : java.util.List.copyOf(out);
-    }
-
-    /** The permission node of VIP Ultra ({@code ultra-permission}). */
-    public @NotNull String ultraPermission() {
-        String value = root.node("ultra-permission").getString(DEFAULT_ULTRA_PERMISSION);
-        return value == null || value.isBlank() ? DEFAULT_ULTRA_PERMISSION : value.trim();
     }
 
     /**

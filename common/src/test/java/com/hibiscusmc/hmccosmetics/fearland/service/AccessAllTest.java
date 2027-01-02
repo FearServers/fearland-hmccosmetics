@@ -33,50 +33,40 @@ class AccessAllTest {
     }
 
     /** What OwnershipGate.check answers for the entry: refusal == null. */
-    static EquipResult refusal(Ownership ownership, CatalogEntry entry, boolean all, boolean ultra) {
-        return EquipRules.refusal(true, ownership.owns(PLAYER, entry), all, entry.category(), ultra);
+    static EquipResult refusal(Ownership ownership, CatalogEntry entry, boolean all) {
+        return EquipRules.refusal(true, ownership.owns(PLAYER, entry), all, entry.category());
     }
 
     @Test
     void ownedAndFreeAreAllowedWithoutThePermission() {
         Ownership ownership = loaded("bought");
-        assertNull(refusal(ownership, entry("bought", Category.AURAS, Origin.LOJA, 100), false, false));
-        assertNull(refusal(ownership, entry("free", Category.AURAS, Origin.GRATIS, 0), false, false));
+        assertNull(refusal(ownership, entry("bought", Category.AURAS, Origin.LOJA, 100), false));
+        assertNull(refusal(ownership, entry("free", Category.AURAS, Origin.GRATIS, 0), false));
     }
 
     @Test
     void notOwnedIsRefusedWithoutThePermission() {
-        assertEquals(EquipResult.NOT_OWNED, refusal(loaded(), entry("x", Category.AURAS, Origin.LOJA, 100), false, false));
+        assertEquals(EquipResult.NOT_OWNED, refusal(loaded(), entry("x", Category.AURAS, Origin.LOJA, 100), false));
     }
 
     @Test
     void allAccessUsesAnyCategoryWithoutOwning() {
         Ownership ownership = loaded();
         for (Category category : Category.values()) {
-            if (category == Category.TAG_ULTRA) continue;
-            assertNull(refusal(ownership, entry("x", category, Origin.VITRINE, 500), true, false), category.id());
+            assertNull(refusal(ownership, entry("x", category, Origin.VITRINE, 500), true), category.id());
         }
     }
 
     @Test
-    void allAccessGrantsNoVipPrivilege() {
-        Ownership ownership = loaded();
-        CatalogEntry tag = entry("tag", Category.TAG_ULTRA, Origin.LOJA, 100);
-        assertEquals(EquipResult.REQUIRES_ULTRA, refusal(ownership, tag, true, false));
-        assertNull(refusal(ownership, tag, true, true)); // Ultra + .all
-        assertEquals(EquipResult.NOT_OWNED, refusal(ownership, tag, false, true)); // Ultra alone does not own it
-    }
-
-    @Test
     void allAccessDoesNotOverrideACategoryTurnedOffHere() {
-        assertEquals(EquipResult.UNAVAILABLE_HERE, EquipRules.refusal(false, false, true, Category.AURAS, false));
+        assertEquals(EquipResult.UNAVAILABLE_HERE, EquipRules.refusal(false, false, true, Category.AURAS));
     }
 
     @Test
     void usingItWritesNoRowAndCountsNothing() {
         Ownership ownership = loaded();
         CatalogEntry entry = entry("x", Category.AURAS, Origin.LOJA, 100);
-        assertNull(refusal(ownership, entry, true, false));
+        assertNull(refusal(ownership, entry, true));
         assertFalse(ownership.hasRow(PLAYER, "x")); // no row: not "comprado", not in the ranking totals
         assertFalse(ownership.owns(PLAYER, entry));
         assertEquals(0, ownership.count(PLAYER, List.of(entry)));
