@@ -109,6 +109,9 @@ class LayoutReferenceTest {
         Pages.draw(new Painter(sheet, SampleArt.bundled(), Tips.PLAIN, Actions.NONE, snap, state, UUID.randomUUID()));
         assertEquals(List.of(), sheet.problems(), screen);
         pixels(screen, sheet);
+        // the big sample is not in layout.json: 2x, centred on 114, its foot under the band (design.md)
+        sheet.placed().stream().filter(d -> d.id().startsWith("big_"))
+                .forEach(d -> assertEquals("10,27", d.x() + "," + d.y(), screen));
 
         List<Text> texts = texts(sheet);
         List<Sheet.Placed> left = new ArrayList<>(sheet.placed());
