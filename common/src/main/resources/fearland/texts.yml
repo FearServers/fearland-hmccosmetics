@@ -20,6 +20,12 @@ gui:
     uso: "Uso: /{0} outros <mostrar|ocultar>. Agora: {1}."
     mostrar: "Agora você vê os efeitos dos outros jogadores."
     ocultar: "Os efeitos dos outros jogadores ficam ocultos para você."
+  manequim:
+    fica: "Você fica com {0}"
+    faltam: "Faltam {0}"
+    sem-saldo: "Falta Cash"
+    seu: "{0} agora é seu."
+    loja: "Clique aqui para comprar Cash: {0}"
   links:
     # A loja oficial de Cash: o mesmo endereço do /vip (links.cash de meus-vips.yml). Só https.
     cash: "https://fearland.com.br/loja"

@@ -326,7 +326,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public @NotNull CompletableFuture<PurchaseResult> buy(@NotNull Player player, @NotNull String cosmeticId) {
         Optional<CatalogEntry> entry = entry(cosmeticId);
         if (entry.isEmpty()) return CompletableFuture.completedFuture(PurchaseResult.NOT_FOR_SALE);
-        boolean inShowcase = showcase(clock.get()).products().contains(cosmeticId);
+        boolean inShowcase = com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinRules.onSale(this, cosmeticId, clock.get());
         return purchases.buy(player.getUniqueId(), entry.get(), inShowcase, purchaseExecutor);
     }
 
