@@ -96,6 +96,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                         }
                     }
                 }
+                cards.sort(VisualPage.ORDER);
             }
             case CHAT -> {
                 showcase = svc.showcase(now); // to tell a vitrine item that is not in the selection from one that can be bought
@@ -123,6 +124,7 @@ public record Snapshot(long balance, @NotNull String symbol, boolean ultra, @Not
                 for (String id : showcase.products()) {
                     svc.entry(id).ifPresent(e -> products.add(new Card(e, svc.state(player, e.id()))));
                 }
+                products.sort(VisualPage.ORDER);
             }
             case PRESETS -> {
                 presets = svc.presets(player);

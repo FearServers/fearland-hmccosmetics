@@ -41,11 +41,13 @@ final class VisualPage {
     static final int PIECE_H = 34;
     static final int PIECES_Y = 47;
     static final int OFF_Y = 153;
+    static final int BOTTOM_Y = 156; // the button at the foot of Extras, Loja and a collection piece
     // one place (layout.json 02): 16 pieces of 33 x 25, four by four from (236, 45); 27 px is three click lines
     static final int PIECES_PER_PAGE = 16;
     static final int MINI_W = 33;
+    static final int MINI_H = 25;
     private static final int MINIS_Y = 45;
-    private static final Sheet.Style TITLE = Sheet.Style.of(net.kyori.adventure.text.format.TextColor.color(0x3F3F3F), false);
+    static final Sheet.Style TITLE = Sheet.Style.of(net.kyori.adventure.text.format.TextColor.color(0x3F3F3F), false);
     private static final Sheet.Style SALDO = Sheet.Style.of(net.kyori.adventure.text.format.TextColor.color(0xFED44F), true);
     /** From Exclusiva to Comum, by name within a rarity (CMN-10). */
     static final Comparator<Card> ORDER = Comparator.<Card, Rarity>comparing(c -> c.entry().rarity()).reversed()
@@ -57,8 +59,17 @@ final class VisualPage {
     static final List<Category> EXTRAS = java.util.Arrays.stream(Category.values()).filter(Category::extra).toList();
     static final int ROWS_PER_PAGE = 3;
     // row i is drawn at 47 + 33 i, 31 tall; these are its lines of clicks
-    private static final int[] ROW_HIT_Y = {45, 81, 108};
-    private static final int[] ROW_HIT_H = {36, 27, 36};
+    private static final int[] ROW_HIT_Y = {45, 81, 117};
+    private static final int[] ROW_HIT_H = {36, 27, 27};
+    private static final Sheet.Style EMPTY_LABEL = shadowed(0xCBD1D7);
+    private static final Sheet.Style EMPTY_WORD = shadowed(0x848C94);
+    private static final Sheet.Style ON = shadowed(0x10FC46);
+    private static final Sheet.Style LABEL_OFF = shadowed(0xA0A0A0);
+    static final Sheet.Style CAPSULE = shadowed(0xFED44F);
+
+    private static Sheet.Style shadowed(int rgb) {
+        return Sheet.Style.of(net.kyori.adventure.text.format.TextColor.color(rgb), true);
+    }
 
     private VisualPage() {}
 
@@ -85,7 +96,9 @@ final class VisualPage {
         }
         Widgets.tabs(s, 0, 0, out, 18, 2);
         // the open tab leads back to its first view (layout.json)
-        if (p.state.tab() == GuiState.Tab.VISUAL) s.press(0, 0, widths[0], 18, p.go(p.state.withTab(GuiState.Tab.VISUAL)), null);
+        for (int i = 0, x = 0; i < tabs.length; x += widths[i] + 2, i++) {
+            if (p.state.tab() == tabs[i]) s.press(0, x, widths[i], 18, p.go(p.state.withTab(tabs[i])), null);
+        }
         balance(p);
     }
 
@@ -173,17 +186,20 @@ final class VisualPage {
             Card worn = place == null
                     ? p.snap.products().stream().filter(c -> c.state() == OwnState.EQUIPPED).findFirst().orElse(null)
                     : worn(p, place);
-            s.plateAt(y, x, (alone ? "v4_lugarl_" : "v4_lugar_") + (worn == null ? "vazio" : worn.entry().rarity().id()));
+            s.plateAt(y, x, "v5_c" + w + "x48_" + (worn == null ? "vazio" : worn.entry().rarity().id()));
             if (worn == null) {
-                s.centerAt(y + 22, x, x + w, Texts.t("gui.visual.vazio"), F_DIM);
+                centred(s, y + 24, x + w / 2, Texts.t("gui.visual.vazio"), EMPTY_WORD);
             } else {
                 String thumb = p.samples.thumbId(worn.entry().id());
                 s.pieceAt(y + 12, x + (w - PIECE_W) / 2, p.samples.pieces(thumb), thumb);
             }
             String label = place == null ? Texts.t("gui.visual.extras") : Texts.t("gui.categoria." + place.id());
-            s.textAt(y + 3, x + 4, label, F_TEXT);
+            s.textAt(y + 4, x + 4, label, worn == null ? EMPTY_LABEL : F_TEXT);
             int waiting = place == null ? p.snap.capsules().values().stream().mapToInt(Capsule::count).sum() : 0;
-            if (waiting > 0) s.textAt(y + 3, x + w - 16, String.valueOf(waiting), F_RED);
+            if (waiting > 0) {
+                s.plateAt(y + 3, x + w - 14, "v5_numero");
+                centred(s, y + 5, x + w - 8, String.valueOf(waiting), F_TEXT);
+            }
             GuiState next = place == null ? p.state.withEquipped(true).withSelected(null).withPage(0) : p.state.withPlace(place);
             s.hit(SLOT_HIT_Y[i / 2], x, w, SLOT_HIT_H[i / 2], p.go(next), p.hint("lugar", label));
         }
@@ -194,23 +210,24 @@ final class VisualPage {
     private static void extras(Painter p, @Nullable Card chosen) {
         Sheet s = p.sheet;
         GuiState st = p.state;
-        back(p, Texts.t("gui.visual.extras"), st.withEquipped(false).withSelected(null).withPage(0));
         List<Card> mine = p.snap.products();
         int pages = pages(mine.size(), ROWS_PER_PAGE);
+        back(p, Texts.t("gui.visual.extras"), st.withEquipped(false).withSelected(null).withPage(0), pages > 1 ? 294 : 314);
         int page = Math.min(st.page(), pages - 1);
         for (int i = 0; i < ROWS_PER_PAGE && page * ROWS_PER_PAGE + i < mine.size(); i++) {
             Card card = mine.get(page * ROWS_PER_PAGE + i);
             CatalogEntry e = card.entry();
             boolean on = chosen != null && chosen.entry().id().equals(e.id());
             int y = PIECES_Y + i * 33;
-            s.plateAt(y, 236, (on ? "v4_linhas_" : "v4_linha_") + e.rarity().id());
+            s.plateAt(y, 236, "v5_c138x31" + (on ? "s_" : "_") + e.rarity().id());
             String thumb = p.samples.thumbId(e.id());
             s.pieceAt(y - 2, 238, p.samples.pieces(thumb), thumb);
-            s.textAt(y + 6, 286, TextWidth.fit(e.name(), 84, false), F_TEXT);
+            s.textAt(y + 6, 283, TextWidth.fit(e.name(), 88, false), F_TEXT);
             boolean worn = card.state() == OwnState.EQUIPPED;
-            s.textAt(y + 17, 286, secondLine(p.snap, card), worn ? F_GREEN : F_DIM);
+            String second = secondLine(p.snap, card);
+            s.textAt(y + 18, 283, second, worn ? ON : second.startsWith(Texts.t("gui.extras.capsula")) ? CAPSULE : EMPTY_LABEL);
             GuiState pick = st.withSelected(e.id()).withPage(page).withSelected(e.id());
-            s.hit(ROW_HIT_Y[i], 236, 138, ROW_HIT_H[i], on ? null : p.go(pick), p.tips.entry(card, p.snap, on));
+            s.hit(ROW_HIT_Y[i], 236, 138, ROW_HIT_H[i], p.go(pick), p.tips.entry(card, p.snap, on));
         }
         // a dialog page with no rows only happens after the last extra was taken away
         arrows(p, page, pages);
@@ -221,7 +238,7 @@ final class VisualPage {
         long each = capsule.count() > 0 ? capsule.each() : 0;
         boolean toggle = chosen.state() != OwnState.LOCKED; // only a capsule still to activate has nothing to turn on
         if (toggle) {
-            Widgets.button(s, OFF_Y, 236, each == 0 ? 138 : 68, Widgets.Button.of(worn ? Widgets.Tone.NEUTRO : Widgets.Tone.VERDE, 18),
+            button(p, BOTTOM_Y, 236, each == 0 ? 138 : 68, worn ? Widgets.Tone.NEUTRO : Widgets.Tone.VERDE,
                     Texts.t(worn ? "gui.extras.desligar" : "gui.extras.ligar"),
                     p.click(player -> {
                         if (worn) p.actions.unequip(player, st, id);
@@ -229,7 +246,7 @@ final class VisualPage {
                     }), null);
         }
         if (each > 0) {
-            Widgets.button(s, OFF_Y, toggle ? 306 : 236, toggle ? 68 : 138, Widgets.Button.of(Widgets.Tone.VERDE, 18),
+            button(p, BOTTOM_Y, toggle ? 306 : 236, toggle ? 68 : 138, Widgets.Tone.VERDE,
                     toggle ? "+" + Format.hours(each) : Texts.t("gui.extras.ativar"),
                     p.click(player -> p.actions.activate(player, st, id)), null);
         }
@@ -250,28 +267,51 @@ final class VisualPage {
         return Math.max(1, (size + per - 1) / per);
     }
 
-    /** An 18-px arrow button; grey with no click when there is nowhere to go. */
-    private static void arrow(Painter p, int x, String side, @Nullable GuiState to, @Nullable String hint) {
-        Widgets.button(p.sheet, 26, x, 20, Widgets.Button.of(Widgets.Tone.NEUTRO, 18), "",
-                to == null ? null : p.go(to), hint == null ? null : p.hint(hint));
-        p.sheet.pieceAt(32, x + 8, DialogArt.ui(), "ar_" + side + (to == null ? "_off" : ""));
+    /**
+     * An 18-px button drawn at {@code y}. At the foot of the body its last 3 px have no line of clicks, so the area
+     * there starts 3 px higher instead.
+     */
+    static void button(Painter p, int y, int x, int w, Widgets.Tone tone, String label,
+                       @Nullable net.kyori.adventure.text.event.ClickEvent<?> click,
+                       @Nullable net.kyori.adventure.text.event.HoverEvent<?> hint) {
+        if (y != BOTTOM_Y) {
+            Widgets.button(p.sheet, y, x, w, Widgets.Button.of(tone, 18), label, click, hint);
+            return;
+        }
+        // Widgets greys a button it cannot click where it is drawn, so the plate and label are laid here
+        boolean off = click == null;
+        p.sheet.stretchOnAt(y, x, w, DialogArt.ui(), "bt_" + (off ? Widgets.Tone.OFF : tone).name().toLowerCase(java.util.Locale.ROOT) + "_18");
+        p.sheet.centerAt(y + 4, x + 4, x + w - 4, label, off ? LABEL_OFF : F_TEXT);
+        if (!off) p.sheet.hit(y - 3, x, w, 18, click, hint);
+    }
+
+    /** An 18-px arrow button with its arrow {@code down} px from its top; grey with no click when there is nowhere to go. */
+    static void arrow(Painter p, int y, int x, int down, String side, @Nullable GuiState to, @Nullable String hint) {
+        button(p, y, x, 20, Widgets.Tone.NEUTRO, "", to == null ? null : p.go(to), hint == null ? null : p.hint(hint));
+        p.sheet.pieceAt(y + down, x + 8, DialogArt.ui(), "ar_" + side + (to == null ? "_off" : ""));
+    }
+
+    /** {@code text} around {@code centre}, rounded to the right like the references. */
+    static void centred(Sheet s, int y, int centre, String text, Sheet.Style style) {
+        s.textAt(y, centre - TextWidth.visible(text, false) / 2, text, style);
     }
 
     /** The title around {@code centre}, rounded to the right like the reference. */
     private static void title(Sheet s, int centre, String text) {
-        s.textAt(31, centre - TextWidth.visible(text, false) / 2, text, TITLE);
+        centred(s, 31, centre, text, TITLE);
     }
 
-    static void back(Painter p, String title, GuiState to) {
-        arrow(p, 236, "esq", to, "voltar");
-        title(p.sheet, 294, title);
+    /** The way back of Extras and of a collection piece, with the title centred in the rest of the panel. */
+    static void back(Painter p, String title, GuiState to, int centre) {
+        arrow(p, 26, 236, 5, "esq", to, "voltar");
+        title(p.sheet, centre, title);
     }
 
     /** The Extras pager, beside the title. */
     private static void arrows(Painter p, int page, int pages) {
         if (pages < 2) return;
-        arrow(p, 332, "esq", page > 0 ? p.state.withPage(page - 1) : null, null);
-        arrow(p, 354, "dir", page < pages - 1 ? p.state.withPage(page + 1) : null, null);
+        arrow(p, 26, 332, 6, "esq", page > 0 ? p.state.withPage(page - 1) : null, null);
+        arrow(p, 26, 354, 6, "dir", page < pages - 1 ? p.state.withPage(page + 1) : null, null);
     }
 
     // ---- one place: the pieces the player owns for it
@@ -282,7 +322,7 @@ final class VisualPage {
         List<Card> owned = owned(p);
         int pages = pages(owned.size(), PIECES_PER_PAGE);
         int page = Math.min(st.page(), pages - 1);
-        arrow(p, 236, "esq", st.withPlace(null), "voltar");
+        arrow(p, 26, 236, 6, "esq", st.withPlace(null), "voltar");
         title(s, pages > 1 ? 294 : 316, Texts.t("gui.categoria." + place.id()));
         arrows(p, page, pages);
         for (int i = 0; i < PIECES_PER_PAGE && page * PIECES_PER_PAGE + i < owned.size(); i++) {

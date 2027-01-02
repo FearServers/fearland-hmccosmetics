@@ -19,8 +19,10 @@ final class ShopPage {
 
     static final int CARD_W = 68;
     static final int CARD_H = 60;
-    static final int[] CARD_Y = {27, 90}; // on the 9-px grid: what is painted is what is clicked
-    static final int BUY_Y = 153;
+    static final int[] CARD_Y = {26, 88};
+    // the client only clicks whole 9-px lines: at most 4 px off the drawing
+    private static final int[] HIT_Y = {27, 90};
+    private static final int[] HIT_H = {63, 54};
 
     private ShopPage() {}
 
@@ -30,7 +32,7 @@ final class ShopPage {
         List<Card> products = p.snap.products();
         Card sel = Pages.selectedProduct(p.snap, p.state);
         VisualPage.stage(p, sel);
-        s.plateAt(VisualPage.PANEL_Y, VisualPage.RIGHT_X, "v4_lado");
+        s.plateAt(VisualPage.PANEL_Y, VisualPage.RIGHT_X, "v5_painel_148");
         if (sel == null) {
             s.centerAt(CARD_Y[0] + 50, VisualPage.RIGHT_X, VisualPage.W - 1, Texts.t("gui.loja.vazia"), DIM);
             return;
@@ -45,16 +47,15 @@ final class ShopPage {
         CatalogEntry e = card.entry();
         int x = VisualPage.SLOT_X[i % 2];
         int y = CARD_Y[i / 2];
-        s.plateAt(y, x, (selected ? "v4_lojas_" : "v4_loja_") + e.rarity().id());
+        s.plateAt(y, x, "v5_c68x60" + (selected ? "s_" : "_") + e.rarity().id());
         String thumb = p.samples.thumbId(e.id());
         s.pieceAt(y + 6, x + (CARD_W - VisualPage.PIECE_W) / 2, p.samples.pieces(thumb), thumb);
         if (card.state() == OwnState.LOCKED) {
-            int left = x + (CARD_W - Painter.priceWidth(e.price())) / 2;
-            p.price(y + 47, left, e.price(), F_CASH);
+            VisualPage.centred(s, y + 48, x + CARD_W / 2, Widgets.cash(e.price()), VisualPage.CAPSULE);
         } else {
-            s.centerAt(y + 47, x, x + CARD_W, Texts.t("gui.loja.ja-tem"), F_GREEN);
+            VisualPage.centred(s, y + 48, x + CARD_W / 2, Texts.t("gui.loja.ja-tem"), F_GREEN);
         }
-        s.hit(CARD_Y[i / 2], x, CARD_W, 63,
+        s.hit(HIT_Y[i / 2], x, CARD_W, HIT_H[i / 2],
                 p.go(p.state.withShopIndex(p.snap.products().indexOf(card))), p.tips.entry(card, p.snap, selected));
     }
 
@@ -66,14 +67,14 @@ final class ShopPage {
         String refusal = sel.state() != OwnState.LOCKED ? "gui.loja.ja-tem"
                 : p.snap.balance() < e.price() ? "gui.loja.sem-saldo" : null;
         if ("gui.loja.sem-saldo".equals(refusal) && Pages.cashUrl() != null) { // the way to top up
-            Pages.actionButton(p, Pages.action(p, sel), BUY_Y, 236, 138, 18);
+            Pages.actionButton(p, Pages.action(p, sel), VisualPage.OFF_Y, 236, 138, 18); // not in the reference
             return;
         }
         if (refusal != null) {
-            Widgets.button(p.sheet, BUY_Y, 236, 138, Widgets.Button.of(Widgets.Tone.OFF, 18), Texts.t(refusal), null, null);
+            VisualPage.button(p, VisualPage.BOTTOM_Y, 236, 138, Widgets.Tone.OFF, Texts.t(refusal), null, null);
             return;
         }
-        Widgets.button(p.sheet, BUY_Y, 236, 138, Widgets.Button.of(armed ? Widgets.Tone.DOURADO : Widgets.Tone.VERDE, 18),
+        VisualPage.button(p, VisualPage.BOTTOM_Y, 236, 138, armed ? Widgets.Tone.DOURADO : Widgets.Tone.VERDE,
                 Texts.t(armed ? "gui.loja.confirmar" : "gui.loja.comprar"),
                 armed ? p.click(player -> p.actions.confirm(player, st)) : p.go(st.withConfirm(Confirm.buy(e.id(), e.name(), e.price()))),
                 null);

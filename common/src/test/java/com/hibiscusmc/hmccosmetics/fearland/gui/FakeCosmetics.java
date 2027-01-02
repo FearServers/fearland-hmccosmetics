@@ -48,6 +48,7 @@ final class FakeCosmetics implements CosmeticsService {
         return collections;
     }
     boolean ultra = false;
+    boolean killHere = false;
     List<PresetView> presets = new ArrayList<>();
     Showcase showcase;
 
@@ -101,7 +102,7 @@ final class FakeCosmetics implements CosmeticsService {
 
     @Override
     public boolean enabledHere(@NotNull Category category) {
-        return category != Category.KILL;
+        return killHere || category != Category.KILL;
     }
 
     @Override

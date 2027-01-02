@@ -156,13 +156,6 @@ class VisualPageTest {
     }
 
     @Test
-    void aShopCardIsClickedExactlyWhereItIsPainted() {
-        var sheet = draw(new FakeCosmetics(3), GuiState.of(GuiState.Tab.LOJA));
-        for (int y : ShopPage.CARD_Y) assertEquals(0, y % 9);
-        assertTrue(sheet.areas().stream().filter(a -> a.width() == ShopPage.CARD_W).allMatch(a -> a.line() >= 3));
-    }
-
-    @Test
     void everyVisibleCollectionIsReachableAndAPieceKeepsItsPage() {
         FakeCosmetics fake = new FakeCosmetics(0);
         fake.catalog.values().forEach(java.util.List::clear);
