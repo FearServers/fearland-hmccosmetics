@@ -73,7 +73,8 @@ public final class MannequinFeature implements FearlandFeature, Listener {
     private static final long REFRESH_TICKS = 20;
     private static final double EFFECT_REACH = 8;
     private static final double CLICK_REACH = 8;
-    private static final int AURA_TICKS = 22; // one refresh and a little, so the next rig overlaps
+    private static final int AURA_TICKS = 100;
+    private static final int EFFECT_PAUSE = 20;
     private static volatile MannequinFeature instance;
 
     /** What one slot has in the world. */
@@ -85,6 +86,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
         @Nullable HologramHandle buy;
         @Nullable HologramHandle own;
         final Map<UUID, String> seen = new HashMap<>(); // player -> what was applied to them
+        int nextEffect; // server tick from which the effect may play again
     }
 
     private Plugin plugin;
@@ -195,7 +197,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
         });
         MannequinRules.onDisplay(shown.values().stream().map(s -> s.entry.id()).collect(java.util.stream.Collectors.toSet()));
         shown.forEach((number, s) -> world.getPlayers().forEach(player -> show(player, s, service)));
-        playEffects(world); // every second, so an effect mannequin never looks empty
+        playEffects(world);
     }
 
     private void warn(int number, String problem) {
@@ -240,7 +242,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
         Cosmetic cosmetic = Cosmetics.getCosmetic(entry.id());
         ItemStack item = cosmetic == null ? null : cosmetic.getItem();
         try {
-            if (look != MannequinRules.Look.PICTURE && look != MannequinRules.Look.EFFECT) {
+            if (look != MannequinRules.Look.PICTURE) {
                 var body = NexoItems.itemFromId("wooden_mannequin");
                 if (body == null) throw new IllegalStateException("falta o item Nexo wooden_mannequin");
                 item(s.full, floor.clone().add(0, 0.5, 0), body.build(), ItemDisplay.ItemDisplayTransform.NONE, 1f);
@@ -250,8 +252,9 @@ public final class MannequinFeature implements FearlandFeature, Listener {
                 case BACK -> piece(s, floor, item, 3.41, 0, 180f);
                 case HAND -> piece(s, floor, item, 0.8, 0.4, 0f);
                 case BALLOON -> balloon(s, floor, cosmetic, item);
-                // its picture from the shop stands there, with the effect playing around it
-                case PICTURE, EFFECT -> picture(s.full, floor, entry);
+                case PICTURE -> picture(s.full, floor, entry);
+                // the doll stays and the effect plays around it, see playEffects
+                case EFFECT -> { }
             }
             picture(s.flat, floor, entry);
             holograms(s, number, world.getName(), slot);
@@ -372,11 +375,16 @@ public final class MannequinFeature implements FearlandFeature, Listener {
             List<Player> near = world.getPlayers().stream()
                 .filter(p -> !lite(p) && p.getLocation().distanceSquared(at) <= EFFECT_REACH * EFFECT_REACH)
                 .toList();
-            if (near.isEmpty()) return;
+            int now = Bukkit.getCurrentTick();
+            if (near.isEmpty() || now < s.nextEffect) return;
             if (s.entry.category() == com.hibiscusmc.hmccosmetics.fearland.model.Category.AURAS) {
                 near.forEach(viewer -> aura(cosmetic, at, viewer));
+                s.nextEffect = now + AURA_TICKS;
             } else {
-                EffectCatalog.sequence(cosmetic).playAt(plugin, at, near, null);
+                // one at a time: the next play waits for this one to finish, plus a short pause
+                var sequence = EffectCatalog.sequence(cosmetic);
+                sequence.playAt(plugin, at, near, null);
+                s.nextEffect = now + sequence.durationTicks() + EFFECT_PAUSE;
             }
         });
     }

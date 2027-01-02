@@ -73,6 +73,11 @@ public final class EffectSequence {
         return steps;
     }
 
+    /** Ticks until the last step is gone: its delay plus the life of its display (particles: about a second). */
+    public int durationTicks() {
+        return steps.stream().mapToInt(s -> s.delay() + (s.spec().display() == null ? 20 : s.spec().display().life())).max().orElse(0);
+    }
+
     /** Runs {@code action} for each step, immediately or after its delay. */
     public void run(@NotNull Plugin plugin, @NotNull Consumer<EffectSpec> action) {
         for (Step step : steps) {
