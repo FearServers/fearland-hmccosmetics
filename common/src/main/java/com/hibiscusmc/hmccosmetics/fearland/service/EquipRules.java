@@ -3,6 +3,7 @@ package com.hibiscusmc.hmccosmetics.fearland.service;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
 import com.hibiscusmc.hmccosmetics.fearland.model.EquipResult;
+import com.hibiscusmc.hmccosmetics.fearland.model.Origin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,6 +14,14 @@ import java.util.List;
 final class EquipRules {
 
     private EquipRules() {
+    }
+
+    /**
+     * Whether the player owns it: a VIP cosmetic follows the live permission and ignores any stored row, everything
+     * else follows the store.
+     */
+    static boolean owned(@NotNull Origin origin, boolean stored, boolean permitted) {
+        return origin == Origin.VIP ? permitted : stored;
     }
 
     /**

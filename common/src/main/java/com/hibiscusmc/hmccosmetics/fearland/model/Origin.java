@@ -12,6 +12,8 @@ public enum Origin {
     EVENTO("Evento"),
     /** Only comes out of the lobby crates. */
     CAIXA("Só nas caixas do lobby"),
+    /** Worn only while its VIP is active: the permission of the VIP group, never a stored row. */
+    VIP("Só com o VIP"),
     /** Free for every player. */
     GRATIS("Grátis");
 

@@ -12,6 +12,7 @@ import com.hibiscusmc.hmccosmetics.fearland.catalog.Catalog;
 import com.hibiscusmc.hmccosmetics.fearland.catalog.CatalogReader;
 import com.hibiscusmc.hmccosmetics.fearland.economy.EconomyGateway;
 import com.hibiscusmc.hmccosmetics.fearland.gui.Texts;
+import com.hibiscusmc.hmccosmetics.fearland.model.Origin;
 import com.hibiscusmc.hmccosmetics.fearland.model.Capsule;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.situation.Situations;
@@ -215,8 +216,16 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         Optional<CatalogEntry> entry = entry(cosmeticId);
         if (entry.isEmpty()) return OwnState.LOCKED;
         if (equipped(player, entry.get())) return OwnState.EQUIPPED;
-        if (ownership.owns(player.getUniqueId(), entry.get())) return OwnState.OWNED;
+        if (owns(player.getUniqueId(), entry.get())) return OwnState.OWNED;
         return allAccess(player) ? OwnState.ACCESS : OwnState.LOCKED;
+    }
+
+    private boolean owns(UUID uuid, CatalogEntry entry) {
+        Player player = Bukkit.getPlayer(uuid);
+        Cosmetic cosmetic = Cosmetics.getCosmetic(entry.id());
+        boolean permitted = entry.origin() == Origin.VIP && player != null && cosmetic != null
+                && cosmetic.getPermission() != null && player.hasPermission(cosmetic.getPermission());
+        return EquipRules.owned(entry.origin(), ownership.owns(uuid, entry), permitted);
     }
 
     /** {@code fearland.cosmetics.all}, the exact node: use any catalog cosmetic without owning it (no row, no Cash). */
@@ -293,7 +302,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
 
     /** Why the player cannot wear the cosmetic right now, or null when they can. */
     private @Nullable EquipResult refusal(UUID player, CatalogEntry entry) {
-        return EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), allAccess(Bukkit.getPlayer(player)),
+        return EquipRules.refusal(enabledHere(entry.category()), owns(player, entry), allAccess(Bukkit.getPlayer(player)),
                 entry.category());
     }
 
@@ -526,10 +535,11 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
                 Cosmetic worn = user.getCosmetic(slot);
                 if (worn == null) continue;
                 Optional<CatalogEntry> entry = entry(worn.getId());
-                if (entry.isEmpty() || !EquipRules.mustRemove(true, ownership.owns(uuid, entry.get()), false)) continue;
+                if (entry.isEmpty() || !EquipRules.mustRemove(true, owns(uuid, entry.get()), false)) continue;
                 user.removeCosmeticSlot(slot);
                 // hours that ran out on another server: not "lost access", it just goes
-                if (!ownership.get(uuid).capsules.containsKey(entry.get().id())) removed.add(entry.get().name());
+                // a VIP that ran out already says so itself
+                if (entry.get().origin() != Origin.VIP && !ownership.get(uuid).capsules.containsKey(entry.get().id())) removed.add(entry.get().name());
             }
         }
         if (!removed.isEmpty()) {
@@ -735,7 +745,8 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         }
         List<LegacyImport.Requirement> required = new ArrayList<>();
         for (Cosmetic cosmetic : Cosmetics.values()) {
-            if (!cosmetic.requiresPermission() || entry(cosmetic.getId()).isEmpty()) continue;
+            // a VIP cosmetic is never imported as owned: its permission ends with the VIP
+            if (!cosmetic.requiresPermission() || entry(cosmetic.getId()).filter(e -> e.origin() != Origin.VIP).isEmpty()) continue;
             String category = cosmetic.requiresCategoryPermission() ? cosmetic.getCategoryPermission() : null;
             required.add(new LegacyImport.Requirement(cosmetic.getId(), category, cosmetic.getPermission()));
         }
