@@ -50,7 +50,7 @@ final class AlbumPage {
     }
 
     static final int CARDS_PER_PAGE = 8;
-    private static final net.kyori.adventure.text.format.TextColor MISSING = net.kyori.adventure.text.format.TextColor.color(0x666666);
+    private static final net.kyori.adventure.text.format.TextColor MISSING = net.kyori.adventure.text.format.TextColor.color(0x888888);
     private static final Sheet.Style COUNT = Sheet.Style.of(net.kyori.adventure.text.format.TextColor.color(0x6B6B6B), false);
     private static final Sheet.Style MINE = Sheet.Style.of(net.kyori.adventure.text.format.TextColor.color(0x1F7A1F), false);
 
