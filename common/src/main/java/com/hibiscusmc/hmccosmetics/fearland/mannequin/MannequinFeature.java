@@ -73,6 +73,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
     private static final long REFRESH_TICKS = 40;
     private static final int EFFECT_EVERY = 6;   // refreshes: 12 s
     private static final double EFFECT_REACH = 8;
+    private static final double CLICK_REACH = 8;
     private static final int AURA_TICKS = 100;
     private static volatile MannequinFeature instance;
 
@@ -95,10 +96,15 @@ public final class MannequinFeature implements FearlandFeature, Listener {
     private BukkitTask task;
     private int refreshes;
 
-    /** Whether a mannequin of this server is showing {@code cosmeticId} now: then it is on sale. */
-    public static boolean shows(@NotNull String cosmeticId) {
+    /** {@code /cosmeticos manequim <n>}, the click on a mannequin: answers only from close by. */
+    public static void click(@NotNull Player player, @NotNull String number, @NotNull java.util.function.Consumer<String> use) {
         MannequinFeature feature = instance;
-        return feature != null && feature.shown.values().stream().anyMatch(s -> s.entry.id().equals(cosmeticId));
+        if (feature == null || feature.config == null || !number.matches("[1-9][0-9]?")) return;
+        Shown s = feature.shown.get(Integer.parseInt(number));
+        MannequinConfig.Slot slot = feature.config.slots().get(Integer.parseInt(number));
+        if (s == null || slot == null || !player.getWorld().getName().equals(feature.config.world())) return;
+        if (player.getLocation().distanceSquared(new Location(player.getWorld(), slot.x(), slot.y(), slot.z())) > CLICK_REACH * CLICK_REACH) return;
+        use.accept(s.entry.id());
     }
 
     @Override
@@ -144,6 +150,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
         task = null;
         shown.values().forEach(this::remove);
         shown.clear();
+        MannequinRules.onDisplay(java.util.Set.of());
     }
 
     private void remove(Shown s) {
@@ -188,6 +195,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
                 warn(number, "não foi possível mostrar " + entry.id() + ": " + e);
             }
         });
+        MannequinRules.onDisplay(shown.values().stream().map(s -> s.entry.id()).collect(java.util.stream.Collectors.toSet()));
         shown.forEach((number, s) -> world.getPlayers().forEach(player -> show(player, s, service)));
         if (++refreshes % EFFECT_EVERY == 0) playEffects(world);
     }

@@ -2,6 +2,9 @@ package com.hibiscusmc.hmccosmetics.fearland.mannequin;
 
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
 import com.hibiscusmc.hmccosmetics.fearland.model.Category;
+import com.hibiscusmc.hmccosmetics.fearland.service.CosmeticsService;
+import java.time.Instant;
+import java.util.Set;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -19,7 +22,18 @@ public final class MannequinRules {
 
     private static final String SHOWCASE = "vitrine:";
 
+    private static volatile Set<String> onDisplay = Set.of();
+
     private MannequinRules() {}
+
+    static void onDisplay(@NotNull Set<String> ids) {
+        onDisplay = ids;
+    }
+
+    /** The shop's rule for a rotating piece: on sale while in the showcase or on a mannequin of this server. */
+    public static boolean onSale(@NotNull CosmeticsService service, @NotNull String cosmeticId, @NotNull Instant now) {
+        return service.showcase(now).products().contains(cosmeticId) || onDisplay.contains(cosmeticId);
+    }
 
     /** Null: the category has no picture and cannot go on a mannequin. */
     public static @Nullable Look look(@NotNull Category category) {

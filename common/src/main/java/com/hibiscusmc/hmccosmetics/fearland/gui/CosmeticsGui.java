@@ -379,6 +379,25 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         }
     }
 
+    /** A click on a shop mannequin: asks to buy, or puts the piece on and off. */
+    private void fromMannequin(@NotNull Player player, @NotNull String id) {
+        CosmeticsService service = service(player);
+        CatalogEntry entry = service == null ? null : service.entry(id).orElse(null);
+        if (entry == null) return;
+        GuiState shop = GuiState.of(Tab.LOJA);
+        if (service.state(player, id) == OwnState.LOCKED) {
+            open(player, shop.withConfirm(Confirm.buy(id, entry.name(), entry.price())));
+            return;
+        }
+        EquipResult result = service.toggle(player, id);
+        if (result == EquipResult.EQUIPPED || result == EquipResult.REMOVED) {
+            String key = result == EquipResult.EQUIPPED ? "gui.aviso.equipado" : "gui.aviso.removido";
+            player.sendActionBar(net.kyori.adventure.text.Component.text(Texts.t(key, entry.name())));
+        } else {
+            open(player, shop);
+        }
+    }
+
     // ---- command
 
     private final class Executor implements TabExecutor {
@@ -409,6 +428,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 if (choice.equals("mostrar")) save(player, new ViewerPrefs.Prefs(prefs.intensity(), true), Texts.t("gui.outros.mostrar"));
                 else if (choice.equals("ocultar")) save(player, new ViewerPrefs.Prefs(prefs.intensity(), false), Texts.t("gui.outros.ocultar"));
                 else say(player, NamedTextColor.GRAY, Texts.t("gui.outros.uso", label, prefs.showOthers() ? "mostrar" : "ocultar"));
+                return true;
+            }
+            if (args.length == 2 && args[0].equalsIgnoreCase("manequim")) {
+                com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.click(player, args[1], id -> fromMannequin(player, id));
                 return true;
             }
             Tab tab = Tab.VISUAL;

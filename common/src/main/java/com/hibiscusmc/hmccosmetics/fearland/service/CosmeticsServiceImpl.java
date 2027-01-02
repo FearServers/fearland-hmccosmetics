@@ -377,7 +377,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         if (entry.get().category() == Category.TAG_ULTRA && !ultra(player)) {
             return CompletableFuture.completedFuture(PurchaseResult.NOT_FOR_SALE);
         }
-        boolean inShowcase = showcase(clock.get()).products().contains(cosmeticId);
+        boolean inShowcase = com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinRules.onSale(this, cosmeticId, clock.get());
         return purchases.buy(player.getUniqueId(), entry.get(), inShowcase, purchaseExecutor);
     }
 
