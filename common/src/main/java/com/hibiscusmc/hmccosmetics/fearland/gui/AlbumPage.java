@@ -117,7 +117,8 @@ final class AlbumPage {
             int row = i / cols;
             int y = ys[row];
             s.plateAt(y, cx, "v5_c" + w + "x" + h + "_" + (locked ? "vazio" : e.rarity().id()));
-            String thumb = small ? p.samples.miniatureId(e.id()) : p.samples.thumbId(e.id());
+            String art = p.samples.albumId(e.id());
+            String thumb = small ? p.samples.miniatureId(art) : p.samples.thumbId(art);
             // the small miniatures sit on the 9-px grid (their art is not shifted)
             int ty = small ? (y + (h - VisualPage.MINI_H) / 2 + 4) / 9 * 9 : y + (h - VisualPage.PIECE_H) / 2;
             int tx = cx + (w - (small ? VisualPage.MINI_W : VisualPage.PIECE_W)) / 2;

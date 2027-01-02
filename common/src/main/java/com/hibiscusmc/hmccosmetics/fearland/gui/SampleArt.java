@@ -76,9 +76,14 @@ public final class SampleArt {
         return has("mini33_" + cosmeticId) ? "mini33_" + cosmeticId : "mini33_base";
     }
 
-    /** The big sample at 2x, 208 x 144. */
+    /** The big sample, 208 x 144. */
     public @NotNull String bigId(@NotNull String cosmeticId) {
         return has("big_" + cosmeticId) ? "big_" + cosmeticId : "big_base";
+    }
+
+    /** In a collection a piece drawn by its item ({@code item_<id>}) is shown by it, not by its effect. */
+    public @NotNull String albumId(@NotNull String cosmeticId) {
+        return has("thumb_item_" + cosmeticId) ? "item_" + cosmeticId : cosmeticId;
     }
 
     public boolean has(@NotNull String pieceId) {

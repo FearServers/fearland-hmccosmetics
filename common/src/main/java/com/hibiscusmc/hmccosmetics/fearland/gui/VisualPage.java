@@ -159,7 +159,8 @@ final class VisualPage {
         if (p.turns.test(e.id())) {
             p.turning = e.id();
         } else {
-            String big = p.samples.bigId(e.id()); // the sample at 2x, 208 x 144, its foot under the band of the name
+            // 208 x 144, its foot under the band of the name
+            String big = p.samples.bigId(p.state.tab() == GuiState.Tab.COLECAO ? p.samples.albumId(e.id()) : e.id());
             s.pieceAt(27, 114 - SampleArt.SAMPLE_W, p.samples.pieces(big), big);
         }
         // the tag and the name, centred together in the band at the bottom
