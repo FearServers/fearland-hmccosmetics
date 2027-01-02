@@ -384,6 +384,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
     private final class Executor implements TabExecutor {
         @Override
         public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+            if (args.length > 1 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("manequim")) {
+                com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.admin(sender, java.util.Arrays.copyOfRange(args, 2, args.length));
+                return true;
+            }
             if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
                 AdminCommands.run(plugin, sender, java.util.Arrays.copyOfRange(args, 1, args.length));
                 return true;
@@ -424,8 +428,13 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         @Override
         public @NotNull List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
             List<String> out = new ArrayList<>();
+            if (args.length >= 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("manequim")) {
+                return com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.complete(sender, java.util.Arrays.copyOfRange(args, 2, args.length));
+            }
             if (args.length >= 1 && args[0].equalsIgnoreCase("admin")) {
-                return AdminCommands.complete(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+                List<String> values = new ArrayList<>(AdminCommands.complete(sender, java.util.Arrays.copyOfRange(args, 1, args.length)));
+                if (args.length == 2 && "manequim".startsWith(args[1].toLowerCase(Locale.ROOT)) && sender.hasPermission(Permissions.ADMIN)) values.add("manequim");
+                return values;
             }
             if (args.length == 1) {
                 for (Tab t : Tab.values()) if (t != Tab.PRESETS && t.id().startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(t.id());
