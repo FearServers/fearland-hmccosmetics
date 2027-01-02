@@ -38,7 +38,8 @@ final class MannequinHologram {
         if (owned) {
             lines.add(line("<b><#10fc46>É seu", 2.0f, 1.14, slot.yaw(), List.of(HologramEffect.hoverScale(HOVER))));
         } else {
-            lines.add(line(cash + " <b><#fed44f>" + price, 2.5f, 1.12, slot.yaw(), List.of(HologramEffect.hoverScale(HOVER))));
+            // the icon's font must not reach the digits: they would draw as boxes
+            lines.add(line(cash + "<font:minecraft:default> <b><#fed44f>" + price, 2.5f, 1.12, slot.yaw(), List.of(HologramEffect.hoverScale(HOVER))));
             lines.add(line("<#cbd1d7>ᴄʟɪǫᴜᴇ ᴘᴀʀᴀ ᴄᴏᴍᴘʀᴀʀ", 0.85f, 0.55, slot.yaw(),
                 List.of(HologramEffect.hoverScale(HOVER), HologramEffect.hoverColor("#ffffff"))));
         }
@@ -55,6 +56,7 @@ final class MannequinHologram {
 
     /** {@code centre}: blocks over the base; a text display stands on its bottom, 1/8 of its scale lower. */
     private static HologramElement line(String text, float scale, double centre, float yaw, List<HologramEffect> effects) {
-        return TextElement.of(text, new ElementTransform(scale, Billboard.FIXED, (float) (centre - scale * 0.125), yaw, 0f), effects);
+        return TextElement.of(text, new ElementTransform(scale, Billboard.FIXED, (float) (centre - scale * 0.125), yaw, 0f), effects)
+            .withShadow(true);
     }
 }
