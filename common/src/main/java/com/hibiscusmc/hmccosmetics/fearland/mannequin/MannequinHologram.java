@@ -56,7 +56,7 @@ final class MannequinHologram {
 
     /** {@code centre}: blocks over the base; a text display stands on its bottom, 1/8 of its scale lower. */
     private static HologramElement line(String text, float scale, double centre, float yaw, List<HologramEffect> effects) {
-        return TextElement.of(text, new ElementTransform(scale, Billboard.FIXED, (float) (centre - scale * 0.125), yaw, 0f), effects)
+        return TextElement.of(text, new ElementTransform(scale, Billboard.VERTICAL, (float) (centre - scale * 0.125), yaw, 0f), effects)
             .withShadow(true);
     }
 }
