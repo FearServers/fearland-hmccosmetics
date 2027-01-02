@@ -94,7 +94,7 @@ public final class SampleArt {
         return has("mini33_" + cosmeticId) ? "mini33_" + cosmeticId : "mini33_base";
     }
 
-    /** The big sample at 2x, 208 x 144. */
+    /** The big sample at 1.75x, 182 x 126. */
     public @NotNull String bigId(@NotNull String cosmeticId) {
         return has("big_" + cosmeticId) ? "big_" + cosmeticId : "big_base";
     }

@@ -146,8 +146,8 @@ final class VisualPage {
         if (p.turns.test(e.id())) {
             p.turning = e.id();
         } else {
-            String big = p.samples.bigId(e.id()); // the sample at 2x, its stick reaching into the name band
-            s.pieceAt(27, 114 - SampleArt.SAMPLE_W, p.samples.pieces(big), big);
+            String big = p.samples.bigId(e.id()); // the sample at 1.75x: 182 x 126, ending above the name
+            s.pieceAt(36, 114 - SampleArt.SAMPLE_W * 7 / 8, p.samples.pieces(big), big);
         }
         // the tag and the name, centred together in the band at the bottom
         int tag = Painter.rarityWidth(s.art(), e.rarity());

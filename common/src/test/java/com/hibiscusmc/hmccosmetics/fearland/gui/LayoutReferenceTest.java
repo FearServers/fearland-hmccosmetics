@@ -15,7 +15,15 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import org.junit.jupiter.api.Test;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.stream.Stream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -25,6 +33,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * CMN-11: a screen has the pieces of its reference, 0 px off, and its click areas at most 4 px off. The reference is
@@ -98,6 +108,7 @@ class LayoutReferenceTest {
         Sheet sheet = Pages.sheet(art, state);
         Pages.draw(new Painter(sheet, SampleArt.bundled(), Tips.PLAIN, Actions.NONE, snap, state, UUID.randomUUID()));
         assertEquals(List.of(), sheet.problems(), screen);
+        pixels(screen, sheet);
 
         List<Text> texts = texts(sheet);
         List<Sheet.Placed> left = new ArrayList<>(sheet.placed());
@@ -170,6 +181,100 @@ class LayoutReferenceTest {
             if (!covered) wrong.add("click area more than 4 px off at " + x + "," + y + " " + w + "x" + h);
         }
         assertEquals("", String.join("\n", wrong), screen);
+    }
+
+    // ---- the pixels: PNG and ascent of the pack, as the client draws them (a glyph with an empty row is 1 px off)
+
+    /** The top of a drawing's box and where its opaque pixels start and end, from the pack's font and picture. */
+    private static int[] rows(Path fonts, Sheet.Placed d) {
+        try {
+            DialogArt art = Stream.of(GuiArt.bundled(), DialogArt.ui()).filter(a -> a.has(d.id())).findFirst().orElse(null);
+            if (art == null) return null;
+            Component glyph = art.glyph(d.id());
+            int shift = d.y() - d.line() * 9 - art.dy(d.id()); // pixels below its line, drawn by the font _y<shift>
+            String font = glyph.font().asString().substring("fearland:".length()) + (shift == 0 ? "" : "_y" + shift);
+            int ch = ((TextComponent) glyph).content().codePointAt(0);
+            for (JsonElement e : JsonParser.parseString(Files.readString(fonts.resolve(font + ".json"))).getAsJsonObject().getAsJsonArray("providers")) {
+                JsonObject p = e.getAsJsonObject();
+                if (!p.has("chars") || p.getAsJsonArray("chars").get(0).getAsString().codePointAt(0) != ch) continue;
+                Path file = fonts.resolveSibling("textures").resolve(p.get("file").getAsString().substring("fearland:".length()));
+                BufferedImage image = ImageIO.read(file.toFile());
+                int first = -1, last = -1;
+                for (int y = 0; y < image.getHeight(); y++) {
+                    for (int x = 0; x < image.getWidth(); x++) {
+                        if (image.getRGB(x, y) >>> 24 < 26) continue;
+                        if (first < 0) first = y;
+                        last = y;
+                    }
+                }
+                int top = d.line() * 9 + 7 - p.get("ascent").getAsInt();
+                int height = p.get("height").getAsInt();
+                return new int[]{top, top + first * height / image.getHeight(), top + (last + 1) * height / image.getHeight()};
+            }
+            throw new AssertionError("no provider for " + d.id() + " in " + font);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void pixels(String screen, Sheet sheet) {
+        Path fonts = NexoContractTest.fonts();
+        assumeTrue(fonts != null, "fearland-server not found: set FEARLAND_SERVER_DIR");
+        List<String> wrong = new ArrayList<>();
+        for (JsonElement element : LAYOUT.getAsJsonObject(screen).getAsJsonArray("pecas")) {
+            JsonObject p = element.getAsJsonObject();
+            String type = p.get("tipo").getAsString();
+            if (type.equals("texto") || type.equals("retangulo") && !p.get("cor").getAsString().matches("#000|#0c0c0e")) continue;
+            int x = p.get("x").getAsInt(), y = p.get("y").getAsInt();
+            // the drawing that starts where the piece does (the miniature of a card sits inside it)
+            Sheet.Placed drawn = sheet.placed().stream()
+                    .filter(d -> d.x() == x && d.y() == y && !d.id().startsWith("mini33_")).findFirst().orElse(null);
+            int[] rows = drawn == null ? null : rows(fonts, drawn);
+            if (rows == null) continue; // a missing drawing is reported by the layout comparison
+            // an "imagem" is the reference's own picture: its box counts, empty rows and all
+            int start = type.equals("imagem") ? rows[0] : rows[1];
+            if (start != y || p.has("h") && rows[2] != y + p.get("h").getAsInt()) {
+                wrong.add(drawn.id() + " draws rows " + start + ".." + rows[2] + ", reference " + y + (p.has("h") ? ".." + (y + p.get("h").getAsInt()) : ""));
+            }
+        }
+        assertEquals("", String.join("\n", wrong), screen);
+    }
+
+    /** The stage behind the big piece, colour by colour against the picture of the reference (rays included). */
+    @Test
+    void stageOfTheDivineBalloon() throws IOException {
+        stage("02c-lugar-balao", "v5_palco_divina", new int[]{0x1F302F, 0x2B5250, 0x0F1817, 0x152928});
+    }
+
+    @Test
+    void stageOfTheLegendaryHat() throws IOException {
+        stage("02-lugar-chapeu", "v5_palco_lendaria", new int[]{0x332D1D, 0x4D4023, 0x615029, 0x19160E});
+    }
+
+    private static void stage(String screen, String piece, int[] background) throws IOException {
+        Path fonts = NexoContractTest.fonts();
+        assumeTrue(fonts != null, "fearland-server not found: set FEARLAND_SERVER_DIR");
+        BufferedImage reference = ImageIO.read(LayoutReferenceTest.class.getResourceAsStream("/" + screen + ".png"));
+        BufferedImage stage = ImageIO.read(fonts.resolveSibling("textures/font/cosmetics_gui/" + piece + ".png").toFile());
+        int seen = 0, wrong = 0;
+        for (int y = 1; y < 149; y++) {
+            for (int x = 1; x < 219; x++) {
+                // the reference picture has the gui at (60, 87.6), 965 px for 380
+                int expected = reference.getRGB((int) (60 + (4 + x + .5) * 965 / 380), (int) (87.6 + (25 + y + .5) * 965 / 380));
+                if (Arrays.stream(background).noneMatch(c -> near(c, expected))) continue; // the piece, the label
+                seen++;
+                if (!near(stage.getRGB(x, y), expected)) wrong++;
+            }
+        }
+        assertTrue(seen > 3000, "background seen: " + seen);
+        assertTrue(wrong < seen / 100, wrong + " of " + seen + " background pixels differ");
+    }
+
+    private static boolean near(int a, int b) {
+        for (int shift = 0; shift <= 16; shift += 8) {
+            if (Math.abs((a >> shift & 255) - (b >> shift & 255)) > 4) return false;
+        }
+        return true;
     }
 
     /** Whether the button 8 px left of an arrow image is a grey one. */
