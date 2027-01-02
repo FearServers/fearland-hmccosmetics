@@ -589,7 +589,7 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         }
         if (!removed.isEmpty()) {
             player.sendMessage(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().deserialize(
-                "<#e22c27>Perdeste o acesso total.</#e22c27> <#cbd1d7>Foi removido: " + String.join(", ",
+                "<#e22c27>Você perdeu o acesso total.</#e22c27> <#cbd1d7>Foi removido: " + String.join(", ",
                     removed.stream().map(net.kyori.adventure.text.minimessage.MiniMessage.miniMessage()::escapeTags).toList()) + "</#cbd1d7>"));
         }
     }

@@ -51,7 +51,7 @@ gui:
     em-combate: "Ver em mim\nNão dá em combate nem em partida."
     aba:
       chat: "Chat\nTags e cores do chat.\nClique para abrir"
-      visual: "Meu visual\nO que está a usar agora.\nClique num lugar para trocar.\nClique para abrir"
+      visual: "Meu visual\nO que você está usando agora.\nClique num lugar para trocar.\nClique para abrir"
       loja: "Loja\nA rotação de cosméticos à venda agora.\nTroca sozinha de tempos em tempos.\nClique para abrir a Loja"
       colecao: "Coleção\nTudo o que existe, por categoria.\nVeja, equipe e remova o que você tem.\nClique para abrir a Coleção"
       presets: "Presets\nQuatro conjuntos prontos de cosméticos.\nSalve o que você usa e equipe com um clique.\nClique para abrir os Presets"

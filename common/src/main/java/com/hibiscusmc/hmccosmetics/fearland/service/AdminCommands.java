@@ -109,7 +109,7 @@ public final class AdminCommands {
     /** Handles {@code /cosmeticos admin <args>} ({@code args} excludes "admin"). Main thread. */
     public static void run(@NotNull Plugin plugin, @NotNull CommandSender sender, @NotNull String[] args) {
         if (!sender.hasPermission(Permissions.ADMIN)) {
-            sender.sendMessage(error("Não tens permissão para isto."));
+            sender.sendMessage(error("Você não tem permissão para isto."));
             return;
         }
         ShowcaseAdminService admin = adminOrNull();
