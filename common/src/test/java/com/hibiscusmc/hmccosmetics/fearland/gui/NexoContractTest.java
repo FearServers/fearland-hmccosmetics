@@ -70,6 +70,7 @@ class NexoContractTest {
         assertTrue(server != null, "no servers/ above " + fonts);
         for (String name : new String[] {"lobby", "battlepit"}) {
             Path yml = server.resolve("servers/" + name + "/plugins/HMCCosmetics/cosmetics/tag-ultra.yml");
+            assumeTrue(Files.isRegularFile(yml), "tag-ultra.yml left the server (change tags-menu-unico); its code goes in that change");
             Matcher m = Pattern.compile("(?m)^\\s+tag:\\s*\"?([^\"\\r\\n]+)\"?").matcher(Files.readString(yml));
             List<String> glyphs = new ArrayList<>();
             while (m.find()) {

@@ -379,11 +379,34 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         }
     }
 
+    /** A click on a shop mannequin: asks to buy, or puts the piece on and off. */
+    private void fromMannequin(@NotNull Player player, @NotNull String id) {
+        CosmeticsService service = service(player);
+        CatalogEntry entry = service == null ? null : service.entry(id).orElse(null);
+        if (entry == null) return;
+        GuiState shop = GuiState.of(Tab.LOJA);
+        if (service.state(player, id) == OwnState.LOCKED) {
+            open(player, shop.withConfirm(Confirm.buy(id, entry.name(), entry.price())));
+            return;
+        }
+        EquipResult result = service.toggle(player, id);
+        if (result == EquipResult.EQUIPPED || result == EquipResult.REMOVED) {
+            String key = result == EquipResult.EQUIPPED ? "gui.aviso.equipado" : "gui.aviso.removido";
+            player.sendActionBar(net.kyori.adventure.text.Component.text(Texts.t(key, entry.name())));
+        } else {
+            open(player, shop);
+        }
+    }
+
     // ---- command
 
     private final class Executor implements TabExecutor {
         @Override
         public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+            if (args.length > 1 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("manequim")) {
+                com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.admin(sender, java.util.Arrays.copyOfRange(args, 2, args.length));
+                return true;
+            }
             if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
                 AdminCommands.run(plugin, sender, java.util.Arrays.copyOfRange(args, 1, args.length));
                 return true;
@@ -407,6 +430,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 else say(player, NamedTextColor.GRAY, Texts.t("gui.outros.uso", label, prefs.showOthers() ? "mostrar" : "ocultar"));
                 return true;
             }
+            if (args.length == 2 && args[0].equalsIgnoreCase("manequim")) {
+                com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.click(player, args[1], id -> fromMannequin(player, id));
+                return true;
+            }
             Tab tab = Tab.VISUAL;
             if (args.length > 0) {
                 String word = args[0].toLowerCase(Locale.ROOT);
@@ -424,8 +451,13 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         @Override
         public @NotNull List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
             List<String> out = new ArrayList<>();
+            if (args.length >= 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("manequim")) {
+                return com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.complete(sender, java.util.Arrays.copyOfRange(args, 2, args.length));
+            }
             if (args.length >= 1 && args[0].equalsIgnoreCase("admin")) {
-                return AdminCommands.complete(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+                List<String> values = new ArrayList<>(AdminCommands.complete(sender, java.util.Arrays.copyOfRange(args, 1, args.length)));
+                if (args.length == 2 && "manequim".startsWith(args[1].toLowerCase(Locale.ROOT)) && sender.hasPermission(Permissions.ADMIN)) values.add("manequim");
+                return values;
             }
             if (args.length == 1) {
                 for (Tab t : Tab.values()) if (t != Tab.PRESETS && t.id().startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(t.id());
