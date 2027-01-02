@@ -45,6 +45,18 @@ class HatHeightTest {
     }
 
     @Test
+    void theHatOthersSeeIsTheOneMeasured() {
+        assertEquals("cartola", NameAboveHatFeature.seenHat("cartola", false, null, false));
+        assertEquals("cartola", NameAboveHatFeature.seenHat("cartola", true, "cosmetic_pufferfish", false));
+        // No cosmetic (none equipped, hidden, or its owner failed to load): the item really in the helmet slot shows.
+        assertEquals("nexo:cosmetic_top_hat", NameAboveHatFeature.seenHat(null, true, "cosmetic_top_hat", false));
+        // A require-empty slot with a helmet in it shows the helmet, Nexo or not.
+        assertEquals("nexo:cosmetic_top_hat", NameAboveHatFeature.seenHat("cartola", true, "cosmetic_top_hat", true));
+        assertNull(NameAboveHatFeature.seenHat("cartola", true, null, true));
+        assertNull(NameAboveHatFeature.seenHat(null, false, null, false));
+    }
+
+    @Test
     void parentGivesWhatTheChildLacksAndNoModelMeansNothing() {
         Map<String, String> models = Map.of(
             "a:child", "{\"parent\":\"a:base\",\"display\":{\"head\":{\"translation\":[0,16,0]}}}",

@@ -24,6 +24,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
@@ -48,6 +49,8 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
     private static final long RETRY_MILLIS = 30_000;
     /** Runs of the 10-tick task between two redraws of the raised names. */
     private static final int REDRAW_EVERY = 10;
+    /** Key prefix of a Nexo item worn for real; cosmetic ids have no colon. */
+    private static final String WORN = "nexo:";
 
     private final Map<String, Double> heights = new ConcurrentHashMap<>();
     /** Hats whose model could not be read, and when to try again. */
@@ -130,34 +133,42 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
 
     /** In UNT units; 0 leaves the name where it was. */
     private double measure(UUID playerId) {
-        CosmeticUser user = CosmeticUsers.getUser(playerId);
         Player player = Bukkit.getPlayer(playerId);
-        if (user == null || player == null || user.isHidden()) return 0;
-        Cosmetic hat = user.getCosmetic(CosmeticSlot.HELMET);
+        if (player == null) return 0;
+        CosmeticUser user = CosmeticUsers.getUser(playerId);
+        Cosmetic cosmetic = user == null || user.isHidden() ? null : user.getCosmetic(CosmeticSlot.HELMET);
+        ItemStack worn = player.getInventory().getHelmet();
+        boolean helmet = worn != null && !worn.getType().isAir();
+        String hat = seenHat(cosmetic == null ? null : cosmetic.getId(), helmet, helmet ? NexoItems.idFromItem(worn) : null,
+            Settings.getSlotOption(EquipmentSlot.HEAD).isRequireEmpty());
         if (hat == null) return 0;
-        // A real helmet in a require-empty slot is what others see; UNT measures that one itself.
-        if (Settings.getSlotOption(EquipmentSlot.HEAD).isRequireEmpty()) {
-            ItemStack worn = player.getInventory().getHelmet();
-            if (worn != null && !worn.getType().isAir()) return 0;
-        }
-        Double blocks = heights.get(hat.getId());
+        Double blocks = heights.get(hat);
         if (blocks == null) {
-            if (System.currentTimeMillis() < unread.getOrDefault(hat.getId(), 0L)) return 0;
-            ItemStack item = user.getUserCosmeticItem(CosmeticSlot.HELMET);
+            if (System.currentTimeMillis() < unread.getOrDefault(hat, 0L)) return 0;
+            ItemStack item = hat.startsWith(WORN) ? worn : user.getUserCosmeticItem(CosmeticSlot.HELMET);
             var builder = item == null ? null : NexoItems.builderFromItem(item);
             var meta = builder == null ? null : builder.getNexoMeta();
             if (meta == null || meta.getModel() == null) return 0; // Nexo still loading: ask again next time
             File pack = new File(plugin.getDataFolder().getParentFile(), "Nexo/pack");
             OptionalDouble measured = HatHeight.aboveHead(meta.getModel().asString(), key -> ModelSources.read(pack, key));
             if (measured.isEmpty()) {
-                unread.put(hat.getId(), System.currentTimeMillis() + RETRY_MILLIS);
-                plugin.getLogger().warning("Hat " + hat.getId() + ": model " + meta.getModel().asString() + " could not be read");
+                unread.put(hat, System.currentTimeMillis() + RETRY_MILLIS);
+                plugin.getLogger().warning("Hat " + hat + ": model " + meta.getModel().asString() + " could not be read");
                 return 0;
             }
             blocks = measured.getAsDouble();
-            heights.put(hat.getId(), blocks);
+            heights.put(hat, blocks);
         }
         return offset(blocks) * UNT_UNITS_PER_BLOCK;
+    }
+
+    /**
+     * The hat the others see: the cosmetic, or the Nexo item really in the helmet slot when no cosmetic covers it
+     * (UNT finds no model for those either). Null when there is nothing for us to measure.
+     */
+    static @Nullable String seenHat(@Nullable String cosmeticId, boolean helmet, @Nullable String nexoId, boolean requireEmpty) {
+        if (cosmeticId != null && !(helmet && requireEmpty)) return cosmeticId;
+        return nexoId == null ? null : WORN + nexoId;
     }
 
     /**
