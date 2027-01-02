@@ -28,6 +28,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalDouble;
@@ -39,7 +40,7 @@ import java.util.logging.Level;
  * Keeps the UnlimitedNameTags name above the worn hat. UNT's own Nexo measure reads the built pack and finds nothing
  * (renamed models), so we add a hat hook with our measure; UNT takes the highest of all hooks.
  * UNT asks from its own threads: the hook only reads values published from the server thread.
- * Reflection keeps the third-party jar out of the build: only three methods of its API are used.
+ * Reflection keeps the third-party jar out of the build: only a few methods of its API are used.
  */
 public final class NameAboveHatFeature implements FearlandFeature, Listener {
 
@@ -125,10 +126,21 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
         Double before = units > 0 ? published.put(playerId, units) : published.remove(playerId);
         if (units == (before == null ? 0 : before) && !(redraw && units > 0)) return;
         try {
-            api.getClass().getMethod("forceRefresh", UUID.class).invoke(api, playerId);
+            redraw(api, Bukkit.getPlayer(playerId));
         } catch (ReflectiveOperationException e) {
             plugin.getLogger().log(Level.WARNING, "Could not refresh the name tag", e);
         }
+    }
+
+    /**
+     * Only a tag UNT already made. Asked before that (a player joining with a hat on), UNT makes the tag right there
+     * without its configured yOffset, and then skips its own creation: the name stays 0.3 too low until `unt reload`.
+     * Nothing is lost by waiting: UNT reads our height when it makes the tag.
+     */
+    static void redraw(@NotNull Object api, @Nullable Player player) throws ReflectiveOperationException {
+        if (player == null) return;
+        Collection<?> tags = (Collection<?>) api.getClass().getMethod("getPacketDisplayText", Player.class).invoke(api, player);
+        if (!tags.isEmpty()) api.getClass().getMethod("forceRefresh", UUID.class).invoke(api, player.getUniqueId());
     }
 
     /** In UNT units; 0 leaves the name where it was. */
