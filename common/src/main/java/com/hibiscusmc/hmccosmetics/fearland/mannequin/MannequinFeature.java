@@ -325,7 +325,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
     /** The cosmetic's still picture from the menu, floating where the doll would be. */
     private void picture(List<Entity> into, Location floor, CatalogEntry entry) {
         SampleArt samples = SampleArt.bundled();
-        String id = samples.sampleId(entry.id());
+        String id = samples.bigId(entry.id());
         Component glyph = samples.pieces(id).glyph(id, 0, NamedTextColor.WHITE);
         Location at = floor.clone().add(0, 1.75, 0);
         into.add(at.getWorld().spawn(at, TextDisplay.class, display -> {
@@ -335,7 +335,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
             display.setDefaultBackground(false);
             display.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
             display.setLineWidth(1000);
-            display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.15f), new Quaternionf()));
+            display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(1.15f / 2), new Quaternionf()));
         }));
     }
 

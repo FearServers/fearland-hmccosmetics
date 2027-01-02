@@ -22,14 +22,14 @@ class PresetPlanTest {
 
     final Map<String, CatalogEntry> catalog = Map.of(
         "a1", e("a1", Category.CHAPEU), "a2", e("a2", Category.CHAPEU),
-        "au", e("au", Category.AURAS), "ul", e("ul", Category.TAG_ULTRA));
+        "au", e("au", Category.AURAS), "ul", e("ul", Category.MOCHILA));
 
     @Test
     void keepsOwnedUsableOnePerCategoryAndDropsUnknownOnes() {
         Set<String> owned = Set.of("a1", "a2", "ul");
         var plan = PresetPlan.compute(List.of("a2", "a1", "gone", "au", "ul"), id -> Optional.ofNullable(catalog.get(id)),
-            c -> owned.contains(c.id()) && c.category() != Category.TAG_ULTRA);
-        assertEquals(Set.of(Category.CHAPEU), plan.keySet()); // au not owned, ul needs Ultra, gone is unknown
+            c -> owned.contains(c.id()) && c.category() != Category.MOCHILA);
+        assertEquals(Set.of(Category.CHAPEU), plan.keySet()); // au not owned, ul is refused, gone is unknown
         assertEquals("a2", plan.get(Category.CHAPEU).id());
     }
 

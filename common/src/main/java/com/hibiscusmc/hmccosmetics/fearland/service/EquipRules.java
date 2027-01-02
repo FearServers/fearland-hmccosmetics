@@ -17,20 +17,16 @@ final class EquipRules {
 
     /**
      * Why a catalog cosmetic cannot be worn, or null. Order: category off on this server, not owned (a store that is
-     * down or a player that is not loaded owns nothing but free cosmetics), Ultra tag without Ultra.
+     * down or a player that is not loaded owns nothing but free cosmetics).
      */
-    static @Nullable EquipResult refusal(boolean enabledHere, boolean owned, @NotNull Category category, boolean ultra) {
-        return refusal(enabledHere, owned, false, category, ultra);
+    static @Nullable EquipResult refusal(boolean enabledHere, boolean owned, @NotNull Category category) {
+        return refusal(enabledHere, owned, false, category);
     }
 
-    /**
-     * Same, with {@code allAccess} ({@code fearland.cosmetics.all}): it replaces ownership only. The Ultra tag still
-     * needs Ultra, so the permission grants no VIP privilege.
-     */
-    static @Nullable EquipResult refusal(boolean enabledHere, boolean owned, boolean allAccess, @NotNull Category category, boolean ultra) {
+    /** Same, with {@code allAccess} ({@code fearland.cosmetics.all}): it replaces ownership only. */
+    static @Nullable EquipResult refusal(boolean enabledHere, boolean owned, boolean allAccess, @NotNull Category category) {
         if (!enabledHere) return EquipResult.UNAVAILABLE_HERE;
         if (!owned && !allAccess) return EquipResult.NOT_OWNED;
-        if (category == Category.TAG_ULTRA && !ultra) return EquipResult.REQUIRES_ULTRA;
         return null;
     }
 

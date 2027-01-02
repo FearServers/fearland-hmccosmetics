@@ -32,7 +32,7 @@ class GuiLayoutTest {
     private static final SampleArt SAMPLES = SampleArt.bundled();
     private static final Instant NOW = Instant.parse("2026-12-05T12:00:00Z");
     // the 590-px pages; Meu visual and Loja have the 380-px header (VisualPageTest)
-    private static final List<Tab> OLD_TABS = List.of(Tab.CHAT, Tab.PRESETS);
+    private static final List<Tab> OLD_TABS = List.of(Tab.PRESETS);
 
     private static Sheet draw(FakeCosmetics fake, GuiState state) {
         Snapshot snap = Snapshot.collect(fake, null, state, NOW);
@@ -69,35 +69,14 @@ class GuiLayoutTest {
     // ---- frame
 
     @Test
-    void rankSelectorFiltersBeforePagingAndFitsBesideTheBalance() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        fake.balance = Long.MAX_VALUE;
-        List<CatalogEntry> tags = fake.catalog.get(Category.TAG_ULTRA);
-        tags.replaceAll(e -> new CatalogEntry(e.id(), e.category(), e.name(), e.rarity(), e.price(),
-                e.origin(), e.description(), null, tags.indexOf(e) < 7 ? "dev" : "promotor"));
-        GuiState all = GuiState.of(Tab.CHAT).withCategory(Category.TAG_ULTRA);
-        GuiState filtered = all.withOnlyOwned(true).withPage(2).withSelected(tags.getFirst().id()).withTagRank("promotor");
-        Snapshot snap = Snapshot.collect(fake, null, filtered, NOW);
-        assertEquals(List.of("dev", "promotor"), snap.tagRanks());
-        assertEquals(0, filtered.page());
-        assertEquals(null, filtered.selected());
-        assertFalse(snap.cards().isEmpty());
-        assertTrue(snap.cards().stream().allMatch(c -> c.entry().tagRank().equals("promotor") && c.state() != OwnState.LOCKED));
-        Sheet sheet = draw(fake, filtered);
-        assertSound(sheet, "rank selector");
-        assertTrue(plain(sheet).contains("Cargo: PROMOTOR"), () -> plain(sheet).replaceAll("[^\\p{L}\\p{N} :]+", "|"));
-        assertEquals(14, Snapshot.collect(fake, null, filtered.withTagRank(null).withOnlyOwned(false), NOW).cards().size());
-    }
-
-    @Test
     void theArtIsShiftedAndTheTabsComeInOrder() {
         assertTrue(ART.shifted());
-        assertEquals(List.of(Tab.VISUAL, Tab.LOJA, Tab.COLECAO, Tab.CHAT, Tab.PRESETS), List.of(Tab.values()));
+        assertEquals(List.of(Tab.VISUAL, Tab.LOJA, Tab.COLECAO, Tab.PRESETS), List.of(Tab.values()));
         assertEquals(590, Pages.W);
         assertEquals(33, Pages.LINES);
-        Sheet chat = draw(new FakeCosmetics(14), GuiState.of(Tab.CHAT));
-        for (Tab t : List.of(Tab.VISUAL, Tab.LOJA, Tab.COLECAO, Tab.CHAT)) assertTrue(plain(chat).contains(t.title()), t.id());
-        assertFalse(plain(chat).contains(Tab.PRESETS.title()), "opened by its command only");
+        Sheet shop = draw(new FakeCosmetics(14), GuiState.of(Tab.LOJA));
+        for (Tab t : List.of(Tab.VISUAL, Tab.LOJA, Tab.COLECAO)) assertTrue(plain(shop).contains(t.title()), t.id());
+        assertFalse(plain(shop).contains(Tab.PRESETS.title()), "opened by its command only");
     }
 
     // ---- navigation (CDR-18)
@@ -112,7 +91,7 @@ class GuiLayoutTest {
                 assertSound(sheet, balance + " on " + open);
                 // the balance box of the API (its "sd" plate) starts after the last tab ends
                 int balanceX = sheet.placed().stream().filter(pl -> pl.id().startsWith("sd")).mapToInt(Sheet.Placed::x).min().orElseThrow();
-                assertTrue(balanceX >= Pages.tabsEnd() + 3, balance + ": balance at " + balanceX + ", tabs end at " + Pages.tabsEnd());
+                assertTrue(balanceX >= tabsEnd() + 3, balance + ": balance at " + balanceX + ", tabs end at " + tabsEnd());
             }
         }
         // the full value is the tooltip of the balance, the tab text is the game's own size (never shrunk)
@@ -121,12 +100,19 @@ class GuiLayoutTest {
         assertTrue(Pages.balanceTip(Snapshot.collect(rich, null, GuiState.of(Tab.LOJA), NOW)).contains("6.767.673.767"));
     }
 
+    /** Where the tab row of the wide pages ends. */
+    private static int tabsEnd() {
+        int x = Pages.TABS_X;
+        for (Tab t : Tab.values()) x += Pages.tabWidth(t) + Pages.TAB_GAP;
+        return x - Pages.TAB_GAP;
+    }
+
     @Test
     void everyTabHasTheWidthOfItsText() {
         for (Tab t : Tab.values()) {
             assertEquals(24 + br.fearland.paper.dialog.TextWidth.visible(t.title(), false), Pages.tabWidth(t));
         }
-        assertTrue(Pages.tabsEnd() < Pages.RIGHT - 200, "the tabs leave the right side to the balance: " + Pages.tabsEnd());
+        assertTrue(tabsEnd() < Pages.RIGHT - 200, "the tabs leave the right side to the balance: " + tabsEnd());
     }
 
     /** Every kind of page: tabs, pages of each, detail, confirmation and empty ones. */
@@ -134,9 +120,7 @@ class GuiLayoutTest {
         FakeCosmetics fake = new FakeCosmetics(14);
         List<Sheet> out = new ArrayList<>();
         for (Tab t : Tab.values()) out.add(draw(fake, GuiState.of(t)));
-        out.add(draw(fake, GuiState.of(Tab.CHAT).withCollection("c1").withDetail("coroa_rei")));
         for (int n : new int[]{0, 13}) out.add(draw(withProducts(n), GuiState.of(Tab.LOJA)));
-        for (Category c : CollectionPage.CATEGORIES) out.add(draw(fake, GuiState.of(Tab.CHAT).withCategory(c).withPage(1)));
         out.add(draw(fake, GuiState.of(Tab.LOJA).withDetail("coroa_rei")));
         out.add(draw(fake, GuiState.of(Tab.LOJA).withConfirm(Confirm.update(1))));
         return out;
@@ -159,7 +143,7 @@ class GuiLayoutTest {
 
     @Test
     void nothingIsDrawnBehindTheCosmeticsButPlainPanels() {
-        java.util.regex.Pattern plainArt = java.util.regex.Pattern.compile("v3_pn_[a-z0-9_]+|v4_[a-z0-9_]+|v3_carta(_s_[a-z]+)?|v3_roupeiro|v3_mais|v3_chat_.*|v2_etq_.*");
+        java.util.regex.Pattern plainArt = java.util.regex.Pattern.compile("v3_pn_[a-z0-9_]+|v[45]_[a-z0-9_]+|v3_carta(_s_[a-z]+)?|v3_roupeiro|v3_mais|v2_etq_.*");
         for (Sheet sheet : everyPage()) {
             for (Sheet.Placed pl : sheet.placed()) {
                 if (ART.has(pl.id())) assertTrue(plainArt.matcher(pl.id()).matches(), "ornament " + pl.id());
@@ -188,54 +172,6 @@ class GuiLayoutTest {
 
     // ---- Coleção
 
-    @Test
-    void everyCollectionStateFits() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        for (Category c : CollectionPage.CATEGORIES) {
-            for (boolean only : new boolean[]{false, true}) {
-                for (int page = 0; page < 5; page++) {
-                    GuiState st = GuiState.of(Tab.CHAT).withCategory(c).withOnlyOwned(only).withPage(page);
-                    assertSound(draw(fake, st), c + " only=" + only + " page=" + page);
-                }
-            }
-        }
-        FakeCosmetics none = new FakeCosmetics(0);
-        none.catalog.get(Category.CHAPEU).clear();
-        for (Category c : CollectionPage.CATEGORIES) assertSound(draw(none, GuiState.of(Tab.CHAT).withCategory(c)), "empty " + c);
-        FakeCosmetics chat = new FakeCosmetics(6);
-        chat.ultra = true;
-        for (Category c : List.of(Category.CORES_CHAT, Category.ENTRADA, Category.SAIDA, Category.TAG_ULTRA)) {
-            for (int i = 0; i < 6; i++) {
-                String id = chat.catalog.get(c).get(i).id();
-                assertSound(draw(chat, GuiState.of(Tab.CHAT).withCategory(c).withSelected(id)), c + " " + id);
-            }
-        }
-    }
-
-    @Test
-    void clickingACardChangesTheDemonstrationAtOnce() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState first = GuiState.of(Tab.CHAT).withCategory(Category.CHAPEU);
-        Snapshot snap = Snapshot.collect(fake, null, first, NOW);
-        assertEquals("coroa_rei", CollectionPage.selectedCard(snap, first).entry().id());
-        GuiState second = first.withSelected(snap.cards().get(1).entry().id());
-        assertEquals(snap.cards().get(1).entry().id(), CollectionPage.selectedCard(snap, second).entry().id());
-        assertTrue(ids(draw(fake, first)).contains("sample_coroa_rei"));
-        assertFalse(ids(draw(fake, second)).contains("sample_coroa_rei"));
-    }
-
-    @Test
-    void aVitrineItemOutsideTheSelectionIsNotBuyableFromTheCollection() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState outside = GuiState.of(Tab.CHAT).withCategory(Category.AURAS).withSelected("auras_9");
-        Snapshot snap = Snapshot.collect(fake, null, outside, NOW);
-        CatalogEntry e = CollectionPage.selectedCard(snap, outside).entry();
-        assertTrue(Pages.vitrineOnly(snap, e), "vitrine, not in the selection");
-        assertEquals(Texts.t("gui.motivo.so-vitrine"), Pages.action(new Painter(Pages.sheet(ART), SAMPLES, Tips.PLAIN, Actions.NONE, snap, outside, UUID.randomUUID()),
-                CollectionPage.selectedCard(snap, outside)).label());
-        assertSound(draw(fake, outside), "vitrine item outside the selection");
-    }
-
     // ---- Presets
 
     @Test
@@ -260,13 +196,13 @@ class GuiLayoutTest {
     void everyConfirmationFitsAndHasTwoButtons() {
         FakeCosmetics fake = withProducts(4);
         for (Confirm c : List.of(Confirm.buy("chapeu_0", "Acessórios 0", 500), Confirm.unlock(3, 5000), Confirm.update(1))) {
-            Sheet sheet = draw(fake, GuiState.of(Tab.CHAT).withConfirm(c));
+            Sheet sheet = draw(fake, GuiState.of(Tab.PRESETS).withConfirm(c));
             assertSound(sheet, c.kind().toString());
             String text = plain(sheet);
             assertTrue(text.contains(Texts.t("gui.acao.confirmar")) && text.contains(Texts.t("gui.acao.voltar")), text);
         }
         // a confirmation replaces the page: the cards of the Loja are gone
-        assertTrue(ids(draw(fake, GuiState.of(Tab.CHAT).withConfirm(Confirm.update(1)))).stream().noneMatch(id -> id.startsWith("v3_pn_lc")));
+        assertTrue(ids(draw(fake, GuiState.of(Tab.PRESETS).withConfirm(Confirm.update(1)))).stream().noneMatch(id -> id.startsWith("v3_pn_lc")));
     }
 
     // ---- Ver mais (CDR-20)
@@ -294,7 +230,7 @@ class GuiLayoutTest {
     void theMainActionFollowsTheStateAndRemoverNeverEquips() {
         FakeCosmetics fake = new FakeCosmetics(14);
         fake.balance = 100;
-        GuiState st = GuiState.of(Tab.CHAT);
+        GuiState st = GuiState.of(Tab.LOJA);
         Recorder rec = new Recorder();
         // EQUIPPED: Remover is unequip, never the toggle that equips again
         Pages.Action worn = actionOf(fake, st, "chapeu_2", rec);
@@ -318,39 +254,6 @@ class GuiLayoutTest {
         Pages.Action event = actionOf(fake, st, "chapeu_2", rec);
         assertEquals(Texts.t("gui.motivo.requisito"), event.label());
         assertTrue(event.hint().contains(com.hibiscusmc.hmccosmetics.fearland.model.Origin.EVENTO.title()), event.hint());
-    }
-
-    @Test
-    void verMaisFitsInEveryStateAndVoltarRestoresPageFilterCategoryAndSelection() {
-        FakeCosmetics fake = new FakeCosmetics(14);
-        GuiState colecao = GuiState.of(Tab.CHAT).withCategory(Category.CHAPEU).withOnlyOwned(true).withPage(1).withSelected("chapeu_5");
-        GuiState detail = colecao.withDetail("chapeu_5");
-        GuiState back = detail.withDetail(null);
-        assertEquals(colecao, back);
-        assertEquals(Tab.CHAT, back.tab());
-        assertEquals(Category.CHAPEU, back.category());
-        assertTrue(back.onlyOwned());
-        assertEquals(1, back.page());
-        assertEquals("chapeu_5", back.selected());
-        // same from the Loja
-        GuiState loja = GuiState.of(Tab.LOJA).withShopIndex(2);
-        assertEquals(loja, loja.withDetail("chapeu_1").withDetail(null));
-        for (Category c : Category.values()) {
-            for (int i = 0; i < 6; i++) {
-                String id = fake.catalog.get(c).get(i).id();
-                Sheet sheet = draw(fake, GuiState.of(Tab.CHAT).withDetail(id));
-                assertSound(sheet, "detail " + id);
-                String text = plain(sheet);
-                assertTrue(text.contains(Texts.t("gui.acao.voltar")) && text.contains(Texts.t("gui.acao.experimentar")), id);
-                assertFalse(plain(sheet).contains(Tab.PRESETS.title()), "Ver mais replaces the tab row");
-            }
-        }
-        for (long balance : new long[]{0, 6_767_673_767L}) {
-            fake.balance = balance;
-            assertSound(draw(fake, GuiState.of(Tab.LOJA).withDetail("coroa_rei")), "detail, balance " + balance);
-        }
-        // the question of a purchase from Ver mais returns to Ver mais
-        assertEquals("coroa_rei", GuiState.of(Tab.LOJA).withDetail("coroa_rei").withConfirm(Confirm.buy("coroa_rei", "x", 1)).detail());
     }
 
     // ---- Equipados (CDR-21)
@@ -389,8 +292,7 @@ class GuiLayoutTest {
                 if (!ART.has(id)) missing.add(id);
             }
         }
-        for (String id : List.of("v3_carta", "v3_roupeiro", "v3_mais", "v3_chat_144x72", "v3_chat_219x90", "v3_chat_80x36",
-                "v3_chat_146x99", "v3_chat_181x90", "r_alvo_1", "r_alvo_128")) {
+        for (String id : List.of("v3_carta", "v3_roupeiro", "v3_mais", "r_alvo_1", "r_alvo_128")) {
             if (!ART.has(id)) missing.add(id);
         }
         assertEquals(List.of(), missing);

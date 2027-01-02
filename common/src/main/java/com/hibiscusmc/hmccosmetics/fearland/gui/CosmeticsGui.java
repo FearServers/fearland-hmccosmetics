@@ -1,6 +1,9 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import br.fearland.paper.dialog.Sheet;
+import br.fearland.core.Services;
+import br.fearland.essentials.texture.LiteTexture;
+import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import br.fearland.paper.dialog.DialogArt;
 import br.fearland.paper.dialog.DialogScreen;
 
@@ -123,7 +126,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             }
             Sheet sheet = Pages.sheet(art, shown);
             Painter painter = new Painter(sheet, samples, tips, this, snap, shown, player.getUniqueId());
-            if (player.getProtocolVersion() >= Spin.MIN_PROTOCOL) painter.turns = turnable::contains;
+            if (player.getProtocolVersion() >= Spin.MIN_PROTOCOL && FearlandSettings.get().girar() && !lite(player)) painter.turns = turnable::contains;
             painter.busy = busy(player);
             Pages.draw(painter);
             if (painter.turning == null) {
@@ -179,8 +182,6 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case EQUIPPED -> with(state, Texts.t("gui.aviso.equipado", name), true);
             case REMOVED -> with(state, Texts.t("gui.aviso.removido", name), true);
             case NOT_OWNED -> with(state, Texts.t("gui.aviso.sem-cosmetico", name), false);
-            case REQUIRES_ULTRA -> with(state, Texts.t("gui.aviso.ultra"), false);
-            case REQUIRES_RANK -> with(state, Texts.t("gui.aviso.cargo"), false);
             case UNAVAILABLE_HERE -> with(state, Texts.t("gui.aviso.indisponivel-aqui"), false);
             case UNKNOWN -> with(state, Texts.t("gui.aviso.desconhecido"), false);
         };
@@ -364,6 +365,11 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             player.sendMessage(net.kyori.adventure.text.Component.text(notice.text(),
                 notice.good() ? net.kyori.adventure.text.format.NamedTextColor.GREEN : net.kyori.adventure.text.format.NamedTextColor.RED));
         }
+    }
+
+    /** The Lite texture shows the sample, still (ESTILO.md). */
+    private static boolean lite(Player player) {
+        return Services.find(LiteTexture.class).map(lite -> lite.uses(player.getUniqueId())).orElse(false);
     }
 
     /** In combat or in a match (the same rule that hides what is worn). */

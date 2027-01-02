@@ -44,7 +44,7 @@ public final class MannequinRules {
             case MAO -> Look.HAND;
             case KILL, MORTE, VITORIA, AURAS -> Look.EFFECT;
             case RASTROS, SALTOS -> Look.PICTURE;
-            case PLANADORES, CORES_CHAT, ENTRADA, SAIDA, TAG_ULTRA -> null;
+            case PLANADORES, ENTRADA, SAIDA -> null;
         };
     }
 

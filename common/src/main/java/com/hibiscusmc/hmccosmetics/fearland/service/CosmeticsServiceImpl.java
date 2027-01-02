@@ -1,8 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.service;
 
-import com.hibiscusmc.hmccosmetics.fearland.chat.RankTags;
 import br.fearland.core.Services;
-import br.fearland.vip.paper.service.VipInfo;
 
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.CosmeticSlot;
@@ -24,7 +22,6 @@ import com.hibiscusmc.hmccosmetics.fearland.model.PresetView;
 import com.hibiscusmc.hmccosmetics.fearland.model.PurchaseResult;
 import com.hibiscusmc.hmccosmetics.fearland.model.Showcase;
 import com.hibiscusmc.hmccosmetics.fearland.model.Group;
-import com.hibiscusmc.hmccosmetics.fearland.preview.ChatPreview;
 import com.hibiscusmc.hmccosmetics.fearland.preview.PreviewService;
 import com.hibiscusmc.hmccosmetics.fearland.effect.ViewerPrefs;
 import com.hibiscusmc.hmccosmetics.fearland.store.CosmeticStore;
@@ -254,7 +251,6 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
                 Cosmetic worn = user.getCosmetic(slot);
                 if (worn != null && worn.getId().equals(entry.id())) user.removeCosmeticSlot(slot);
             }
-            if (entry.category() == Category.TAG_ULTRA) syncVipTag(player);
             return EquipResult.REMOVED;
         }
         EquipResult refused = refusal(player.getUniqueId(), entry);
@@ -282,7 +278,6 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
             Cosmetic worn = user.getCosmetic(slot);
             if (worn != null && worn.getId().equals(cosmeticId)) user.removeCosmeticSlot(slot);
         }
-        if (found.get().category() == Category.TAG_ULTRA) syncVipTag(player);
         return true;
     }
 
@@ -293,31 +288,13 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         List<CatalogEntry> equipped = equippedEntries(player);
         int removed = equipped.size();
         for (Category category : Category.values()) clear(user, category);
-        if (equipped.stream().anyMatch(entry -> entry.category() == Category.TAG_ULTRA)) syncVipTag(player);
         return removed;
     }
 
     /** Why the player cannot wear the cosmetic right now, or null when they can. */
     private @Nullable EquipResult refusal(UUID player, CatalogEntry entry) {
-        RankTags.Rank rank = entry.category() == Category.TAG_ULTRA ? RankTags.rankOf(entry.id()) : null;
-        // a rank tag variant is not an Ultra privilege: its rank decides, below
-        boolean ultra = entry.category() == Category.TAG_ULTRA && (rank != null || ultra(player));
-        Player online = Bukkit.getPlayer(player);
-        EquipResult refused = EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), allAccess(online), entry.category(), ultra);
-        if (refused != null || rank == null) return refused;
-        return online != null && rankAllowed(online, rank) ? null : EquipResult.REQUIRES_RANK;
-    }
-
-    @Override
-    public boolean visible(@NotNull Player player, @NotNull CatalogEntry entry) {
-        if (entry.category() != Category.TAG_ULTRA) return true;
-        RankTags.Rank rank = RankTags.rankOf(entry.id());
-        return rank != null ? rankAllowed(player, rank) : ultra(player);
-    }
-
-    /** The player holds the rank or one above it in its ladder ({@code tag-ladders}). */
-    private boolean rankAllowed(@NotNull Player player, @NotNull RankTags.Rank rank) {
-        return RankTags.allowed(group -> hasRankGroup(player, group), FearlandSettings.get().tagLadders()).contains(rank.id());
+        return EquipRules.refusal(enabledHere(entry.category()), ownership.owns(player, entry), allAccess(Bukkit.getPlayer(player)),
+                entry.category());
     }
 
     /** One per category: the other slots of the category (the three accessory slots) are cleared first. */
@@ -327,35 +304,10 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         }
         user.addCosmetic(cosmetic);
         user.updateCosmetic(cosmetic.getSlot());
-        if (entry.category() == Category.TAG_ULTRA) syncVipTag(user.getPlayer());
     }
 
     private void clear(CosmeticUser user, Category category) {
         for (CosmeticSlot slot : category.slots()) if (user.hasCosmeticInSlot(slot)) user.removeCosmeticSlot(slot);
-    }
-
-    @Override
-    public boolean ultra(@NotNull Player player) {
-        return VipAccess.ultra(Services.find(VipInfo.class), player.getUniqueId(),
-            () -> player.hasPermission(FearlandSettings.get().ultraPermission()));
-    }
-
-    private boolean hasRankGroup(@NotNull Player player, @NotNull String group) {
-        return VipAccess.inGroup(Services.find(VipInfo.class), player.getUniqueId(), group,
-            () -> player.hasPermission("group." + group));
-    }
-
-    /** Sends the VIP plugin the tag variant now worn; none, or one without a {@code tag}, restores the default. */
-    private void syncVipTag(@NotNull Player player) {
-        CosmeticUser user = CosmeticUsers.getUser(player.getUniqueId());
-        Cosmetic worn = user == null ? null : user.getCosmetic(CosmeticSlot.ULTRA_TAG);
-        String tag = worn instanceof FearlandCosmetic fearland ? fearland.node("tag").getString() : null;
-        VipAccess.select(Services.find(VipInfo.class), player.getUniqueId(), tag, log);
-    }
-
-    private boolean ultra(UUID uuid) {
-        Player player = Bukkit.getPlayer(uuid);
-        return player != null && ultra(player);
     }
 
     // ---- economy
@@ -374,9 +326,6 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     public @NotNull CompletableFuture<PurchaseResult> buy(@NotNull Player player, @NotNull String cosmeticId) {
         Optional<CatalogEntry> entry = entry(cosmeticId);
         if (entry.isEmpty()) return CompletableFuture.completedFuture(PurchaseResult.NOT_FOR_SALE);
-        if (entry.get().category() == Category.TAG_ULTRA && !ultra(player)) {
-            return CompletableFuture.completedFuture(PurchaseResult.NOT_FOR_SALE);
-        }
         boolean inShowcase = com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinRules.onSale(this, cosmeticId, clock.get());
         return purchases.buy(player.getUniqueId(), entry.get(), inShowcase, purchaseExecutor);
     }
@@ -531,12 +480,9 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
         CosmeticUser user = CosmeticUsers.getUser(uuid);
         if (user == null || slot < 1 || slot > 4 || !ownership.slotUnlocked(uuid, slot)) return 0;
         Map<Category, CatalogEntry> plan = PresetPlan.compute(ownership.preset(uuid, slot), this::entry, entry -> refusal(uuid, entry) == null);
-        boolean dropsTag = !plan.containsKey(Category.TAG_ULTRA) && enabledHere(Category.TAG_ULTRA)
-            && user.hasCosmeticInSlot(CosmeticSlot.ULTRA_TAG);
         for (Category category : Category.values()) {
             if (!plan.containsKey(category) && enabledHere(category)) clear(user, category);
         }
-        if (dropsTag) syncVipTag(player);
         int equipped = 0;
         for (CatalogEntry entry : plan.values()) {
             Cosmetic cosmetic = Cosmetics.getCosmetic(entry.id());
@@ -582,7 +528,6 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
                 Optional<CatalogEntry> entry = entry(worn.getId());
                 if (entry.isEmpty() || !EquipRules.mustRemove(true, ownership.owns(uuid, entry.get()), false)) continue;
                 user.removeCosmeticSlot(slot);
-                if (slot == CosmeticSlot.ULTRA_TAG) syncVipTag(player);
                 // hours that ran out on another server: not "lost access", it just goes
                 if (!ownership.get(uuid).capsules.containsKey(entry.get().id())) removed.add(entry.get().name());
             }
@@ -681,15 +626,6 @@ public final class CosmeticsServiceImpl implements CosmeticsService, OwnershipGa
     @Override
     public boolean preview(@NotNull Player player, @NotNull String cosmeticId, @Nullable Runnable onFinish) {
         return PreviewService.preview(player, cosmeticId, onFinish);
-    }
-
-    @Override
-    public @NotNull Optional<Component> chatSample(@NotNull Player player, @NotNull String cosmeticId) {
-        Cosmetic cosmetic = Cosmetics.getCosmetic(cosmeticId);
-        Category category = cosmetic == null ? null : Category.of(cosmetic.getSlot());
-        if (category == null || category.group() != Group.CHAT) return Optional.empty();
-        Component sample = ChatPreview.sample(player, category, cosmetic);
-        return sample.equals(Component.empty()) ? Optional.empty() : Optional.of(sample);
     }
 
     // ---- OwnershipGate
