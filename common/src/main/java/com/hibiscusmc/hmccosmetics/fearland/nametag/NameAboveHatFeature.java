@@ -46,6 +46,8 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
     private static final double UNT_UNITS_PER_BLOCK = 56;
 
     private static final long RETRY_MILLIS = 30_000;
+    /** Runs of the 10-tick task between two redraws of the raised names. */
+    private static final int REDRAW_EVERY = 10;
 
     private final Map<String, Double> heights = new ConcurrentHashMap<>();
     /** Hats whose model could not be read, and when to try again. */
@@ -53,6 +55,7 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
     /** In UNT units, only for players whose name goes up. */
     private final Map<UUID, Double> published = new ConcurrentHashMap<>();
     private BukkitTask task;
+    private int runs;
     private Plugin plugin;
     private Object api;
     private Object hook;
@@ -80,8 +83,12 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
             apiType.getMethod("addHatHook", hookType).invoke(api, hook);
             Bukkit.getPluginManager().registerEvents(this, plugin);
             // Catches what has no event here: join, a Nexo load still running, vanish.
-            task = Bukkit.getScheduler().runTaskTimer(plugin, () -> Bukkit.getOnlinePlayers()
-                    .forEach(player -> publish(player.getUniqueId())), 10, 10);
+            task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+                // UNT ignores a refresh that arrives while it is still building the tag (join, reload) and never asks
+                // again, so raised names are redrawn now and then even when nothing changed.
+                boolean redraw = ++runs % REDRAW_EVERY == 0;
+                Bukkit.getOnlinePlayers().forEach(player -> publish(player.getUniqueId(), redraw));
+            }, 10, 10);
         } catch (ReflectiveOperationException e) {
             api = null;
             plugin.getLogger().log(Level.WARNING, "UnlimitedNameTags changed its API: names are not raised above hats", e);
@@ -108,12 +115,12 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
         unread.clear();
     }
 
-    /** Server thread: measures and, when it changed, publishes and redraws the name. */
-    private void publish(UUID playerId) {
+    /** Server thread: measures, publishes, and redraws the name when it changed (or a raised one when asked). */
+    private void publish(UUID playerId, boolean redraw) {
         if (api == null) return;
         double units = measure(playerId);
         Double before = units > 0 ? published.put(playerId, units) : published.remove(playerId);
-        if (units == (before == null ? 0 : before)) return;
+        if (units == (before == null ? 0 : before) && !(redraw && units > 0)) return;
         try {
             api.getClass().getMethod("forceRefresh", UUID.class).invoke(api, playerId);
         } catch (ReflectiveOperationException e) {
@@ -193,6 +200,6 @@ public final class NameAboveHatFeature implements FearlandFeature, Listener {
 
     /** Next tick: these events fire before the cosmetic has changed. */
     private void refresh(UUID playerId) {
-        Bukkit.getScheduler().runTask(plugin, () -> publish(playerId));
+        Bukkit.getScheduler().runTask(plugin, () -> publish(playerId, false));
     }
 }
