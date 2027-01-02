@@ -55,6 +55,16 @@ class ItemTipsTest {
     }
 
     @Test
+    void aLongDescriptionTakesShortLinesAndASpaceAfterIt() {
+        CatalogEntry e = new CatalogEntry("coroa_rei", com.hibiscusmc.hmccosmetics.fearland.model.Category.CHAPEU,
+                "Coroa do Rei", Rarity.LENDARIA, 3000, com.hibiscusmc.hmccosmetics.fearland.model.Origin.LOJA,
+                "Uma coroa dourada com rubis e veludo vermelho, feita para reinar.", null);
+        List<String> rows = ItemTips.rows(new Card(e, OwnState.OWNED), snap()).stream().map(TooltipCard.Row::text).toList();
+        assertEquals(e.description(), String.join(" ", rows.subList(0, 2)));
+        assertEquals("", rows.get(2), rows.toString());
+    }
+
+    @Test
     void whatIsAlreadyYoursHasNoPriceAndNoWayToObtain() {
         Card owned = new Card(entry("chapeu_0"), OwnState.OWNED);
         assertEquals(Texts.t("gui.estado.adquirido"), state(ItemTips.rows(owned, snap())));

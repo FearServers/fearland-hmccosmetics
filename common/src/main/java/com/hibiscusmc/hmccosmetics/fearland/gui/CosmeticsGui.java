@@ -185,8 +185,6 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case UNAVAILABLE_HERE -> with(state, Texts.t("gui.aviso.indisponivel-aqui"), false);
             case UNKNOWN -> with(state, Texts.t("gui.aviso.desconhecido"), false);
         };
-        // turned on in "Meu visual": it shows on the player right away
-        if (result == EquipResult.EQUIPPED && state.tab() == Tab.VISUAL && showOnMe(player, next, cosmeticId)) return;
         open(player, next);
     }
 
@@ -227,14 +225,8 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         CosmeticsService service = service(player);
         if (service == null) return;
         String name = nameOf(service, cosmeticId);
-        long clicked = System.nanoTime();
         finish(player, state, () -> service.buy(player, cosmeticId), result -> switch (result) {
-            case SUCCESS -> {
-                GuiState done = with(state, Texts.t("gui.aviso.comprou", name), true);
-                // bought in the Loja: the piece shows on the player right away (CMN-05), while they are still looking
-                if (state.tab() != Tab.LOJA || System.nanoTime() - clicked > REDRAW_WINDOW_NANOS) yield done;
-                yield showOnMe(player, done, cosmeticId) ? null : done;
-            }
+            case SUCCESS -> with(state, Texts.t("gui.aviso.comprou", name), true);
             case ALREADY_OWNED -> with(state, Texts.t("gui.aviso.ja-tem", name), false);
             case INSUFFICIENT_FUNDS -> with(state, Texts.t("gui.aviso.saldo"), false);
             case NOT_FOR_SALE -> with(state, Texts.t("gui.aviso.nao-vende", name), false);

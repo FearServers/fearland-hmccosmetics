@@ -62,6 +62,7 @@ import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -85,8 +86,8 @@ import java.util.logging.Level;
 /**
  * PRÉVIA: a private demonstration of one cosmetic. A character with the owner's real skin stands in front of them,
  * with nothing written above it: packets to the owner only ({@link PreviewPackets}), plus the real aura and effect
- * engines restricted to the owner. It loops until the owner clicks the character or runs {@code /cosmeticos} (which
- * reopens the dialog where it was). One {@link PreviewSession} per player ends through a single idempotent
+ * engines restricted to the owner. It loops until the owner sneaks, clicks the character or runs {@code /cosmeticos}
+ * (each reopens the dialog where it was). One {@link PreviewSession} per player ends through a single idempotent
  * {@code close(reason)}. Nothing is equipped, bought or persisted.
  *
  * <p>Config ({@code fearland.yml > preview}): {@code distance} (3.0, where the character stands), {@code view-radius}
@@ -97,7 +98,7 @@ public final class PreviewFeature implements FearlandFeature, Listener {
 
     private static final Map<String, String> MESSAGES = Map.ofEntries(
         Map.entry("chat", "<#fcc850>✦ Cosméticos <#848c94>» <#cbd1d7>Prévia: <#fcc850><kind><name>"),
-        Map.entry("exit", "<#848c94>Clique no personagem ou use <#cbd1d7>/cosmeticos</#cbd1d7> para sair"),
+        Map.entry("exit", "<#848c94>Agache (Shift) para voltar aos cosméticos"),
         Map.entry("left", "<#848c94>A prévia terminou porque você se afastou."),
         Map.entry("unknown", "<#e22c27>Este cosmético não existe."),
         Map.entry("space", "<#e22c27>Não há espaço livre à sua volta para a prévia."),
@@ -383,6 +384,12 @@ public final class PreviewFeature implements FearlandFeature, Listener {
         if (preview.session.accepts(player.getUniqueId(), event.getEntityId(), at.getWorld().getUID(), at.getX(), at.getY(), at.getZ())) {
             end(player.getUniqueId(), Reason.CLICK);
         }
+    }
+
+    /** Shift goes back to the cosmetics, where the dialog was. */
+    @EventHandler
+    public void onSneak(PlayerToggleSneakEvent event) {
+        if (event.isSneaking()) end(event.getPlayer().getUniqueId(), Reason.EXIT);
     }
 
     @EventHandler
