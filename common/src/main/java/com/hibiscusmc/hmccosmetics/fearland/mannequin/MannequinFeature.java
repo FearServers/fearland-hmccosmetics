@@ -70,11 +70,10 @@ import org.joml.Vector3f;
  */
 public final class MannequinFeature implements FearlandFeature, Listener {
 
-    private static final long REFRESH_TICKS = 40;
-    private static final int EFFECT_EVERY = 6;   // refreshes: 12 s
+    private static final long REFRESH_TICKS = 20;
     private static final double EFFECT_REACH = 8;
     private static final double CLICK_REACH = 8;
-    private static final int AURA_TICKS = 100;
+    private static final int AURA_TICKS = 22; // one refresh and a little, so the next rig overlaps
     private static volatile MannequinFeature instance;
 
     /** What one slot has in the world. */
@@ -94,7 +93,6 @@ public final class MannequinFeature implements FearlandFeature, Listener {
     private final Map<Integer, Shown> shown = new HashMap<>();
     private final Map<Integer, String> problems = new HashMap<>();
     private BukkitTask task;
-    private int refreshes;
 
     /** {@code /cosmeticos manequim <n>}, the click on a mannequin: answers only from close by. */
     public static void click(@NotNull Player player, @NotNull String number, @NotNull java.util.function.Consumer<String> use) {
@@ -197,7 +195,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
         });
         MannequinRules.onDisplay(shown.values().stream().map(s -> s.entry.id()).collect(java.util.stream.Collectors.toSet()));
         shown.forEach((number, s) -> world.getPlayers().forEach(player -> show(player, s, service)));
-        if (++refreshes % EFFECT_EVERY == 0) playEffects(world);
+        playEffects(world); // every second, so an effect mannequin never looks empty
     }
 
     private void warn(int number, String problem) {
@@ -252,7 +250,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
                 case BACK -> piece(s, floor, item, 3.41, 0, 180f);
                 case HAND -> piece(s, floor, item, 0.8, 0.4, 0f);
                 case BALLOON -> balloon(s, floor, cosmetic, item);
-                // an effect only plays now and then: its picture from the shop stands there, and the effect plays around it
+                // its picture from the shop stands there, with the effect playing around it
                 case PICTURE, EFFECT -> picture(s.full, floor, entry);
             }
             picture(s.flat, floor, entry);
