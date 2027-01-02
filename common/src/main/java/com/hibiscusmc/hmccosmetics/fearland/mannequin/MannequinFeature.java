@@ -242,7 +242,7 @@ public final class MannequinFeature implements FearlandFeature, Listener {
         Cosmetic cosmetic = Cosmetics.getCosmetic(entry.id());
         ItemStack item = cosmetic == null ? null : cosmetic.getItem();
         try {
-            if (look != MannequinRules.Look.PICTURE) {
+            if (look != MannequinRules.Look.PICTURE && look != MannequinRules.Look.EFFECT) {
                 var body = NexoItems.itemFromId("wooden_mannequin");
                 if (body == null) throw new IllegalStateException("falta o item Nexo wooden_mannequin");
                 item(s.full, floor.clone().add(0, 0.5, 0), body.build(), ItemDisplay.ItemDisplayTransform.NONE, 1f);
@@ -252,8 +252,8 @@ public final class MannequinFeature implements FearlandFeature, Listener {
                 case BACK -> piece(s, floor, item, 3.41, 0, 180f);
                 case HAND -> piece(s, floor, item, 0.8, 0.4, 0f);
                 case BALLOON -> balloon(s, floor, cosmetic, item);
-                case PICTURE -> picture(s.full, floor, entry);
-                case EFFECT -> { }
+                // an effect only plays now and then: its picture from the shop stands there, and the effect plays around it
+                case PICTURE, EFFECT -> picture(s.full, floor, entry);
             }
             picture(s.flat, floor, entry);
             holograms(s, number, world.getName(), slot);
@@ -327,7 +327,8 @@ public final class MannequinFeature implements FearlandFeature, Listener {
         SampleArt samples = SampleArt.bundled();
         String id = samples.bigId(entry.id());
         Component glyph = samples.pieces(id).glyph(id, 0, NamedTextColor.WHITE);
-        Location at = floor.clone().add(0, 1.75, 0);
+        // the glyph hangs below its line (144 px tall, ascent 7): 2.8 puts the middle of the picture 1.9 over the floor
+        Location at = floor.clone().add(0, 2.8, 0);
         into.add(at.getWorld().spawn(at, TextDisplay.class, display -> {
             prepare(display);
             display.text(glyph);
