@@ -118,5 +118,5 @@ vazio e a consola diz porquê.
 - Clicar compra (menu de confirmação comum) ou põe e tira a peça que já é tua. Só responde a menos de 8 blocos.
 - Uma peça que está num manequim pode ser comprada, mesmo fora da vitrine do dia (`MannequinRules.onSale`).
 - Tudo o que o manequim desenha é criado pelo plugin, não fica gravado no mundo e é visto por jogador: boneco e peça com a
-  textura Completa, a imagem parada com a Lite. Rastos, saltos e efeitos (abate, morte, vitória, aura) não têm boneco: mostram a imagem da Loja,
-  e o efeito toca à volta dela a cada segundo.
+  textura Completa, a imagem parada com a Lite. Rastos e saltos não têm boneco: mostram a imagem da Loja. Nos efeitos (abate, morte, vitória, aura) o boneco fica
+  e o efeito toca à volta dele uma vez de cada vez: o seguinte só começa 1 s depois de o anterior acabar.
