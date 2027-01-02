@@ -88,7 +88,8 @@ final class FearLandEconomy implements EconomyGateway {
             return new Result(switch (result.status()) {
                 case SUCCESS -> Status.SUCCESS;
                 case INSUFFICIENT_FUNDS -> Status.INSUFFICIENT_FUNDS;
-                default -> Status.UNAVAILABLE; // refused before moving anything (invalid amount, not loaded, unavailable...)
+                case UNAVAILABLE -> Status.UNKNOWN; // may still commit in DB; never treat as definitely refused
+                default -> Status.UNAVAILABLE; // refused before moving balance (invalid amount, not loaded, max exceeded, transfers disabled)
             }, result.balance());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
