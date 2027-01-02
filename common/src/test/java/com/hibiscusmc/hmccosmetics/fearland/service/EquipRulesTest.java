@@ -50,4 +50,13 @@ class EquipRulesTest {
         ownership.put(player, new Ownership.Player(Set.of("hat"), Map.of(), Set.of()));
         assertEquals(true, ownership.owns(player, paid));
     }
+
+    @Test
+    void aVipCosmeticFollowsTheActiveVipAndNeverAStoredRow() {
+        var vip = com.hibiscusmc.hmccosmetics.fearland.model.Origin.VIP;
+        var shop = com.hibiscusmc.hmccosmetics.fearland.model.Origin.LOJA;
+        org.junit.jupiter.api.Assertions.assertFalse(EquipRules.owned(vip, true, false));
+        org.junit.jupiter.api.Assertions.assertTrue(EquipRules.owned(vip, false, true));
+        org.junit.jupiter.api.Assertions.assertFalse(EquipRules.owned(shop, false, true));
+    }
 }

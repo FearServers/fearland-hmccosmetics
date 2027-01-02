@@ -100,6 +100,7 @@ final class ItemTips implements Tips {
                     ? new TooltipCard.Row(cash, Texts.t("gui.dica-item.preco-saldo", Format.number(e.price()), Format.number(missing)), RED)
                     : new TooltipCard.Row(cash, Format.number(e.price()), GOLD);
         }
+        if (e.origin() == Origin.VIP) return said("gui.dica-item.vip", GRAY);
         if (e.origin() == Origin.CAIXA) return said("gui.origem.caixa", GRAY);
         if (e.rarity() == Rarity.EXCLUSIVA) return said("gui.dica-item.exclusivo", RED);
         return said(e.origin() == Origin.EVENTO ? "gui.dica-item.evento" : "gui.estado.bloqueado", GRAY);

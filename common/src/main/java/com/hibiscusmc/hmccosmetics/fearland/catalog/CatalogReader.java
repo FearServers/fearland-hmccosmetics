@@ -86,6 +86,7 @@ public final class CatalogReader {
             case "vitrine" -> Origin.VITRINE;
             case "evento" -> Origin.EVENTO;
             case "gratis" -> Origin.GRATIS;
+            case "vip" -> Origin.VIP;
             case "caixa" -> Origin.CAIXA;
             default -> null;
         };

@@ -111,6 +111,7 @@ gui:
     preco-saldo: "{0} (faltam {1})"
     exclusivo: "Exclusivo, não está à venda"
     evento: "Entregue só em eventos"
+    vip: "Só com este VIP ativo"
     selecionar: "Clique para selecionar"
   abas:
     visual: { titulo: "Meu visual", sub: "O que está a usar" }
