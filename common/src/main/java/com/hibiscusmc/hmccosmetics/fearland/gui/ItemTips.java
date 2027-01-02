@@ -1,5 +1,6 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
+import br.fearland.paper.dialog.TextWidth;
 import br.fearland.paper.dialog.DialogArt;
 import br.fearland.paper.tooltip.TooltipCard;
 import br.fearland.paper.tooltip.Tooltips;
@@ -33,6 +34,9 @@ final class ItemTips implements Tips {
     private static final TextColor GRAY = TextColor.color(0xB9B2C8);
     /** The thumbnail sits this many px down, centered on the name and the tag beside it. */
     private static final int ICON_SHIFT = 2;
+    /** Widest line of a description, so a sentence takes two short lines instead of one long one. */
+    private static final int DESCRIPTION_PX = 180;
+    private static final TooltipCard.Row GAP = new TooltipCard.Row(null, "", GRAY);
 
     private final SampleArt samples;
     private final DialogArt art;
@@ -56,8 +60,10 @@ final class ItemTips implements Tips {
             String id = samples.thumbId(e.id());
             icon = new TooltipCard.Glyph(samples.pieces(id).glyph(id, ICON_SHIFT, NamedTextColor.WHITE), samples.pieces(id).advance(id));
         }
+        List<TooltipCard.Row> rows = rows(card, snap);
+        if (!selected) rows.add(GAP); // room before the instruction
         return new TooltipCard(e.name(), TextColor.fromHexString(e.rarity().color()), icon,
-                art.glyph(tag, 0, NamedTextColor.WHITE), rows(card, snap),
+                art.glyph(tag, 0, NamedTextColor.WHITE), rows,
                 selected ? null : Texts.t("gui.dica-item.selecionar"));
     }
 
@@ -65,7 +71,10 @@ final class ItemTips implements Tips {
         CatalogEntry e = card.entry();
         OwnState state = card.state();
         List<TooltipCard.Row> rows = new ArrayList<>();
-        if (!e.description().isBlank()) rows.add(new TooltipCard.Row(null, e.description(), GRAY));
+        if (!e.description().isBlank()) {
+            for (String line : TextWidth.wrap(e.description(), DESCRIPTION_PX)) rows.add(new TooltipCard.Row(null, line, GRAY));
+            rows.add(GAP);
+        }
         String name = e.collection() == null ? null : snap.collections().get(e.collection());
         if (name != null) {
             rows.add(said("gui.dica-item.colecao", GRAY, name));
