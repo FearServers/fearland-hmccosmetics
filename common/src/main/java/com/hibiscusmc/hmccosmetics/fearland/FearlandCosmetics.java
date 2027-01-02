@@ -25,7 +25,8 @@ public final class FearlandCosmetics {
         new com.hibiscusmc.hmccosmetics.fearland.glider.GliderFeature(),
         new com.hibiscusmc.hmccosmetics.fearland.situation.SituationFeature(),
         new com.hibiscusmc.hmccosmetics.fearland.nametag.NameAboveHatFeature(),
-        new com.hibiscusmc.hmccosmetics.fearland.gui.CosmeticsGui()
+        new com.hibiscusmc.hmccosmetics.fearland.gui.CosmeticsGui(),
+        new com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature()
     );
 
     private static Plugin plugin;

@@ -1,6 +1,9 @@
 package com.hibiscusmc.hmccosmetics.fearland.gui;
 
 import br.fearland.paper.dialog.Sheet;
+import br.fearland.core.Services;
+import br.fearland.essentials.texture.LiteTexture;
+import com.hibiscusmc.hmccosmetics.fearland.FearlandSettings;
 import br.fearland.paper.dialog.DialogArt;
 import br.fearland.paper.dialog.DialogScreen;
 
@@ -123,7 +126,7 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             }
             Sheet sheet = Pages.sheet(art, shown);
             Painter painter = new Painter(sheet, samples, tips, this, snap, shown, player.getUniqueId());
-            if (player.getProtocolVersion() >= Spin.MIN_PROTOCOL) painter.turns = turnable::contains;
+            if (player.getProtocolVersion() >= Spin.MIN_PROTOCOL && FearlandSettings.get().girar() && !lite(player)) painter.turns = turnable::contains;
             painter.busy = busy(player);
             Pages.draw(painter);
             if (painter.turning == null) {
@@ -179,8 +182,6 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
             case EQUIPPED -> with(state, Texts.t("gui.aviso.equipado", name), true);
             case REMOVED -> with(state, Texts.t("gui.aviso.removido", name), true);
             case NOT_OWNED -> with(state, Texts.t("gui.aviso.sem-cosmetico", name), false);
-            case REQUIRES_ULTRA -> with(state, Texts.t("gui.aviso.ultra"), false);
-            case REQUIRES_RANK -> with(state, Texts.t("gui.aviso.cargo"), false);
             case UNAVAILABLE_HERE -> with(state, Texts.t("gui.aviso.indisponivel-aqui"), false);
             case UNKNOWN -> with(state, Texts.t("gui.aviso.desconhecido"), false);
         };
@@ -366,6 +367,11 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         }
     }
 
+    /** The Lite texture shows the sample, still (ESTILO.md). */
+    private static boolean lite(Player player) {
+        return Services.find(LiteTexture.class).map(lite -> lite.uses(player.getUniqueId())).orElse(false);
+    }
+
     /** In combat or in a match (the same rule that hides what is worn). */
     private static boolean busy(Player player) {
         return Situations.hides(player.getUniqueId(), CosmeticSlot.BACKPACK);
@@ -379,11 +385,34 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         }
     }
 
+    /** A click on a shop mannequin: asks to buy, or puts the piece on and off. */
+    private void fromMannequin(@NotNull Player player, @NotNull String id) {
+        CosmeticsService service = service(player);
+        CatalogEntry entry = service == null ? null : service.entry(id).orElse(null);
+        if (entry == null) return;
+        GuiState shop = GuiState.of(Tab.LOJA);
+        if (service.state(player, id) == OwnState.LOCKED) {
+            MannequinConfirm.ask(plugin, service, player, entry);
+            return;
+        }
+        EquipResult result = service.toggle(player, id);
+        if (result == EquipResult.EQUIPPED || result == EquipResult.REMOVED) {
+            String key = result == EquipResult.EQUIPPED ? "gui.aviso.equipado" : "gui.aviso.removido";
+            player.sendActionBar(net.kyori.adventure.text.Component.text(Texts.t(key, entry.name())));
+        } else {
+            open(player, shop);
+        }
+    }
+
     // ---- command
 
     private final class Executor implements TabExecutor {
         @Override
         public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+            if (args.length > 1 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("manequim")) {
+                com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.admin(sender, java.util.Arrays.copyOfRange(args, 2, args.length));
+                return true;
+            }
             if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
                 AdminCommands.run(plugin, sender, java.util.Arrays.copyOfRange(args, 1, args.length));
                 return true;
@@ -407,6 +436,10 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
                 else say(player, NamedTextColor.GRAY, Texts.t("gui.outros.uso", label, prefs.showOthers() ? "mostrar" : "ocultar"));
                 return true;
             }
+            if (args.length == 2 && args[0].equalsIgnoreCase("manequim")) {
+                com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.click(player, args[1], id -> fromMannequin(player, id));
+                return true;
+            }
             Tab tab = Tab.VISUAL;
             if (args.length > 0) {
                 String word = args[0].toLowerCase(Locale.ROOT);
@@ -424,8 +457,13 @@ public final class CosmeticsGui implements FearlandFeature, Actions {
         @Override
         public @NotNull List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
             List<String> out = new ArrayList<>();
+            if (args.length >= 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("manequim")) {
+                return com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinFeature.complete(sender, java.util.Arrays.copyOfRange(args, 2, args.length));
+            }
             if (args.length >= 1 && args[0].equalsIgnoreCase("admin")) {
-                return AdminCommands.complete(sender, java.util.Arrays.copyOfRange(args, 1, args.length));
+                List<String> values = new ArrayList<>(AdminCommands.complete(sender, java.util.Arrays.copyOfRange(args, 1, args.length)));
+                if (args.length == 2 && "manequim".startsWith(args[1].toLowerCase(Locale.ROOT)) && sender.hasPermission(Permissions.ADMIN)) values.add("manequim");
+                return values;
             }
             if (args.length == 1) {
                 for (Tab t : Tab.values()) if (t != Tab.PRESETS && t.id().startsWith(args[0].toLowerCase(Locale.ROOT))) out.add(t.id());

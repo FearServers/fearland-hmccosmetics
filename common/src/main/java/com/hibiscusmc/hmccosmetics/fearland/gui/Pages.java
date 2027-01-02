@@ -5,7 +5,6 @@ import br.fearland.paper.dialog.Sheet;
 import br.fearland.paper.dialog.TextWidth;
 import br.fearland.paper.dialog.Widgets;
 
-import com.hibiscusmc.hmccosmetics.fearland.chat.UltraTags;
 import com.hibiscusmc.hmccosmetics.fearland.gui.GuiState.Tab;
 import com.hibiscusmc.hmccosmetics.fearland.gui.Snapshot.Card;
 import com.hibiscusmc.hmccosmetics.fearland.model.CatalogEntry;
@@ -74,11 +73,6 @@ final class Pages {
             }
             return;
         }
-        boolean detail = p.state.detail() != null && p.state.confirm() == null && p.state.tab() == Tab.CHAT;
-        if (detail) {
-            DetailPage.draw(p);
-            return;
-        }
         nav(p);
         if (p.state.confirm() != null) {
             confirmation(p, p.state.confirm());
@@ -86,7 +80,6 @@ final class Pages {
         }
         switch (p.state.tab()) {
             case VISUAL, LOJA, COLECAO -> { }
-            case CHAT -> CollectionPage.draw(p);
             case PRESETS -> PresetsPage.draw(p);
         }
     }
@@ -117,13 +110,6 @@ final class Pages {
     /** The full balance as the tooltip shows it. */
     static @NotNull String balanceTip(@NotNull Snapshot snap) {
         return Texts.t("gui.dica.saldo", Widgets.cash(snap.balance()), snap.symbol());
-    }
-
-    /** x where the tabs end (a test asserts the balance starts after it). */
-    static int tabsEnd() {
-        int at = TABS_X;
-        for (Tab tab : List.of(Tab.VISUAL, Tab.LOJA, Tab.COLECAO, Tab.CHAT)) at += tabWidth(tab) + TAB_GAP;
-        return at - TAB_GAP;
     }
 
     /** The balance box of the API on the right of the header, with its tooltip. Returns the x it starts at. */
@@ -171,15 +157,6 @@ final class Pages {
         return true;
     }
 
-    /** Like {@link #notice} in up to two rows of 9 px from {@code y} (whole words): a long cosmetic name is not cut. */
-    static boolean notice2(Painter p, int y, int from, int to) {
-        GuiState.Notice notice = p.state.notice();
-        if (notice == null) return false;
-        List<String> lines = TextWidth.lines(notice.text(), to - from, false, 2);
-        for (int i = 0; i < lines.size(); i++) p.sheet.centerAt(y + i * 9, from, to, lines.get(i), notice.good() ? GREEN : RED);
-        return true;
-    }
-
     // ---- confirmation (CDR-16): the card of the API in the middle of the page
 
     private static void confirmation(Painter p, Confirm c) {
@@ -219,11 +196,6 @@ final class Pages {
         return snap.products().get(Math.min(Math.max(state.shopIndex(), 0), snap.products().size() - 1));
     }
 
-    /** The rarity in the color of its label, on the dark panels. */
-    static Sheet.Style rarityStyle(CatalogEntry e) {
-        return Sheet.Style.of(net.kyori.adventure.text.format.TextColor.fromHexString(e.rarity().color()), true);
-    }
-
     static String stateTitle(OwnState state) {
         return switch (state) {
             case LOCKED -> Texts.t("gui.estado.bloqueado");
@@ -233,88 +205,10 @@ final class Pages {
         };
     }
 
-    /** The state's color on a light panel. */
-    static Sheet.Style stateStyle(OwnState state) {
-        return state == OwnState.LOCKED ? DIM : GREEN;
-    }
-
     /** A vitrine item outside the current selection cannot be bought: the backend answers NOT_FOR_SALE, so the button says so. */
     static boolean vitrineOnly(@NotNull Snapshot snap, @NotNull CatalogEntry e) {
         if (e.origin() != Origin.VITRINE) return false;
         return snap.showcase() == null || !snap.showcase().products().contains(e.id());
-    }
-
-    /**
-     * The demonstration of a cosmetic in {@code w x h} whose top left is at {@code x, y}: the real sample of a physical
-     * one (104 x 72, centered, nothing behind it) or, for a message cosmetic, its line in a dark chat box.
-     */
-    static void demo(Painter p, CatalogEntry e, int x, int y, int w, int h) {
-        Sheet s = p.sheet;
-        if (e.physical()) {
-            s.pieceAt(y + (h - SampleArt.SAMPLE_H) / 2, x + (w - SampleArt.SAMPLE_W) / 2, p.samples.pieces(p.samples.sampleId(e.id())), p.samples.sampleId(e.id()));
-            return;
-        }
-        s.plateAt(y, x, "v3_chat_" + w + "x" + h);
-        int left = x + 8;
-        int right = x + w - 8;
-        s.centerAt(y + 12, left, right, Texts.t("gui.colecao.mensagem-exemplo"), F_DIM);
-        chatLine(p, e, y + 27, left, right, 3);
-        s.centerAt(y + h - 20, left, right, Texts.t("gui.colecao.mensagem-depois"), F_DIM);
-    }
-
-    /** The example line of a message cosmetic, wrapped and centered, from {@code y}; its description when there is none. */
-    static void chatLine(Painter p, CatalogEntry e, int y, int left, int right, int rows) {
-        Component sample = p.snap.chat(e.id());
-        if (sample != null && e.category() == com.hibiscusmc.hmccosmetics.fearland.model.Category.TAG_ULTRA) {
-            ultraLine(p, flatten(sample), y, left, right);
-        } else if (sample != null) {
-            p.chat(y, left, right, flatten(sample), rows);
-        } else {
-            List<String> lines = TextWidth.lines(e.description().isBlank() ? e.name() : e.description(), right - left, false, rows);
-            for (int i = 0; i < lines.size(); i++) p.sheet.centerAt(y + i * 9, left, right, lines.get(i), F_TEXT2);
-        }
-    }
-
-    /**
-     * The Ultra sample: the dialog's text fonts have no pack glyphs, so the real tag is a piece of
-     * {@code fearland:cosmetics_ultra}, beside the name, or above it where the two do not fit.
-     */
-    private static void ultraLine(Painter p, List<Painter.Seg> segs, int y, int left, int right) {
-        char glyph = UltraTags.DEFAULT;
-        net.kyori.adventure.text.format.TextColor effect = null;
-        List<Painter.Seg> text = new java.util.ArrayList<>(); // the name, with the colors of the sample (gradient or effect)
-        for (Painter.Seg seg : segs) {
-            StringBuilder part = new StringBuilder();
-            for (char c : seg.text().toCharArray()) {
-                if (UltraTags.is(c)) {
-                    glyph = c;
-                } else if (com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.ofBase(c) != null) {
-                    glyph = c;
-                    effect = seg.color(); // the effect color paints the base glyph, as in chat
-                } else if (c != ' ' || !text.isEmpty()) {
-                    part.append(c);
-                }
-            }
-            if (!part.isEmpty()) text.add(new Painter.Seg(part.toString(), seg.color(), seg.bold()));
-        }
-        com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.Rank base = com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.ofBase(glyph);
-        String id = base != null ? "tag_" + base.id() + "base" : "tag_" + UltraTags.id(glyph);
-        DialogArt tags = GuiArt.ultraTags();
-        int tag = tags.width(id);
-        int w = Painter.width(text);
-        if (tag + 4 + w <= right - left) {
-            int x = left + (right - left - tag - 4 - w) / 2;
-            tagAt(p, y - 1, x, tags, id, effect);
-            p.chat(y, x + tag + 4, x + tag + 4 + w, text, 1);
-        } else {
-            tagAt(p, y - 1, left + (right - left - tag) / 2, tags, id, effect);
-            p.chat(y + 12, left, right, text, 1);
-        }
-    }
-
-    private static void tagAt(Painter p, int y, int x, DialogArt tags, String id, @Nullable net.kyori.adventure.text.format.TextColor effect) {
-        if (effect == null) p.sheet.pieceAt(y, x, tags, id);
-        else p.sheet.pieceAt(y, x, tags, id, effect);
     }
 
     /** What the action button of a cosmetic says and does, shared by the Loja, the Coleção and Ver mais. */
@@ -335,14 +229,10 @@ final class Pages {
     static @NotNull Action action(@NotNull Painter p, @NotNull Card sel) {
         CatalogEntry e = sel.entry();
         String id = e.id();
-        boolean ultraBlocked = e.category() == com.hibiscusmc.hmccosmetics.fearland.model.Category.TAG_ULTRA && !p.snap.ultra()
-                && com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rankOf(id) == null;
         return switch (sel.state()) {
             // Remover is its own operation (CDR-21): a stale click cannot equip it again
             case EQUIPPED -> new Action(Texts.t("gui.acao.remover"), null, player -> p.actions.unequip(player, p.state, id), Widgets.Tone.NEUTRO, Texts.t("gui.dica.remover-item"));
-            case OWNED, ACCESS -> ultraBlocked
-                    ? new Action(Texts.t("gui.motivo.requer-ultra"), null, null, Widgets.Tone.OFF, null)
-                    : new Action(Texts.t("gui.acao.equipar"), null, player -> p.actions.equip(player, p.state, id), Widgets.Tone.VERDE, Texts.t("gui.dica.equipar-item"));
+            case OWNED, ACCESS -> new Action(Texts.t("gui.acao.equipar"), null, player -> p.actions.equip(player, p.state, id), Widgets.Tone.VERDE, Texts.t("gui.dica.equipar-item"));
             case LOCKED -> {
                 if (vitrineOnly(p.snap, e)) yield new Action(Texts.t("gui.motivo.so-vitrine"), null, null, Widgets.Tone.OFF, null);
                 if (!e.sold()) {
@@ -372,43 +262,5 @@ final class Pages {
                 a.hint() == null ? null : Tips.layoutHover(a.hint()));
     }
 
-    static void previewButton(Painter p, CatalogEntry e, int y, int x, int w, int h) {
-        previewButton(p, e, y, x, w, h, Texts.t("gui.acao.previa"));
-    }
-
-    /** Pré-visualizar / Experimentar no jogo: on only for a cosmetic that has a model in the world. */
-    static void previewButton(Painter p, CatalogEntry e, int y, int x, int w, int h, String label) {
-        var click = e.physical() ? p.click(player -> p.actions.preview(player, p.state, e.id())) : null;
-        Widgets.button(p.sheet, y, x, w, Widgets.Button.of(e.physical() ? Widgets.Tone.NEUTRO : Widgets.Tone.OFF, h), label, click,
-                e.physical() ? p.hint("previa") : null);
-    }
-
-    /** "Ver mais": opens the page of the cosmetic, which Voltar leaves exactly as it was. */
-    static void moreButton(Painter p, CatalogEntry e, int y, int x, int w, int h) {
-        Widgets.button(p.sheet, y, x, w, Widgets.Button.of(Widgets.Tone.AZUL, h), Texts.t("gui.acao.ver-mais"),
-                p.go(p.state.withDetail(e.id())), p.hint("ver-mais"));
-    }
-
-    /**
-     * The rarity tag and, beside it, the price (locked and sold) or the state, centered together between {@code left}
-     * and {@code right}; the tag alone when there is nothing to say.
-     */
-    static void tagLine(Painter p, Card card, int y, int left, int right) {
-        CatalogEntry e = card.entry();
-        boolean price = card.state() == OwnState.LOCKED && e.sold();
-        String state = price ? "" : stateTitle(card.state());
-        int tag = Painter.rarityWidth(p.sheet.art(), e.rarity());
-        int beside = price ? Painter.priceWidth(e.price()) : TextWidth.visible(state, false);
-        int x = left + (right - left - tag - (beside == 0 ? 0 : TAG_GAP + beside)) / 2;
-        p.rarity(y, x, e.rarity());
-        int at = x + tag + TAG_GAP;
-        if (price) p.price(y, at, e.price(), p.snap.balance() >= e.price() ? CASH : RED);
-        else if (!state.isEmpty()) p.text(y, at, state, stateStyle(card.state()));
-    }
-
     static final int TAG_GAP = 6;
-
-    static String lower(String s) {
-        return s.toLowerCase(Locale.ROOT);
-    }
 }

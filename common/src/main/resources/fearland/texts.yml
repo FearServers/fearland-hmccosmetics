@@ -20,6 +20,12 @@ gui:
     uso: "Uso: /{0} outros <mostrar|ocultar>. Agora: {1}."
     mostrar: "Agora você vê os efeitos dos outros jogadores."
     ocultar: "Os efeitos dos outros jogadores ficam ocultos para você."
+  manequim:
+    fica: "Você fica com {0}"
+    faltam: "Faltam {0}"
+    sem-saldo: "Falta Cash"
+    seu: "{0} agora é seu."
+    loja: "Clique aqui para comprar Cash: {0}"
   links:
     # A loja oficial de Cash: o mesmo endereço do /vip (links.cash de meus-vips.yml). Só https.
     cash: "https://fearland.com.br/loja"
@@ -37,6 +43,20 @@ gui:
     desligado: "Desligado"
     acaba: "{0} acaba em 10 minutos"
     acabou: "{0} acabou"
+  categoria-uma:
+    chapeu: "Chapéu"
+    mochila: "Mochila"
+    baloes: "Balão"
+    mao: "Item na mão"
+    planadores: "Planador"
+    auras: "Aura"
+    rastros: "Rastro"
+    saltos: "Salto"
+    kill: "Kill"
+    morte: "Efeito de morte"
+    vitoria: "Vitória"
+    entrada: "Entrada"
+    saida: "Saída"
   visual:
     vazio: "Vazio"
     nenhuma: "Nenhuma peça ainda"
@@ -50,7 +70,6 @@ gui:
     lugar: "{0}\nClique para escolher a peça"
     em-combate: "Ver em mim\nNão dá em combate nem em partida."
     aba:
-      chat: "Chat\nTags e cores do chat.\nClique para abrir"
       visual: "Meu visual\nO que você está usando agora.\nClique num lugar para trocar.\nClique para abrir"
       loja: "Loja\nA rotação de cosméticos à venda agora.\nTroca sozinha de tempos em tempos.\nClique para abrir a Loja"
       colecao: "Coleção\nTudo o que existe, por categoria.\nVeja, equipe e remova o que você tem.\nClique para abrir a Coleção"
@@ -95,7 +114,6 @@ gui:
     selecionar: "Clique para selecionar"
   abas:
     visual: { titulo: "Meu visual", sub: "O que está a usar" }
-    chat: { titulo: "Chat", sub: "Tags e cores do chat" }
     loja: { titulo: "Loja", sub: "Vitrine rotativa" }
     colecao: { titulo: "Coleção", sub: "Personalize seu visual" }
     presets: { titulo: "Presets", sub: "Seus conjuntos" }
@@ -128,7 +146,6 @@ gui:
     so-caixa: "Só em caixas"
     requisito: "Requisito especial"
     requisito-dica: "Como obter: {0}"
-    requer-ultra: "Requer VIP Ultra"
     indisponivel-aqui: "Indisponível neste servidor"
     sem-saldo: "Saldo insuficiente"
     sem-saldo-curto: "Sem saldo"
@@ -171,18 +188,16 @@ gui:
     chapeu: "Chapéu"
     mochila: "Mochila"
     mao: "Na mão"
-    baloes: "Balões"
+    baloes: "Balão"
     planadores: "Planadores"
     auras: "Auras"
     rastros: "Rastros"
     saltos: "Saltos"
-    cores-chat: "Chat"
     entrada: "Entrada"
     saida: "Saída"
-    tag-ultra: "Tags"
-    kill: "Kills"
+    kill: "Kill"
     morte: "Mortes"
-    vitoria: "Vitórias"
+    vitoria: "Vitória"
   presets:
     titulo: "Preset {0}"
     contagem: "{0} cosméticos"
@@ -239,8 +254,6 @@ gui:
     colecao-equipada: "Coleção equipada ({0})."
     colecao-nada: "Você ainda não pode usar nada desta coleção."
     sem-cosmetico: "Você ainda não tem {0}."
-    ultra: "Você precisa do VIP Ultra para isso."
-    cargo: "Essa tag é de um cargo acima do seu."
     indisponivel-aqui: "Indisponível neste servidor."
     desconhecido: "Cosmético desconhecido."
     preset-desbloqueado: "Preset {0} desbloqueado."

@@ -21,20 +21,14 @@ class EquipRulesTest {
 
     @Test
     void categoryOffBeatsEverything() {
-        assertEquals(EquipResult.UNAVAILABLE_HERE, EquipRules.refusal(false, true, Category.AURAS, true));
-        assertEquals(EquipResult.UNAVAILABLE_HERE, EquipRules.refusal(false, false, Category.TAG_ULTRA, false));
+        assertEquals(EquipResult.UNAVAILABLE_HERE, EquipRules.refusal(false, true, Category.AURAS));
+        assertEquals(EquipResult.UNAVAILABLE_HERE, EquipRules.refusal(false, false, Category.AURAS));
     }
 
     @Test
-    void notOwnedIsRefusedBeforeUltra() {
-        assertEquals(EquipResult.NOT_OWNED, EquipRules.refusal(true, false, Category.TAG_ULTRA, false));
-    }
-
-    @Test
-    void ultraTagNeedsUltraButOtherCategoriesDoNot() {
-        assertEquals(EquipResult.REQUIRES_ULTRA, EquipRules.refusal(true, true, Category.TAG_ULTRA, false));
-        assertNull(EquipRules.refusal(true, true, Category.TAG_ULTRA, true));
-        assertNull(EquipRules.refusal(true, true, Category.AURAS, false));
+    void notOwnedIsRefused() {
+        assertEquals(EquipResult.NOT_OWNED, EquipRules.refusal(true, false, Category.AURAS));
+        assertNull(EquipRules.refusal(true, true, Category.AURAS));
     }
 
     @Test

@@ -35,7 +35,7 @@ final class Confirmations {
         CatalogEntry e = found.get();
         if (svc.state(player, e.id()) != OwnState.LOCKED) return Texts.t("gui.aviso.ja-tem", e.name());
         if (!e.sold()) return Texts.t("gui.aviso.nao-vende", e.name());
-        if (e.origin() == Origin.VITRINE && !svc.showcase(now).products().contains(e.id())) {
+        if (e.origin() == Origin.VITRINE && !com.hibiscusmc.hmccosmetics.fearland.mannequin.MannequinRules.onSale(svc, e.id(), now)) {
             return Texts.t("gui.aviso.rotacao-acabou", e.name());
         }
         if (e.price() != c.price()) return Texts.t("gui.aviso.preco-mudou");

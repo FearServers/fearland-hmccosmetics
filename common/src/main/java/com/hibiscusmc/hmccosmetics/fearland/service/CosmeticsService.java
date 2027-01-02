@@ -88,17 +88,6 @@ public interface CosmeticsService {
     /** Removes everything worn, category by category; ownership, purchases and presets stay. Returns how many were removed. */
     int unequipAll(@NotNull Player player);
 
-    /**
-     * False for a tag the player may not wear: a rank tag variant above their rank (or of a ladder they hold no rank
-     * in), or an Ultra variant without Ultra. Such a tag is not shown at all; every other cosmetic is visible.
-     */
-    default boolean visible(@NotNull Player player, @NotNull CatalogEntry entry) {
-        return true;
-    }
-
-    /** True if the player may apply Cor da tag Ultra cosmetics (VIP Ultra). */
-    boolean ultra(@NotNull Player player);
-
     // Economy
     long balance(@NotNull Player player);
 
@@ -127,20 +116,12 @@ public interface CosmeticsService {
     @NotNull CompletableFuture<Integer> applyPreset(@NotNull Player player, int slot);
 
     // Preview
-    /** Starts the in-world NPC preview (physical) or sends the formatted chat sample (chat categories). */
+    /** Starts the in-world NPC preview, or sends the join/quit message to the player alone. */
     boolean preview(@NotNull Player player, @NotNull String cosmeticId);
 
     /** As {@link #preview(Player, String)}; {@code onFinish} runs once when the preview ends normally (click or timeout), never on a silent end. */
     default boolean preview(@NotNull Player player, @NotNull String cosmeticId, @Nullable Runnable onFinish) {
         return preview(player, cosmeticId);
-    }
-
-    /**
-     * The formatted example of a chat cosmetic as the player would see it (chat color, join/quit message, Ultra tag
-     * color), for the right panel of the GUI. Empty for physical cosmetics and when the backend has none.
-     */
-    default @NotNull Optional<Component> chatSample(@NotNull Player player, @NotNull String cosmeticId) {
-        return Optional.empty();
     }
 
     /** The shared admin of the rotating Vitrine ({@code /cosmeticos admin}); null when the backend has none. */

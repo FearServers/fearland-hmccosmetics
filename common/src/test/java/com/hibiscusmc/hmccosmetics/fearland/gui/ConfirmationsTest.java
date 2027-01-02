@@ -101,7 +101,7 @@ class ConfirmationsTest {
         GuiState asking = GuiState.of(GuiState.Tab.LOJA).withConfirm(Confirm.update(1));
         assertNotNull(asking.confirm());
         assertNull(asking.withTab(GuiState.Tab.PRESETS).confirm());
-        assertNull(asking.withCategory(Category.AURAS).confirm());
+        assertNull(asking.withPlace(Category.AURAS).confirm());
         assertNull(asking.withConfirm(null).confirm());
         assertNull(asking.withNotice(new GuiState.Notice("x", true)).confirm());
     }

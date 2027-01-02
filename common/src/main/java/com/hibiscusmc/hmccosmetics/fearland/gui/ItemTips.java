@@ -64,7 +64,6 @@ final class ItemTips implements Tips {
     static @NotNull List<TooltipCard.Row> rows(@NotNull Card card, @NotNull Snapshot snap) {
         CatalogEntry e = card.entry();
         OwnState state = card.state();
-        boolean needsUltra = e.category() == Category.TAG_ULTRA && !snap.ultra() && com.hibiscusmc.hmccosmetics.fearland.chat.RankTags.rankOf(e.id()) == null;
         List<TooltipCard.Row> rows = new ArrayList<>();
         if (!e.description().isBlank()) rows.add(new TooltipCard.Row(null, e.description(), GRAY));
         String name = e.collection() == null ? null : snap.collections().get(e.collection());
@@ -73,12 +72,11 @@ final class ItemTips implements Tips {
         }
         if (state == OwnState.LOCKED) {
             rows.add(locked(e, snap));
-        } else if (!needsUltra && state == OwnState.EQUIPPED) {
+        } else if (state == OwnState.EQUIPPED) {
             rows.add(said("gui.estado.equipado", GREEN));
-        } else if (!needsUltra && state == OwnState.OWNED) {
+        } else if (state == OwnState.OWNED) {
             rows.add(said("gui.estado.adquirido", GREEN));
         }
-        if (needsUltra) rows.add(said("gui.motivo.requer-ultra", RED));
         return rows;
     }
 

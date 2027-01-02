@@ -106,3 +106,17 @@ Accessories in hand or on the head turn; backpacks alternate front and back; bal
 - Contract addition: `CosmeticsService.chatSample(player, id)` (default: empty).
 - Tests: `GoldenTest`, `NexoContractTest`, `GuiLayoutTest` with a fake service (every line fits, no overlapping pieces or click areas, every piece in the charmap, 4 tabs / 4 groups / 11 categories, Top bar absent at #8 and present at #18/#75/#140 with the right window, list up to #150, empty states). Not covered: how it looks in the client (needs the pack and a screenshot): the tooltip nine-slice, the player-head object advance and the real alignment are unverified in game.
 - Dialog redraw: Paper cannot say whether the player still has the dialog open, so after an asynchronous action (buy, unlock, save, apply) the dialog is redrawn only if the answer came within 2 s of the click; later answers are sent to the chat. The Coleção shows a disabled `SÓ NA VITRINE` button for a `vitrine` item outside the current selection (instead of COMPRAR).
+
+## Manequins da Loja (package `fearland.mannequin`)
+
+Só nos servidores com `plugins/HMCCosmetics/manequins.yml` (hoje o Lobby). Cada manequim mostra `vitrine:1` a `vitrine:4`
+(a peça da vitrine de hoje) ou um id do catálogo. Só peças que se vendem por Cash aparecem; para as outras o lugar fica
+vazio e a consola diz porquê.
+
+- `/cosmeticos admin manequim <n> <id | vitrine:1-4>` troca a peça; `... <n> aqui` põe o manequim onde estás. Para tirar um,
+  apaga a linha e corre `/cosmeticos admin recarregar`.
+- Clicar compra (menu de confirmação comum) ou põe e tira a peça que já é tua. Só responde a menos de 8 blocos.
+- Uma peça que está num manequim pode ser comprada, mesmo fora da vitrine do dia (`MannequinRules.onSale`).
+- Tudo o que o manequim desenha é criado pelo plugin, não fica gravado no mundo e é visto por jogador: boneco e peça com a
+  textura Completa, a imagem parada com a Lite. Rastos, saltos e efeitos (abate, morte, vitória, aura) não têm boneco: mostram a imagem da Loja,
+  e o efeito toca à volta dela de 12 em 12 s.
