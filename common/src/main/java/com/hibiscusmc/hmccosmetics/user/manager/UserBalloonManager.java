@@ -114,8 +114,8 @@ public class UserBalloonManager {
         if (balloonType == BalloonType.MODELENGINE) {
             ModeledEntity modeled = ModelEngineAPI.getModeledEntity(modelEntity);
             if (modeled != null && modeled.getBase().getData() instanceof BukkitEntityData data) {
-                if (concealed) data.getTracked().addForcedHidden(owner);
-                else data.getTracked().removeForcedHidden(owner);
+                if (concealed) data.getTracked().addForcedHidden(owner.getUniqueId());
+                else data.getTracked().removeForcedHidden(owner.getUniqueId());
             }
         }
         if (concealed) owner.hideEntity(HMCCosmeticsPlugin.getInstance(), modelEntity);
