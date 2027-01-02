@@ -39,7 +39,6 @@ final class MannequinConfirm {
         SampleArt art = SampleArt.bundled();
         String thumb = art.thumbId(entry.id());
         Component picture = art.pieces(thumb).glyph(thumb);
-        String sheet = picture.font().value().endsWith("_2") ? "samples_2" : "samples";
 
         List<Component> lines = List.of(
             Component.text(ConfirmRequest.CASH + " " + Format.number(price), TextColor.color(0xfed44f)),
@@ -53,7 +52,7 @@ final class MannequinConfirm {
                         .decorate(TextDecoration.UNDERLINED).clickEvent(ClickEvent.openUrl(url)));
                 }, p -> {})
             .withName(Component.text(entry.name(), TextColor.fromHexString(entry.rarity().color())))
-            .withImage(picture.font(Key.key("fearland", "menu_confirmacao/" + sheet)), SampleArt.THUMB_W)
+            .withImage(picture.font(Key.key("fearland", "menu_confirmacao/samples")), SampleArt.THUMB_W)
             .withCancel(Texts.t("gui.acao.voltar"));
         if (missing > 0) {
             request = url != null
